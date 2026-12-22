@@ -85,7 +85,10 @@ class IdentityFlowTest {
 
         // 2. Continue as guest is a real choice and it gets into the app.
         rule.onNodeWithText(text(R.string.entry_continue_guest)).performClick()
-        waitFor("the app after guest entry") { exists(text(R.string.tab_home)) }
+        waitFor("the entry screen to close") { !exists(text(R.string.entry_tagline)) }
+        waitFor("home to draw") {
+            rule.onAllNodesWithTag("home_settings").fetchSemanticsNodes().isNotEmpty()
+        }
 
         // 3. The gear on Home opens the account sheet.
         rule.onNodeWithTag("home_settings").performTouchInput { click() }

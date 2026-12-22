@@ -90,7 +90,11 @@ internal fun ProfilePageScreen(
     var tab by remember { mutableStateOf(ProfileTab.Liked) }
     val likedLabel = stringResource(R.string.profile_tab_liked)
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    // The page owns its own background: it is drawn over whatever was on screen, and a
+    // transparent page over Home reads as two screens at once.
+    Box(modifier.fillMaxSize()) {
+    com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().aspectRatio(2.55f)) {
             if (profile.coverUrl != null) {
                 AsyncImage(
@@ -249,6 +253,7 @@ internal fun ProfilePageScreen(
             }
         }
         Spacer(Modifier.height(40.dp))
+    }
     }
 }
 

@@ -35,6 +35,21 @@ class ArabicScreenshotTest {
     }
 
     @Test
+    fun profilePageLight() = shoot("33-ar-profile-page-light") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            auth = com.youssef.mochimusic.auth.PreviewAuthGateway(com.youssef.mochimusic.auth.PreviewAccount),
+            dark = false,
+            openProfilePageOnStart = true,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
     fun homeLight() = shoot("20-ar-home-light") {
         MusicApp(
             skipEntry = true,player = Fixtures.player(),

@@ -289,22 +289,6 @@ class ScreenshotTest {
         )
     }
 
-    @Test
-    fun profilePageArabicLight() = shoot("33-ar-profile-page-light") {
-        MusicApp(
-            skipEntry = true,
-            player = Fixtures.player(),
-            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
-            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
-            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
-            auth = PreviewAuthGateway(PreviewAccount),
-            dark = false,
-            language = "ar",
-            openProfilePageOnStart = true,
-            checkUpdates = false,
-        )
-    }
-
     /** Scrolled to the end: proves the footer clears the mini player and the tab bar. */
     @Test
     fun libraryScrolledLight() = shoot("18-library-scrolled-light") {
