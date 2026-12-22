@@ -295,7 +295,7 @@ internal fun MusicApp(
         LaunchedEffect(checkUpdates) {
             if (checkUpdates) {
                 delay(1_500)
-                update = Updates.check(BuildConfig.VERSION_NAME)
+                update = Updates.check(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
             }
         }
 

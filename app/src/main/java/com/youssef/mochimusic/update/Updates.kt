@@ -42,7 +42,19 @@ internal object Updates {
 
     const val RELEASE_PAGE = "https://github.com/$REPO/releases/latest"
 
-    suspend fun check(current: String): UpdateInfo? = withContext(Dispatchers.IO) {
+    /**
+     * Is the published release newer than this build?
+     *
+     * It used to compare the release tag against BuildConfig.VERSION_NAME as dotted integers,
+     * which broke the moment the version carried a suffix: "0.6.4-identity" parsed as [0, 6]
+     * because "4-identity" is not a number, so the tag's 4 looked newer than nothing and every
+     * launch offered an update to the build that was already installed.
+     *
+     * Now the release's own versionCode is the comparison when the release states one, and the
+     * numeric part of the tag otherwise. A version that cannot be read is never "newer": the
+     * banner stays quiet rather than prompting on a guess.
+     */
+    suspend fun check(current: String, currentVersionCode: Int = -1): UpdateInfo? = withContext(Dispatchers.IO) {
         runCatching {
             val conn = URL("https://api.github.com/repos/$REPO/releases/latest")
                 .openConnection() as HttpURLConnection
@@ -65,11 +77,45 @@ internal object Updates {
                 }
             }
             if (apk == null || tag.isBlank()) return@runCatching null
-            if (isNewer(tag, current)) UpdateInfo(tag, apk) else null
+            val remoteCode = versionCodeIn(json.optString("body"))
+            val newer = if (remoteCode != null && currentVersionCode >= 0) {
+                remoteCode > currentVersionCode
+            } else {
+                isNewer(tag, current)
+            }
+            if (newer) UpdateInfo(tag, apk) else null
         }.getOrNull()
     }
 
+    /** "versionCode: 11" in the release body, when the release states one. */
+    private fun versionCodeIn(body: String): Int? =
+        Regex("versionCode\\s*[:=]\\s*(\\d+)", RegexOption.IGNORE_CASE)
+            .find(body)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
+
+    /**
+     * The numeric part of a version, so a suffix cannot skew it: "0.6.4-identity" reads as
+     * 0.6.4. A string with no leading number is unreadable and never counts as newer.
+     */
+    private fun numeric(version: String): List<Int>? {
+        val head = Regex("^\\d+(\\.\\d+)*").find(version.trim().removePrefix("v"))?.value ?: return null
+        return head.split(".").mapNotNull { it.toIntOrNull() }
+    }
+
     private fun isNewer(candidate: String, current: String): Boolean {
+        val a = numeric(candidate) ?: return false
+        val b = numeric(current) ?: return false
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
+    private fun legacyIsNewer(candidate: String, current: String): Boolean {
         val a = candidate.split(".").mapNotNull { it.toIntOrNull() }
         val b = current.split(".").mapNotNull { it.toIntOrNull() }
         for (i in 0 until maxOf(a.size, b.size)) {
