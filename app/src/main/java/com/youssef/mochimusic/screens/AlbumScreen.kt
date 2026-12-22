@@ -29,7 +29,7 @@ import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
-import com.youssef.mochimusic.components.ArtworkWash
+import com.youssef.mochimusic.components.WashedPane
 import com.youssef.mochimusic.components.WashArtSource
 import com.youssef.mochimusic.data.AlbumPageData
 import com.youssef.mochimusic.data.Loadable
@@ -79,11 +79,7 @@ internal fun AlbumScreen(
     }
     val lift = if (scheme.isDark) Color.Black.copy(alpha = 0.42f) else Color(0xFF1E1E46).copy(alpha = 0.14f)
 
-    // The scaffold paints its own page colour, so a wash drawn outside this page never shows.
-    // The page draws its own, above that colour and behind its glass.
-    Box(modifier.fillMaxSize()) {
-        ArtworkWash(artUrl = page?.artUrl)
-        Column(Modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize()) {
         MochiLargeTitleScaffold(
             title = page?.title.orEmpty(),
             subtitle = meta,
@@ -97,7 +93,10 @@ internal fun AlbumScreen(
                 }
             },
         ) {
-            when (state) {
+            Box(Modifier.fillMaxSize()) {
+                // Inside the scaffold: its own container colour paints over anything behind it.
+                ArtworkWash(artUrl = page?.artUrl)
+                when (state) {
                 is Loadable.Loading -> {
                     Spacer(Modifier.height(16.dp))
                     SkeletonGrid(rows = 2)
@@ -162,6 +161,7 @@ internal fun AlbumScreen(
                         }
                     }
                 }
+            }
             }
             Spacer(Modifier.height(bottomInset))
         }

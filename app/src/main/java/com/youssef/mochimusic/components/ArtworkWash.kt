@@ -88,6 +88,22 @@ internal fun WashArtSource(url: String?) {
 }
 
 /**
+ * The wash, drawn where it can actually be seen.
+ *
+ * The Mochi scaffolds paint an opaque page colour over everything behind them, so a wash that
+ * sits outside a scaffold is never visible: that is why every screen read as a flat black or
+ * white field with glass on it. Call this as the first thing inside a scaffold's content lambda
+ * and the wash lands above the page colour and behind the cards.
+ */
+@Composable
+internal fun WashedPane(artUrl: String?, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        ArtworkWash(artUrl = artUrl)
+        content()
+    }
+}
+
+/**
  * The wash behind every screen: the artwork of whatever is playing, heavily blurred and then
  * veiled with the sheet's gradient, so the floating glass capsules have something to sit on.
  *
