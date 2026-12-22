@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -360,10 +361,21 @@ internal fun GlassCard(
             .clip(MochiRoundedRectangle(corner))
             .background(
                 if (scheme.isDark) {
-                    scheme.surface.copy(alpha = 0.86f)
+                    scheme.surface.copy(alpha = 0.78f)
                 } else {
-                    Color.White.copy(alpha = 0.92f)
+                    Color.White.copy(alpha = 0.86f)
                 },
+            )
+            // The hairline is what makes it read as a floating pane of glass rather than a
+            // flat card: every capsule in the app carries the same one.
+            .border(
+                width = 0.6.dp,
+                color = if (scheme.isDark) {
+                    Color.White.copy(alpha = 0.14f)
+                } else {
+                    scheme.onSurface.copy(alpha = 0.08f)
+                },
+                shape = MochiRoundedRectangle(corner),
             ),
     ) {
         content()

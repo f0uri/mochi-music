@@ -115,6 +115,9 @@
     <string name="update_failed_other">تعذّر التنزيل: %1$s</string>
     <string name="update_open_release">افتح صفحة الإصدار</string>
     <string name="covers_diagnostic">الأغلفة: %1$d ناجحة، %2$d فاشلة %3$s</string>
+    <string name="entry_tagline">موسيقاك في مكان واحد هادئ.</string>
+    <string name="entry_sign_in_google">تابع باستخدام Google</string>
+    <string name="entry_continue_guest">المتابعة كضيف</string>
 </resources>
 
 

@@ -111,6 +111,9 @@
     <string name="update_failed_other">Download failed: %1$s</string>
     <string name="update_open_release">Open release page</string>
     <string name="covers_diagnostic">Covers: %1$d loaded, %2$d failed %3$s</string>
+    <string name="entry_tagline">Your music, in one quiet place.</string>
+    <string name="entry_sign_in_google">Sign in with Google</string>
+    <string name="entry_continue_guest">Continue as guest</string>
 </resources>
 
 

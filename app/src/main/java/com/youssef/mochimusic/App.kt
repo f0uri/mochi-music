@@ -121,6 +121,7 @@ internal fun MusicApp(
         val account by auth.account.collectAsState()
         val syncState by driveSync.state.collectAsState()
 
+        var entered by remember { mutableStateOf(com.youssef.mochimusic.data.EntryGate.seen(context)) }
         var expanded by remember { mutableStateOf(startExpanded) }
         var openArtist by remember { mutableStateOf<com.youssef.mochimusic.ArtistUi?>(null) }
         var artistPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.ArtistPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
@@ -219,7 +220,34 @@ internal fun MusicApp(
             }
         }
 
+        if (!entered) {
+            Box(Modifier.fillMaxSize()) {
+                com.youssef.mochimusic.components.ArtworkWash(artUrl = null)
+                com.youssef.mochimusic.screens.EntryScreen(
+                    onSignIn = {
+                        scope.launch {
+                            auth.signIn(context)
+                            com.youssef.mochimusic.data.EntryGate.markSeen(context)
+                            entered = true
+                        }
+                    },
+                    onContinueAsGuest = {
+                        com.youssef.mochimusic.data.EntryGate.markSeen(context)
+                        entered = true
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            return
+        }
+
         Box(Modifier.fillMaxSize()) {
+            // The wash sits under everything: the playing track's artwork, blurred and dimmed.
+            // Until something plays it falls back to the first catalog cover on Home.
+            val washArt = player.current?.artUrl
+                ?: (home as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.madeForYou?.firstOrNull()?.artUrl
+            com.youssef.mochimusic.components.ArtworkWash(artUrl = washArt)
+
             MochiTabScaffold(
                 items = tabs,
                 adaptiveNavigation = false,
