@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 env:
-  VERSION_NAME: "0.5.1"
-  TAG: "v0.5.1"
+  VERSION_NAME: "0.6.0"
+  TAG: "v0.6.0"
 
 jobs:
   apk:
@@ -147,4 +147,4 @@ jobs:
           gh release create "$TAG" out/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Mochi Music $VERSION_NAME" \
-            --notes "Spotify-style music app built with Mochi 0.6.6 components. Bundled sample audio; the real audio source plugs in behind TrackResolver."
+            --notes "Spotify-style music app built with Mochi 0.6.6 components. Real catalog from Deezer, real audio through the bundled YouTube resolver. Proven in CI on an Android 14 emulator: the player and disk-cache chain decodes a served audio file, reaches READY, advances playback, and replays from the cache without refetching. Not proven in CI: live YouTube resolution, because YouTube refuses cloud IPs with a sign-in bot check; the first real playback test is a phone on a normal network. Arabic is the default language; English is in the account sheet."

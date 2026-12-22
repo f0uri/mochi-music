@@ -2,24 +2,26 @@ package com.youssef.mochimusic
 
 /**
  * Network-free fixtures for the JVM renders. These are test data only: the app
- * itself reads every title from the real catalog. Covers are left null so the
- * seeded gradients draw exactly as they do while a real cover loads.
+ * itself reads every title from the real catalog. The names are made up but read
+ * like real releases, so a render looks like the app instead of like a placeholder.
+ * Covers are left null so the seeded gradients draw exactly as they do while a
+ * real cover loads.
  */
 internal object Fixtures {
 
     val tracks: List<Track> = listOf(
-        Track("fixture-1", "Sample track one", "Artist one", "Album one", 222_000, 1),
-        Track("fixture-2", "Sample track two", "Artist two", "Album two", 245_000, 2),
-        Track("fixture-3", "Sample track three", "Artist three", "Album three", 178_000, 3),
-        Track("fixture-4", "Sample track four", "Artist four", "Album four", 201_000, 4),
-        Track("fixture-5", "Sample track five", "Artist five", "Album five", 312_000, 5),
+        Track("fixture-1", "Midnight Drive", "Lorne Vale", "Neon Coastline", 222_000, 1),
+        Track("fixture-2", "Static Bloom", "Hazel Court", "Slow Weather", 245_000, 2),
+        Track("fixture-3", "Cassette Summer", "Ivy Marlowe", "Tape Hiss", 178_000, 3),
+        Track("fixture-4", "Low Tide", "The Quiet Hours", "Harbour Lights", 201_000, 4),
+        Track("fixture-5", "Amber Light", "Noor Ellis", "Afterglow", 312_000, 5),
     )
 
     val albums: List<AlbumUi> = listOf(
-        AlbumUi("fixture-a1", "Album one", "Artist one", "2025", 1),
-        AlbumUi("fixture-a2", "Album two", "Artist two", "2024", 2),
-        AlbumUi("fixture-a3", "Album three", "Artist three", "2026", 3),
-        AlbumUi("fixture-a4", "Album four", "Artist four", "2025", 4),
+        AlbumUi("fixture-a1", "Neon Coastline", "Lorne Vale", "2025", 1),
+        AlbumUi("fixture-a2", "Slow Weather", "Hazel Court", "2024", 2),
+        AlbumUi("fixture-a3", "Tape Hiss", "Ivy Marlowe", "2026", 3),
+        AlbumUi("fixture-a4", "Harbour Lights", "The Quiet Hours", "2025", 4),
     )
 
     val home = com.youssef.mochimusic.data.HomeData(
@@ -32,7 +34,7 @@ internal object Fixtures {
     val search = com.youssef.mochimusic.data.SearchData(
         tracks = tracks,
         albums = albums,
-        artists = listOf("Artist one" to 1, "Artist two" to 2),
+        artists = listOf("Lorne Vale" to 1, "Hazel Court" to 2),
     )
 
     fun player() = com.youssef.mochimusic.audio.PreviewPlayer(initialQueue = tracks)
