@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The chosen mark: three bars, drawn inside the 72dp safe zone of a 108dp adaptive
+     canvas, so any launcher mask keeps all three bars whole. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M42.90,44.65 H42.90 A3.30,3.30 0 0 1 46.20,47.95 V60.05 A3.30,3.30 0 0 1 42.90,63.35 H42.90 A3.30,3.30 0 0 1 39.60,60.05 V47.95 A3.30,3.30 0 0 1 42.90,44.65 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54.00,38.20 H54.00 A3.30,3.30 0 0 1 57.30,41.50 V66.50 A3.30,3.30 0 0 1 54.00,69.80 H54.00 A3.30,3.30 0 0 1 50.70,66.50 V41.50 A3.30,3.30 0 0 1 54.00,38.20 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M65.10,41.75 H65.10 A3.30,3.30 0 0 1 68.40,45.05 V62.95 A3.30,3.30 0 0 1 65.10,66.25 H65.10 A3.30,3.30 0 0 1 61.80,62.95 V45.05 A3.30,3.30 0 0 1 65.10,41.75 Z" />
+</vector>
