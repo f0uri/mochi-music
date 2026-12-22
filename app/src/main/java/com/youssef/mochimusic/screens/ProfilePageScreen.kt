@@ -204,13 +204,13 @@ internal fun ProfilePageScreen(
 
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TabChip(stringResource(R.string.profile_tab_published), tab == ProfileTab.Published, Modifier.weight(1f)) {
+            TabChip(stringResource(R.string.profile_tab_published), tab == ProfileTab.Published, "tab_published", Modifier.weight(1f)) {
                 tap.tick(); tab = ProfileTab.Published
             }
-            TabChip(stringResource(R.string.profile_tab_liked), tab == ProfileTab.Liked, Modifier.weight(1f)) {
+            TabChip(stringResource(R.string.profile_tab_liked), tab == ProfileTab.Liked, "tab_liked", Modifier.weight(1f)) {
                 tap.tick(); tab = ProfileTab.Liked
             }
-            TabChip(stringResource(R.string.profile_tab_reposted), tab == ProfileTab.Reposted, Modifier.weight(1f)) {
+            TabChip(stringResource(R.string.profile_tab_reposted), tab == ProfileTab.Reposted, "tab_reposted", Modifier.weight(1f)) {
                 tap.tick(); tab = ProfileTab.Reposted
             }
         }
@@ -292,12 +292,19 @@ private fun abbreviate(value: Long): String = when {
 }
 
 @Composable
-private fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun TabChip(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val scheme = MochiTheme.colorScheme
     GlassCard(modifier, corner = 18.dp) {
         Box(
             Modifier
                 .fillMaxWidth()
+                .testTag(tag)
                 .clickable(onClick = onClick)
                 .background(if (selected) scheme.primary.copy(alpha = 0.16f) else Color.Transparent)
                 .padding(vertical = 9.dp),

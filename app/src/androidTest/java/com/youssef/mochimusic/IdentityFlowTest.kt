@@ -99,15 +99,15 @@ class IdentityFlowTest {
         waitFor("the profile page") { exists(text(R.string.profile_share)) }
 
         // 5. Each of the three tabs draws its own content.
-        rule.onNodeWithText(text(R.string.profile_tab_liked)).performClick()
+        rule.onNodeWithTag("tab_liked").performClick()
         waitFor("the liked grid") { exists("Song 1") }
-        rule.onNodeWithText(text(R.string.profile_tab_reposted)).performClick()
+        rule.onNodeWithTag("tab_reposted").performClick()
         waitFor("the reposted empty state") { exists(text(R.string.profile_empty_reposted)) }
-        rule.onNodeWithText(text(R.string.profile_tab_published)).performClick()
+        rule.onNodeWithTag("tab_published").performClick()
         waitFor("the published empty state") { exists(text(R.string.profile_publish_song)) }
 
         // 6. An item's menu opens, and Repost marks the item and says who reposted it.
-        rule.onNodeWithText(text(R.string.profile_tab_liked)).performClick()
+        rule.onNodeWithTag("tab_liked").performClick()
         waitFor("the liked grid again") { exists("Song 1") }
         rule.onAllNodesWithTag("poster_menu")[0].performTouchInput { click() }
         waitFor("the item menu") { exists(text(R.string.menu_repost)) }
