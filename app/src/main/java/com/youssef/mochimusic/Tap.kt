@@ -12,8 +12,13 @@ import ui.feice.mochi.utils.rememberMochiHaptics
  * Bundled tap click sound.
  *
  * The system click stays silent when the phone's "touch sounds" setting is off,
- * so this plays a short click asset through SoundPool at a fixed volume,
- * independent of that setting. Same approach as Naghma.
+ * so this plays our own short click through SoundPool at a fixed volume,
+ * independent of that setting.
+ *
+ * The sample is the exact file from his other app, Nazla (res/raw/click.wav, 16-bit mono
+ * 44.1 kHz, copied byte for byte), played the way Nazla plays it: SoundPool, four streams,
+ * USAGE_MEDIA with CONTENT_TYPE_SONIFICATION, volume 0.7, rate 1.0. The file alone would not
+ * be the same sound if it were played differently, so the call is the same too.
  */
 internal object TapSound {
     private var pool: SoundPool? = null
@@ -33,10 +38,13 @@ internal object TapSound {
                 )
                 .build()
             p.setOnLoadCompleteListener { _, _, status -> loaded = status == 0 }
-            soundId = p.load(context.applicationContext, R.raw.tap, 1)
+            soundId = p.load(context.applicationContext, R.raw.click, 1)
             pool = p
         }
     }
+
+    /** True once the sample has decoded. Read by the device test that proves the asset loads. */
+    fun isLoaded(): Boolean = loaded
 
     fun play() {
         val p = pool ?: return
