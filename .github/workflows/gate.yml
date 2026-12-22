@@ -111,21 +111,21 @@ jobs:
             adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             mkdir -p out
-            shoot() {
-              adb shell am force-stop com.youssef.mochimusic
-              sleep 1
-              adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot "$1" -e lang "$2" \
-                com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
-            }
             adb shell cmd uimode night no
-            shoot entry en
-            shoot entry ar
-            shoot profile ar
+            adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
+            adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
+            adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
             adb shell cmd uimode night yes
             sleep 3
-            shoot entry en
-            shoot entry ar
-            shoot profile en
+            adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
+            adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
+            adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
             adb exec-out run-as com.youssef.mochimusic tar cf - -C files . > out/files.tar || true
             cd out && tar xf files.tar && rm -f files.tar && cd ..
             adb shell cmd uimode night no || true
