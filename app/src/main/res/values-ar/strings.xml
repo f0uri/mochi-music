@@ -106,6 +106,14 @@
     <string name="artist_top_tracks">أبرز الأغاني</string>
     <string name="artist_albums">الألبومات</string>
     <string name="artist_no_tracks">لا توجد أغانٍ لهذا الفنان</string>
+    <string name="update_downloading_percent">جارٍ التنزيل %1$d%%</string>
+    <string name="update_downloading_bytes">جارٍ التنزيل %1$s ميغابايت</string>
+    <string name="update_failed_http">تعذّر التنزيل: استجاب الخادم بـ %1$s</string>
+    <string name="update_failed_unreachable">تعذّر التنزيل: لم نصل إلى الخادم</string>
+    <string name="update_failed_timeout">تعذّر التنزيل: انتهت مهلة الخادم</string>
+    <string name="update_failed_corrupt">تعذّر التنزيل: وصل الملف تالفًا (%1$s)</string>
+    <string name="update_failed_other">تعذّر التنزيل: %1$s</string>
+    <string name="update_open_release">افتح صفحة الإصدار</string>
 </resources>
 
 

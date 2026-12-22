@@ -24,44 +24,77 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
-/** Floating green update notice, same treatment as the user's other apps. */
+/** What the update banner is doing right now. It never returns to Idle on a failure. */
+internal sealed interface UpdateBannerState {
+    data object Idle : UpdateBannerState
+    data class Downloading(val label: String) : UpdateBannerState
+    data class Failed(val label: String) : UpdateBannerState
+}
+
+/**
+ * Floating update notice, same treatment as the user's other apps.
+ *
+ * The trailing control says what it will do: install, show progress, or open the release page
+ * when the download failed. A tap that cannot do anything says why instead of doing nothing.
+ */
 @Composable
 internal fun UpdateBanner(
     version: String,
+    state: UpdateBannerState,
     onInstall: () -> Unit,
+    onOpenRelease: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
     val source = remember { MutableInteractionSource() }
+    val failed = state is UpdateBannerState.Failed
+    val background = if (failed) Color(0xFFE0523F) else Color(0xFF34C759)
+    val message = when (state) {
+        is UpdateBannerState.Idle -> stringResource(R.string.update_available, version)
+        is UpdateBannerState.Downloading -> state.label
+        is UpdateBannerState.Failed -> state.label
+    }
+    val action = when (state) {
+        is UpdateBannerState.Idle -> stringResource(R.string.update_install)
+        is UpdateBannerState.Downloading -> null
+        is UpdateBannerState.Failed -> stringResource(R.string.update_open_release)
+    }
+
     Row(
         modifier
             .fillMaxWidth()
             .shadow(18.dp, MochiRoundedRectangle(18.dp))
             .clip(MochiRoundedRectangle(18.dp))
-            .background(Color(0xFF34C759))
+            .background(background)
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
-                onInstall()
+                if (failed) onOpenRelease() else onInstall()
             }
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MochiLucideIcon("arrow-down", tint = Color.White, size = 16.dp)
+        MochiLucideIcon(
+            if (failed) "alert-circle" else "arrow-down",
+            tint = Color.White,
+            size = 16.dp,
+        )
         Spacer(Modifier.width(9.dp))
         Text(
-            stringResource(R.string.update_available, version),
+            message,
             style = PosterTitleStyle,
             color = Color.White,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(9.dp))
-        Row(
-            Modifier
-                .clip(MochiRoundedRectangle(10.dp))
-                .background(Color.White)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            Text(stringResource(R.string.update_install), style = PosterTitleStyle, color = Color(0xFF0B7A32))
+        if (action != null) {
+            Spacer(Modifier.width(9.dp))
+            Row(
+                Modifier
+                    .clip(MochiRoundedRectangle(10.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(action, style = PosterTitleStyle, color = if (failed) Color(0xFF8C2A1C) else Color(0xFF0B7A32))
+            }
         }
     }
 }

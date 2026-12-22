@@ -102,6 +102,14 @@
     <string name="artist_top_tracks">Top tracks</string>
     <string name="artist_albums">Albums</string>
     <string name="artist_no_tracks">No tracks found for this artist</string>
+    <string name="update_downloading_percent">Downloading %1$d%%</string>
+    <string name="update_downloading_bytes">Downloading %1$s MB</string>
+    <string name="update_failed_http">Download failed: server answered %1$s</string>
+    <string name="update_failed_unreachable">Download failed: could not reach the server</string>
+    <string name="update_failed_timeout">Download failed: the server timed out</string>
+    <string name="update_failed_corrupt">Download failed: the file arrived damaged (%1$s)</string>
+    <string name="update_failed_other">Download failed: %1$s</string>
+    <string name="update_open_release">Open release page</string>
 </resources>
 
 

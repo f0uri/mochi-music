@@ -40,6 +40,7 @@ import com.youssef.mochimusic.data.LocalLibraryRepository
 import com.youssef.mochimusic.screens.ArtistScreen
 import com.youssef.mochimusic.screens.ProfileSheet
 import com.youssef.mochimusic.components.UpdateBanner
+import com.youssef.mochimusic.components.UpdateBannerState
 import com.youssef.mochimusic.screens.HomeScreen
 import com.youssef.mochimusic.screens.LibraryScreen
 import com.youssef.mochimusic.screens.MiniPlayer
@@ -47,6 +48,8 @@ import com.youssef.mochimusic.screens.MiniPlayerHeight
 import com.youssef.mochimusic.screens.NowPlayingScreen
 import com.youssef.mochimusic.screens.QueueSheet
 import com.youssef.mochimusic.screens.SearchScreen
+import com.youssef.mochimusic.update.UpdateDownload
+import com.youssef.mochimusic.update.UpdateError
 import com.youssef.mochimusic.update.UpdateInfo
 import com.youssef.mochimusic.update.Updates
 import kotlinx.coroutines.delay
@@ -123,6 +126,7 @@ internal fun MusicApp(
         var artistPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.ArtistPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
         var artistToken by remember { mutableIntStateOf(0) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
+        var updateBanner by remember { mutableStateOf<UpdateBannerState>(UpdateBannerState.Idle) }
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
 
@@ -272,18 +276,31 @@ internal fun MusicApp(
             if (!expanded && update != null) {
                 UpdateBanner(
                     version = update!!.versionName,
+                    state = updateBanner,
                     onInstall = {
                         val info = update
-                        if (info != null) {
+                        if (info != null && updateBanner !is UpdateBannerState.Downloading) {
                             scope.launch {
-                                val apk = Updates.download(context, info.apkUrl, info.versionName)
-                                if (apk != null) {
-                                    update = null
-                                    Updates.install(context, apk)
+                                updateBanner = UpdateBannerState.Downloading(
+                                    context.getString(R.string.update_downloading_bytes, "0.0"),
+                                )
+                                val result = Updates.download(context, info.apkUrl, info.versionName) { read, total ->
+                                    updateBanner = UpdateBannerState.Downloading(progressLabel(context, read, total))
+                                }
+                                when (result) {
+                                    is UpdateDownload.Done -> {
+                                        updateBanner = UpdateBannerState.Idle
+                                        update = null
+                                        Updates.install(context, result.file)
+                                    }
+                                    is UpdateDownload.Failed -> {
+                                        updateBanner = UpdateBannerState.Failed(failureLabel(context, result))
+                                    }
                                 }
                             }
                         }
                     },
+                    onOpenRelease = { Updates.openReleasePage(context) },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.systemBars)
@@ -379,4 +396,24 @@ private fun rememberAuthGateway(): AuthGateway = remember { authGateway(BuildCon
 private fun rememberDriveSync(): DriveSync {
     val context = LocalContext.current
     return remember { DriveSync(context) }
+}
+
+private fun progressLabel(context: android.content.Context, read: Long, total: Long): String {
+    return if (total > 0) {
+        val percent = (read * 100 / total).toInt().coerceIn(0, 100)
+        context.getString(R.string.update_downloading_percent, percent)
+    } else {
+        context.getString(
+            R.string.update_downloading_bytes,
+            String.format(java.util.Locale.US, "%.1f", read / (1024.0 * 1024.0)),
+        )
+    }
+}
+
+private fun failureLabel(context: android.content.Context, failed: UpdateDownload.Failed): String = when (failed.reason) {
+    UpdateError.Http -> context.getString(R.string.update_failed_http, failed.detail)
+    UpdateError.Unreachable -> context.getString(R.string.update_failed_unreachable)
+    UpdateError.Timeout -> context.getString(R.string.update_failed_timeout)
+    UpdateError.Corrupt -> context.getString(R.string.update_failed_corrupt, failed.detail)
+    UpdateError.Unknown -> context.getString(R.string.update_failed_other, failed.detail)
 }
