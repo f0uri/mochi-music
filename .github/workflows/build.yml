@@ -45,6 +45,7 @@ jobs:
           MUSIC_STORE_PASSWORD: ${{ secrets.MUSIC_STORE_PASSWORD }}
           MUSIC_KEY_ALIAS: ${{ secrets.MUSIC_KEY_ALIAS }}
           MUSIC_KEY_PASSWORD: ${{ secrets.MUSIC_KEY_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleRelease --stacktrace
@@ -83,6 +84,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Render screens
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*PerfTest*' --stacktrace
@@ -117,6 +120,8 @@ jobs:
           "$SDKM" "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Lint
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           chmod +x gradlew
           ./gradlew :app:lintDebug --stacktrace

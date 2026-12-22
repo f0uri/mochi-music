@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// The Google OAuth client ID is a public identifier, not a secret, but it still comes from CI
+// configuration instead of being written into the repo. Empty means sign-in stays off.
+val googleClientId: String = System.getenv("GOOGLE_CLIENT_ID") ?: ""
+
 // Release signing: the keystore is written to a temp file by the CI workflow from repo secrets.
 val keystoreFile = System.getenv("MUSIC_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
 
@@ -19,6 +23,7 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
     }
 
     signingConfigs {
@@ -88,6 +93,9 @@ dependencies {
     implementation(libs.mochi.compose)
     implementation(libs.mochi.icons)
     implementation(libs.mochi.ios)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services.auth)
+    implementation(libs.googleid)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
