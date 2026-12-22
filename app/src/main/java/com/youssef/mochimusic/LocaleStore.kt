@@ -2,7 +2,6 @@ package com.youssef.mochimusic
 
 import android.content.Context
 import android.content.res.Configuration
-import android.content.res.Resources
 import java.util.Locale
 
 /**
@@ -27,14 +26,16 @@ internal object LocaleStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
 
     /** What the app should use: the pick if there is one, otherwise the phone's language. */
-    fun read(context: Context): String = stored(context) ?: systemLanguage()
+    fun read(context: Context): String = stored(context) ?: systemLanguage(context)
 
     /**
-     * The phone's own language, read from the system resources rather than Locale.getDefault(),
-     * because the default is rewritten when this app applies its own configuration.
+     * The phone's own language, read from the context it is called with rather than from
+     * Locale.getDefault(), because the default is rewritten when this app applies its own
+     * configuration. The base context handed to attachBaseContext still carries the phone's
+     * configuration, which is exactly what this needs.
      */
-    fun systemLanguage(): String {
-        val locales = Resources.getSystem().configuration.locales
+    fun systemLanguage(context: Context): String {
+        val locales = context.resources.configuration.locales
         val tag = if (locales.isEmpty) Locale.getDefault().language else locales[0].language
         return if (tag.equals(ARABIC, ignoreCase = true)) ARABIC else ENGLISH
     }

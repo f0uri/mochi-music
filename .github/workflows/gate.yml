@@ -45,7 +45,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             chmod +x gradlew
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.youssef.mochimusic.PlaybackGateTest,com.youssef.mochimusic.CoverGateTest,com.youssef.mochimusic.CardCoverTest,com.youssef.mochimusic.UpdateGateTest --stacktrace
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.youssef.mochimusic.PlaybackGateTest,com.youssef.mochimusic.CoverGateTest,com.youssef.mochimusic.CardCoverTest,com.youssef.mochimusic.UpdateGateTest,com.youssef.mochimusic.PlaybackTimingTest --stacktrace
 
       - name: Collect results
         if: always()

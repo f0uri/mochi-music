@@ -27,6 +27,71 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
+/**
+ * Where the time between a tap and sound actually goes.
+ *
+ * Four marks, all on the elapsed-realtime clock so nothing depends on wall time: the tap, the
+ * moment resolution starts, the moment a URL exists, the moment the player is prepared, and
+ * the two ends of playback (READY, first frame rendered). The gaps between them are printed as
+ * one line, so a slow start can be attributed instead of guessed at.
+ */
+internal object PlaybackTrace {
+
+    private var tapAt = 0L
+    private var resolveStartAt = 0L
+    private var resolvedAt = 0L
+    private var preparedAt = 0L
+    private var readyAt = 0L
+    private var firstFrameAt = 0L
+    private var cacheHit = false
+
+    fun tap() {
+        tapAt = android.os.SystemClock.elapsedRealtime()
+        resolveStartAt = 0L
+        resolvedAt = 0L
+        preparedAt = 0L
+        readyAt = 0L
+        firstFrameAt = 0L
+        cacheHit = false
+    }
+
+    fun resolveStart() {
+        if (resolveStartAt == 0L) resolveStartAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    fun resolved(fromCache: Boolean) {
+        resolvedAt = android.os.SystemClock.elapsedRealtime()
+        cacheHit = fromCache
+    }
+
+    fun prepared() {
+        preparedAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    fun ready() {
+        if (readyAt == 0L) readyAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    fun firstFrame() {
+        if (firstFrameAt == 0L) firstFrameAt = android.os.SystemClock.elapsedRealtime()
+        android.util.Log.i("PlaybackTrace", summary)
+    }
+
+    val summary: String
+        get() {
+            fun gap(from: Long, to: Long): String =
+                if (from == 0L || to == 0L) "-" else (to - from).toString() + "ms"
+            return "tap->resolveStart=" + gap(tapAt, resolveStartAt) +
+                " resolve=" + gap(resolveStartAt, resolvedAt) +
+                " resolved->prepared=" + gap(resolvedAt, preparedAt) +
+                " prepared->ready=" + gap(preparedAt, readyAt) +
+                " ready->firstFrame=" + gap(readyAt, firstFrameAt) +
+                " total=" + gap(tapAt, firstFrameAt) +
+                " cacheHit=" + cacheHit
+        }
+}
+
 internal enum class RepeatMode { Off, All, One }
 
 /**
@@ -150,8 +215,13 @@ internal class ExoMusicPlayer(
 
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY) {
+                    PlaybackTrace.ready()
                     durationMs = exo.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: durationMs
                 }
+            }
+
+            override fun onRenderedFirstFrame() {
+                PlaybackTrace.firstFrame()
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -182,6 +252,7 @@ internal class ExoMusicPlayer(
     }
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
+        PlaybackTrace.tap()
         // The session service holds the media session and the notification; starting it here
         // means the notification only ever appears once there is something to play.
         runCatching { appContext.startService(android.content.Intent(appContext, PlaybackService::class.java)) }
@@ -195,9 +266,11 @@ internal class ExoMusicPlayer(
         scope.launch {
             val cached = resolvedByTrack[track.id]?.takeIf { !it.expiresSoon() }
             if (cached != null) {
+                PlaybackTrace.resolved(fromCache = true)
                 playAudio(cached)
                 return@launch
             }
+            PlaybackTrace.resolveStart()
             val audio = runCatching { resolver.resolve(track) }
                 .getOrElse { error ->
                     problem = when (error) {
@@ -214,6 +287,7 @@ internal class ExoMusicPlayer(
                     null
                 }
             if (audio == null) return@launch
+            PlaybackTrace.resolved(fromCache = false)
             resolvedByTrack[track.id] = audio
             playAudio(audio)
         }
@@ -223,6 +297,7 @@ internal class ExoMusicPlayer(
         runCatching {
             exo.setMediaSource(factory.mediaSource(audio))
             exo.prepare()
+            PlaybackTrace.prepared()
             exo.playWhenReady = true
         }.onFailure { problem = PlaybackProblem.Other }
     }
