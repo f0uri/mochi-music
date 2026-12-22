@@ -36,17 +36,41 @@ class PlaybackGateTest {
 
         val counting = object : AudioResolver {
             var calls = 0
-            override fun resolveTrack(track: dev.f0uri.ytmusic.model.Track): ResolvedAudio {
+
+            override fun resolveTrack(
+                track: dev.f0uri.ytmusic.model.Track,
+                policy: dev.f0uri.ytmusic.model.StreamPolicy,
+            ): ResolvedAudio {
                 calls++
-                return realResolver.resolveTrack(track)
+                return realResolver.resolveTrack(track, policy)
             }
 
-            override fun resolveVideo(videoId: String, policy: dev.f0uri.ytmusic.model.StreamPolicy): ResolvedAudio {
+            override fun resolveVideo(
+                videoId: String,
+                policy: dev.f0uri.ytmusic.model.StreamPolicy,
+            ): ResolvedAudio {
                 calls++
                 return realResolver.resolveVideo(videoId, policy)
             }
 
-            override fun refresh(videoId: String, policy: dev.f0uri.ytmusic.model.StreamPolicy): ResolvedAudio {
+            override fun candidates(
+                track: dev.f0uri.ytmusic.model.Track,
+                limit: Int,
+            ): List<dev.f0uri.ytmusic.model.MatchCandidate> = realResolver.candidates(track, limit)
+
+            override fun resolveChosen(
+                track: dev.f0uri.ytmusic.model.Track,
+                candidate: dev.f0uri.ytmusic.model.MatchCandidate,
+                policy: dev.f0uri.ytmusic.model.StreamPolicy,
+            ): ResolvedAudio {
+                calls++
+                return realResolver.resolveChosen(track, candidate, policy)
+            }
+
+            override fun refresh(
+                videoId: String,
+                policy: dev.f0uri.ytmusic.model.StreamPolicy,
+            ): ResolvedAudio {
                 calls++
                 return realResolver.refresh(videoId, policy)
             }
@@ -57,7 +81,7 @@ class PlaybackGateTest {
         }
         assertTrue("catalog returned no track", catalogTrack != null)
 
-        val audio = runBlocking { counting.resolveTrack(catalogTrack!!) }
+        val audio = runBlocking { counting.resolveTrack(catalogTrack!!, dev.f0uri.ytmusic.model.StreamPolicy.BALANCED) }
         assertTrue("no audio url resolved", audio.url.isNotBlank())
         assertTrue("first resolve should be exactly one call", counting.calls == 1)
 
