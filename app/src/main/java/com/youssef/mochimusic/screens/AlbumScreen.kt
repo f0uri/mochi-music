@@ -93,9 +93,7 @@ internal fun AlbumScreen(
                 }
             },
         ) {
-            Box(Modifier.fillMaxSize()) {
-                // Inside the scaffold: its own container colour paints over anything behind it.
-                ArtworkWash(artUrl = page?.artUrl)
+            WashedPane(page?.artUrl) {
                 when (state) {
                 is Loadable.Loading -> {
                     Spacer(Modifier.height(16.dp))
@@ -165,6 +163,5 @@ internal fun AlbumScreen(
             }
             Spacer(Modifier.height(bottomInset))
         }
-    }
     }
 }
