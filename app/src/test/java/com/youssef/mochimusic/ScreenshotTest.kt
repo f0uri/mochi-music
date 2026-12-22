@@ -255,6 +255,8 @@ class ScreenshotTest {
             auth = PreviewAuthGateway(PreviewAccount),
             dark = false,
             openProfilePageOnStart = true,
+            profileCoverUrl = Fixtures.profileCover,
+            profilePhotoUrl = Fixtures.profilePhoto,
             checkUpdates = false,
         )
     }
@@ -270,6 +272,8 @@ class ScreenshotTest {
             auth = PreviewAuthGateway(PreviewAccount),
             dark = true,
             openProfilePageOnStart = true,
+            profileCoverUrl = Fixtures.profileCover,
+            profilePhotoUrl = Fixtures.profilePhoto,
             checkUpdates = false,
         )
     }

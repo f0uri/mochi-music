@@ -15,26 +15,36 @@ internal object Fixtures {
      * draws a cover when one exists, instead of only ever photographing the gradient
      * that sits underneath a cover while it loads.
      */
-    private val coverDataUri: String by lazy {
-        val bytes = checkNotNull(Fixtures::class.java.getResourceAsStream("/cover-fixture.jpg")) {
-            "cover-fixture.jpg is missing from the test resources"
+    private fun dataUri(name: String): String {
+        val bytes = checkNotNull(Fixtures::class.java.getResourceAsStream("/" + name)) {
+            name + " is missing from the test resources"
         }.use { it.readBytes() }
-        "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(bytes)
+        return "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(bytes)
     }
 
+    /** Three real photographs, so the grid reads like music rather than like a test pattern. */
+    private val covers: List<String> by lazy {
+        listOf(dataUri("cover-a.jpg"), dataUri("cover-b.jpg"), dataUri("cover-c.jpg"))
+    }
+
+    private val coverDataUri: String get() = covers[0]
+
+    val profilePhoto: String by lazy { dataUri("profile-photo.jpg") }
+    val profileCover: String by lazy { dataUri("profile-cover.jpg") }
+
     val tracks: List<Track> = listOf(
-        Track("fixture-1", "Midnight Drive", "Lorne Vale", "Neon Coastline", 222_000, 1, coverDataUri),
-        Track("fixture-2", "Static Bloom", "Hazel Court", "Slow Weather", 245_000, 2, coverDataUri),
-        Track("fixture-3", "Cassette Summer", "Ivy Marlowe", "Tape Hiss", 178_000, 3, coverDataUri),
-        Track("fixture-4", "Low Tide", "The Quiet Hours", "Harbour Lights", 201_000, 4, coverDataUri),
-        Track("fixture-5", "Amber Light", "Noor Ellis", "Afterglow", 312_000, 5, coverDataUri),
+        Track("fixture-1", "Midnight Drive", "Lorne Vale", "Neon Coastline", 222_000, 1, covers[0]),
+        Track("fixture-2", "Static Bloom", "Hazel Court", "Slow Weather", 245_000, 2, covers[1]),
+        Track("fixture-3", "Cassette Summer", "Ivy Marlowe", "Tape Hiss", 178_000, 3, covers[2]),
+        Track("fixture-4", "Low Tide", "The Quiet Hours", "Harbour Lights", 201_000, 4, covers[0]),
+        Track("fixture-5", "Amber Light", "Noor Ellis", "Afterglow", 312_000, 5, covers[1]),
     )
 
     val albums: List<AlbumUi> = listOf(
-        AlbumUi("fixture-a1", "Neon Coastline", "Lorne Vale", "2025", 1, coverDataUri),
-        AlbumUi("fixture-a2", "Slow Weather", "Hazel Court", "2024", 2, coverDataUri),
-        AlbumUi("fixture-a3", "Tape Hiss", "Ivy Marlowe", "2026", 3, coverDataUri),
-        AlbumUi("fixture-a4", "Harbour Lights", "The Quiet Hours", "2025", 4, coverDataUri),
+        AlbumUi("fixture-a1", "Neon Coastline", "Lorne Vale", "2025", 1, covers[0]),
+        AlbumUi("fixture-a2", "Slow Weather", "Hazel Court", "2024", 2, covers[1]),
+        AlbumUi("fixture-a3", "Tape Hiss", "Ivy Marlowe", "2026", 3, covers[2]),
+        AlbumUi("fixture-a4", "Harbour Lights", "The Quiet Hours", "2025", 4, covers[0]),
     )
 
     val home = com.youssef.mochimusic.data.HomeData(
@@ -48,8 +58,8 @@ internal object Fixtures {
         tracks = tracks,
         albums = albums,
         artists = listOf(
-            ArtistUi("fixture-artist-1", "Lorne Vale", coverDataUri, 1),
-            ArtistUi("fixture-artist-2", "Hazel Court", coverDataUri, 2),
+            ArtistUi("fixture-artist-1", "Lorne Vale", covers[1], 1),
+            ArtistUi("fixture-artist-2", "Hazel Court", covers[2], 2),
         ),
     )
 

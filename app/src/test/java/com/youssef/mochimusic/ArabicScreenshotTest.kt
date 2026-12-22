@@ -45,6 +45,8 @@ class ArabicScreenshotTest {
             auth = com.youssef.mochimusic.auth.PreviewAuthGateway(com.youssef.mochimusic.auth.PreviewAccount),
             dark = false,
             openProfilePageOnStart = true,
+            profileCoverUrl = Fixtures.profileCover,
+            profilePhotoUrl = Fixtures.profilePhoto,
             checkUpdates = false,
         )
     }

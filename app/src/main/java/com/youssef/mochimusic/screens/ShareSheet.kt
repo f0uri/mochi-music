@@ -22,6 +22,8 @@ import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.theme.MochiTheme
@@ -57,12 +59,12 @@ internal fun ShareSheet(
             color = scheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(10.dp))
-        GlassCard(Modifier.fillMaxWidth(), corner = 18.dp) {
-            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text(com.youssef.mochimusic.bidiHandle(handle), style = PosterTitleStyle, color = scheme.onSurface)
-                Spacer(Modifier.height(4.dp))
-                Text(link, style = PosterMetaStyle, color = scheme.onSurfaceVariant)
-            }
+        MochiListSection {
+            MochiListRow(
+                title = com.youssef.mochimusic.bidiHandle(handle),
+                subtitle = link,
+                onClick = { tap.tap(); onCopy() },
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(

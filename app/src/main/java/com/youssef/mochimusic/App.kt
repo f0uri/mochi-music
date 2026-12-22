@@ -98,6 +98,8 @@ internal fun MusicApp(
     skipEntry: Boolean = false,
     // The flow test walks the first-run screen on a phone that has already seen it.
     forceEntry: Boolean = false,
+    profileCoverUrl: String? = null,
+    profilePhotoUrl: String? = null,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
 
@@ -370,6 +372,8 @@ internal fun MusicApp(
                     profile = ProfileUi(
                         displayName = account?.displayName?.ifBlank { "@f0uri" } ?: "@f0uri",
                         handle = "f0uri",
+                        coverUrl = profileCoverUrl,
+                        photoUrl = profilePhotoUrl,
                         playlists = 0,
                         liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
                         followers = 0,
