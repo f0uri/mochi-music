@@ -49,13 +49,7 @@ internal fun ProfileSheet(
             if (account == null) {
                 MochiListRow(
                     title = stringResource(R.string.account_sign_in),
-                    leading = {
-                        MochiLucideIcon(
-                            "user-round",
-                            tint = MochiTheme.colorScheme.onSurfaceVariant,
-                            size = 17.dp,
-                        )
-                    },
+                    leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
                     chevron = true,
                     onClick = { tap.tap(); onSignIn() },
                 )
