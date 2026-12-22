@@ -169,7 +169,7 @@ internal fun RecentTile(
     val scheme = MochiTheme.colorScheme
     Row(
         modifier
-            .clip(MochiRoundedRectangle(12.dp))
+            .clip(MochiRoundedRectangle(16.dp))
             .background(scheme.surface.copy(alpha = if (scheme.isDark) 0.10f else 0.75f))
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
@@ -178,7 +178,7 @@ internal fun RecentTile(
             .padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtThumb(seed, size = 38.dp, radius = 8.dp, artUrl = artUrl)
+        ArtThumb(seed, size = 36.dp, radius = 10.dp, artUrl = artUrl)
         Spacer(Modifier.width(9.dp))
         Text(
             title,

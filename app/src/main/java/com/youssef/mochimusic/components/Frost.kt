@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
  * cheap enough to sit under every card: there is no per-frame blur, one small bitmap per
  * artwork, and the sample is a single texture draw.
  */
-internal class Backdrop(art: ImageBitmap?, val veil: Veil) {
+internal class Backdrop(art: ImageBitmap?, val veil: Veil, val saturation: Float) {
     var art: ImageBitmap? by mutableStateOf(art)
     var bounds: Rect by mutableStateOf(Rect.Zero)
 }
@@ -129,7 +129,9 @@ internal object Backdrops {
 
 private const val WASH_EDGE = 40
 private const val WASH_MAX_BYTES = 4 * 1024 * 1024
-private const val WASH_SATURATION = 1.6f
+/** tokens.md section 2: the sheet gives the glass two saturations, one per theme. */
+internal const val DARK_GLASS_SATURATION = 1.7f
+internal const val LIGHT_GLASS_SATURATION = 1.5f
 
 /**
  * The artwork as a thumbnail, decoded off the main thread. Failures are silent on purpose: no
@@ -202,7 +204,9 @@ internal fun DrawScope.drawBackdrop(backdrop: Backdrop?, at: Offset) {
         dstSize = IntSize(bounds.width.roundToInt(), bounds.height.roundToInt()),
         alpha = 1f,
         style = androidx.compose.ui.graphics.drawscope.Fill,
-        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(WASH_SATURATION) }),
+        colorFilter = ColorFilter.colorMatrix(
+            ColorMatrix().apply { setToSaturation(backdrop.saturation) },
+        ),
         filterQuality = FilterQuality.Low,
     )
 }

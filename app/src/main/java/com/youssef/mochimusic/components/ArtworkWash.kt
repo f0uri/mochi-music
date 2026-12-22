@@ -13,6 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -23,6 +26,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import coil3.compose.AsyncImage
 import ui.feice.mochi.theme.MochiTheme
+
+private val WASH_BLUR = 24.dp
+private const val WASH_SCALE = 1.18f
+
+/**
+ * tokens.md section 3: the wash image is blurred, then saturated, brightened and given a touch
+ * of contrast. Compose has no filter chain, so the three colour steps become one 4x5 matrix,
+ * applied in the sheet's order: saturation, then brightness, then contrast.
+ */
+private fun washMatrix(dark: Boolean): ColorMatrix {
+    val saturation = if (dark) 1.95f else 1.45f
+    val brightness = if (dark) 1.04f else 1.35f
+    val contrast = if (dark) 1.04f else 1.0f
+    val lr = 0.2126f
+    val lg = 0.7152f
+    val lb = 0.0722f
+    val ir = (1f - saturation) * lr
+    val ig = (1f - saturation) * lg
+    val ib = (1f - saturation) * lb
+    val sat = floatArrayOf(
+        ir + saturation, ig, ib, 0f, 0f,
+        ir, ig + saturation, ib, 0f, 0f,
+        ir, ig, ib + saturation, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    )
+    val gain = brightness * contrast
+    // Contrast pivots on mid grey: out = in * c + 128 * (1 - c), then the brightness gain.
+    val offset = 128f * (1f - contrast) * brightness
+    val out = sat.copyOf()
+    for (row in 0 until 3) {
+        for (col in 0 until 4) out[row * 5 + col] = sat[row * 5 + col] * gain
+        out[row * 5 + 4] = sat[row * 5 + 4] * gain + offset
+    }
+    return ColorMatrix(out)
+}
 
 /**
  * A screen's own artwork for the wash.
@@ -68,7 +106,8 @@ internal fun ArtworkWash(
 ) {
     val scheme = MochiTheme.colorScheme
     val veil = if (scheme.isDark) DarkVeil else LightVeil
-    val backdrop = remember(veil) { Backdrop(null, veil) }
+    val saturation = if (scheme.isDark) DARK_GLASS_SATURATION else LIGHT_GLASS_SATURATION
+    val backdrop = remember(veil, saturation) { Backdrop(null, veil, saturation) }
     LaunchedEffect(artUrl) { backdrop.art = loadWashArt(artUrl) }
     DisposableEffect(backdrop) {
         Backdrops.push(backdrop)
@@ -87,7 +126,16 @@ internal fun ArtworkWash(
                 model = artUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(70.dp),
+                colorFilter = ColorFilter.colorMatrix(washMatrix(scheme.isDark)),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        // The sheet insets the wash image by -90px and scales it 1.18; a child
+                        // cannot be laid out past its parent, so the scale carries that intent.
+                        scaleX = WASH_SCALE
+                        scaleY = WASH_SCALE
+                    }
+                    .blur(WASH_BLUR),
             )
         } else {
             Box(
