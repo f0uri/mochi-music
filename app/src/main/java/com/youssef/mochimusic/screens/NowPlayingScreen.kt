@@ -111,7 +111,7 @@ internal fun NowPlayingScreen(
                 glyphAlpha = 0.16f,
             )
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.weight(1f))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -196,7 +196,7 @@ internal fun NowPlayingScreen(
                     RoundIconButton("list-music", onClick = onOpenQueue, size = 34.dp, iconSize = 18.dp)
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

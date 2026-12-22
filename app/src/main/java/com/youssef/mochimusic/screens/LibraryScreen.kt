@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.ArtistCircle
 import com.youssef.mochimusic.ArtThumb
@@ -29,12 +30,14 @@ internal fun LibraryScreen(
     onGridChange: (Boolean) -> Unit,
     onPlay: (Track, List<Track>, String) -> Unit,
     onNewPlaylist: () -> Unit = {},
+    bottomInset: Dp = 0.dp,
 ) {
     val tap = rememberTap()
 
     MochiLargeTitleScaffold(
         title = "Your Library",
         subtitle = "6 playlists · 6 albums · 5 artists",
+        contentSpacing = 10.dp,
         actions = {
             MochiBarIconButton(onClick = { tap.open(); onGridChange(!grid) }) {
                 MochiLucideIcon(if (grid) "list" else "layout-grid")
@@ -135,5 +138,6 @@ internal fun LibraryScreen(
                 }
             }
         }
+        Spacer(Modifier.height(bottomInset))
     }
 }

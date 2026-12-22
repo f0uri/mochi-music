@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.ArtistCircle
 import com.youssef.mochimusic.Catalog
@@ -31,6 +32,7 @@ internal fun SearchScreen(
     query: String,
     onQueryChange: (String) -> Unit,
     onPlay: (Track, List<Track>, String) -> Unit,
+    bottomInset: Dp = 0.dp,
 ) {
     // Search is pure in-memory filtering over a small catalog: one pass, no I/O.
     val (tracks, albums, artists) = remember(query) { Catalog.search(query) }
@@ -38,6 +40,7 @@ internal fun SearchScreen(
 
     MochiLargeTitleScaffold(
         title = "Search",
+        contentSpacing = 10.dp,
         searchBar = {
             MochiTextField(
                 value = query,
@@ -49,7 +52,6 @@ internal fun SearchScreen(
         },
     ) {
         if (query.isBlank()) {
-            Spacer(Modifier.height(4.dp))
             SectionLabel("Browse all")
             Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -117,5 +119,6 @@ internal fun SearchScreen(
                 Text("No results", style = MochiTheme.textStyles.body, color = scheme.onSurfaceVariant)
             }
         }
+        Spacer(Modifier.height(bottomInset))
     }
 }

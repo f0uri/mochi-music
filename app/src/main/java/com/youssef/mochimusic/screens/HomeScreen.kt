@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.Catalog
 import com.youssef.mochimusic.Track
@@ -31,11 +32,13 @@ private fun greeting(): String = when (LocalTime.now().hour) {
 internal fun HomeScreen(
     onPlay: (Track, List<Track>, String) -> Unit,
     onOpenPlaylist: (String) -> Unit = {},
+    bottomInset: Dp = 0.dp,
 ) {
     val tap = rememberTap()
 
     MochiLargeTitleScaffold(
         title = greeting(),
+        contentSpacing = 10.dp,
         actions = {
             MochiBarIconButton(onClick = { tap.open() }) {
                 MochiLucideIcon("clock")
@@ -59,7 +62,7 @@ internal fun HomeScreen(
             }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(14.dp))
         SectionLabel("Made for you")
         Spacer(Modifier.height(10.dp))
         PosterGrid(
@@ -67,7 +70,7 @@ internal fun HomeScreen(
             onClick = { onOpenPlaylist(it.title) },
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
         SectionLabel("Your top mixes")
         Spacer(Modifier.height(10.dp))
         PosterGrid(
@@ -77,7 +80,7 @@ internal fun HomeScreen(
             onClick = { onOpenPlaylist(it.title) },
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
         SectionLabel("New releases")
         Spacer(Modifier.height(10.dp))
         PosterGrid(
@@ -89,5 +92,6 @@ internal fun HomeScreen(
                 onPlay(list.first(), list, album?.title ?: it.title)
             },
         )
+        Spacer(Modifier.height(bottomInset))
     }
 }

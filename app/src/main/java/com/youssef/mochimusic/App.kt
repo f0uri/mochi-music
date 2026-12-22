@@ -2,17 +2,20 @@ package com.youssef.mochimusic
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateBottomPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -25,6 +28,7 @@ import com.youssef.mochimusic.components.UpdateBanner
 import com.youssef.mochimusic.screens.HomeScreen
 import com.youssef.mochimusic.screens.LibraryScreen
 import com.youssef.mochimusic.screens.MiniPlayer
+import com.youssef.mochimusic.screens.MiniPlayerHeight
 import com.youssef.mochimusic.screens.NowPlayingScreen
 import com.youssef.mochimusic.screens.QueueSheet
 import com.youssef.mochimusic.screens.SearchScreen
@@ -35,12 +39,16 @@ import kotlinx.coroutines.launch
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.ios.MochiIosTheme
 import ui.feice.mochi.navigation.MochiTabScaffold
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
+
+/** Gap between the floating tab bar and the bottom of the screen. */
+private val BarMargin = 8.dp
 
 @Composable
 internal fun MusicApp(
@@ -67,18 +75,28 @@ internal fun MusicApp(
         val tabState = rememberMochiTabScaffoldState(initialTab)
         val sheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
-            initial = MochiSheetDetent.Large,
+            initial = MochiSheetDetent.Medium,
         )
         var expanded by remember { mutableStateOf(startExpanded) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
 
         // Tab state lives here, above the scaffold, so switching tabs never rebuilds a screen
         // and never loses what the user had on it.
         var searchQuery by rememberSaveable { mutableStateOf(initialQuery) }
         var librarySegment by rememberSaveable { mutableIntStateOf(initialLibrarySegment) }
         var libraryGrid by rememberSaveable { mutableStateOf(initialLibraryGrid) }
-        val context = LocalContext.current
-        val scope = rememberCoroutineScope()
+
+        // Real geometry, not a guess: the bar's own height plus the system inset plus the
+        // mini player's measured height plus a margin. Content padding and the mini player's
+        // resting position are both derived from these, so nothing can end up underneath them.
+        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val tabBarHeight = MochiTabBarDefaults.behavior().height
+        val barBlock = tabBarHeight + BarMargin + navBottom
+        val miniPlayerRest = barBlock + 8.dp
+        val hasPlayer = player.current != null
+        val bottomInset = if (hasPlayer) miniPlayerRest + MiniPlayerHeight + 12.dp else barBlock + 14.dp
 
         val onPlay: (Track, List<Track>, String) -> Unit = { track, list, name ->
             player.play(track, list, name)
@@ -105,11 +123,12 @@ internal fun MusicApp(
                 state = tabState,
             ) { index ->
                 when (index) {
-                    0 -> HomeScreen(onPlay = onPlay)
+                    0 -> HomeScreen(onPlay = onPlay, bottomInset = bottomInset)
                     1 -> SearchScreen(
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
                         onPlay = onPlay,
+                        bottomInset = bottomInset,
                     )
                     else -> LibraryScreen(
                         segment = librarySegment,
@@ -118,18 +137,19 @@ internal fun MusicApp(
                         onGridChange = { libraryGrid = it },
                         onPlay = onPlay,
                         onNewPlaylist = { sheet.show() },
+                        bottomInset = bottomInset,
                     )
                 }
             }
 
-            if (!expanded && player.current != null) {
+            if (!expanded && hasPlayer) {
                 MiniPlayer(
                     player = player,
                     onExpand = { expanded = true },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(horizontal = 12.dp)
-                        .padding(bottom = 96.dp),
+                        .padding(bottom = miniPlayerRest),
                 )
             }
 

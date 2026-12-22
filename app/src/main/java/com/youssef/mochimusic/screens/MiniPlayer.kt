@@ -25,6 +25,9 @@ import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.theme.MochiTheme
 
+/** Measured height of the mini player card: 40dp art plus 8dp padding top and bottom. */
+internal val MiniPlayerHeight = 56.dp
+
 /** Floating mini player: sits above the tab bar and survives tab switches. */
 @Composable
 internal fun MiniPlayer(
