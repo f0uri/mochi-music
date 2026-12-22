@@ -87,6 +87,7 @@ internal fun MusicApp(
     openQueueOnStart: Boolean = false,
     openProfileOnStart: Boolean = false,
     openProfilePageOnStart: Boolean = false,
+    openAlbumOnStart: String? = null,
     openShareOnStart: Boolean = false,
     initialLibraryScroll: Int = 0,
     language: String = LocaleStore.ARABIC,
@@ -176,7 +177,7 @@ internal fun MusicApp(
         var artistPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.ArtistPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
         var artistToken by remember { mutableIntStateOf(0) }
         // The album page: which album is open, what the catalog said about it, and a retry token.
-        var openAlbumPage by remember { mutableStateOf<String?>(null) }
+        var openAlbumPage by remember { mutableStateOf(openAlbumOnStart) }
         var albumPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.AlbumPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
         var albumToken by remember { mutableIntStateOf(0) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }

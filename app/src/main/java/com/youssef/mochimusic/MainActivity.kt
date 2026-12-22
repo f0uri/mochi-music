@@ -66,7 +66,9 @@ class MainActivity : ComponentActivity() {
                 // photographed without a tap. A release build cannot reach this: the flag is
                 // only ever set by the instrumentation test.
                 skipEntry = previewAccount && !DebugFlags.forceEntry,
-                openProfilePageOnStart = previewAccount && !DebugFlags.forceEntry && !DebugFlags.forceHome,
+                openProfilePageOnStart = previewAccount && !DebugFlags.forceEntry && !DebugFlags.forceHome &&
+                    DebugFlags.openAlbumId == null,
+                openAlbumOnStart = if (BuildConfig.DEBUG) DebugFlags.openAlbumId else null,
                 forceEntry = BuildConfig.DEBUG && DebugFlags.forceEntry,
                 auth = if (previewAccount) {
                     remember {

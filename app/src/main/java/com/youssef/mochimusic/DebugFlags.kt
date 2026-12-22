@@ -13,4 +13,7 @@ internal object DebugFlags {
 
     /** Debug builds only: open on Home instead of the profile page, for the frost shot. */
     var forceHome: Boolean = false
+
+    /** Debug builds only: open this album page on launch, so the shot needs no taps. */
+    var openAlbumId: String? = null
 }

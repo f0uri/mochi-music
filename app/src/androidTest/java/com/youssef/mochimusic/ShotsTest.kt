@@ -39,6 +39,15 @@ class ShotsTest {
             DebugFlags.previewAccount = true
             DebugFlags.forceEntry = what == "entry"
             DebugFlags.forceHome = what == "home"
+            // The album page opens on launch with a real album from the catalog, so the shot
+            // needs no taps and no playback: the page supplies its own cover to the wash.
+            DebugFlags.openAlbumId = if (what == "album") {
+                runBlocking {
+                    runCatching { MusicRepository().home().madeForYou.firstOrNull()?.id }.getOrNull()
+                }
+            } else {
+                null
+            }
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 
@@ -46,6 +55,7 @@ class ShotsTest {
             DebugFlags.previewAccount = false
             DebugFlags.forceEntry = false
             DebugFlags.forceHome = false
+            DebugFlags.openAlbumId = null
         }
     }
 
@@ -60,22 +70,29 @@ class ShotsTest {
 
     @Test
     fun photograph() {
-        val label = when (what) {
+        val label: String? = when (what) {
             "entry" -> context.getString(R.string.entry_continue_guest)
             // Home is the only screen whose wash carries artwork, so it is the one that shows
             // whether the glass is actually frosting it. The tab label is always there; the
             // catalog needs a moment after it.
             "home" -> context.getString(R.string.tab_home)
+            // The album page covers the tab bar, so wait on nothing and let it settle instead.
+            "album" -> null
             else -> context.getString(R.string.profile_share)
         }
-        val deadline = System.currentTimeMillis() + 12_000L
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            if (rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()) break
-            Thread.sleep(150)
+        if (label != null) {
+            val deadline = System.currentTimeMillis() + 12_000L
+            while (System.currentTimeMillis() < deadline) {
+                rule.waitForIdle()
+                if (rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()) break
+                Thread.sleep(150)
+            }
         }
         rule.waitForIdle()
-        if (what == "home") {
+        if (what == "album") {
+            // The catalog read is what the page waits on; give it time and then let it settle.
+            Thread.sleep(6_000)
+        } else if (what == "home") {
             // The sheet draws Home with something playing, and the wash behind the cards is
             // that track's cover. So this starts a real track, and picks the one whose cover is
             // brightest, because a dark cover behind a dark page proves nothing about the glass.
