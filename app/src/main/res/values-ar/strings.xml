@@ -118,6 +118,25 @@
     <string name="entry_tagline">موسيقاك في مكان واحد هادئ.</string>
     <string name="entry_sign_in_google">تابع باستخدام Google</string>
     <string name="entry_continue_guest">المتابعة كضيف</string>
+    <string name="profile_edit">تعديل الملف</string>
+    <string name="profile_share">مشاركة</string>
+    <string name="profile_tab_published">المنشور</string>
+    <string name="profile_tab_liked">المُعجب به</string>
+    <string name="profile_tab_reposted">المُعاد نشره</string>
+    <string name="profile_empty_published">لا شيء منشور بعد</string>
+    <string name="profile_empty_liked">لا شيء مُعجب به بعد</string>
+    <string name="profile_empty_reposted">لا شيء مُعاد نشره بعد</string>
+    <string name="profile_publish_song">انشر أغنية</string>
+    <string name="profile_stat_playlists">قوائم</string>
+    <string name="profile_stat_liked">إعجاب</string>
+    <string name="profile_stat_followers">متابعون</string>
+    <string name="profile_stat_downloaded">مُنزّل</string>
+    <string name="profile_title">الملف</string>
+    <string name="share_title">مشاركة</string>
+    <string name="share_what_leaves">هذا كل ما يخرج من هاتفك</string>
+    <string name="share_copy_link">انسخ الرابط</string>
+    <string name="share_via">شارك عبر</string>
+    <string name="share_no_web_profile">لا يوجد ملف على الويب بعد. الرابط يفتح صفحة إصدار التطبيق.</string>
 </resources>
 
 

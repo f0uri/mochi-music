@@ -114,6 +114,25 @@
     <string name="entry_tagline">Your music, in one quiet place.</string>
     <string name="entry_sign_in_google">Sign in with Google</string>
     <string name="entry_continue_guest">Continue as guest</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_share">Share</string>
+    <string name="profile_tab_published">Published</string>
+    <string name="profile_tab_liked">Liked</string>
+    <string name="profile_tab_reposted">Reposted</string>
+    <string name="profile_empty_published">Nothing published yet</string>
+    <string name="profile_empty_liked">Nothing liked yet</string>
+    <string name="profile_empty_reposted">Nothing reposted yet</string>
+    <string name="profile_publish_song">Publish a song</string>
+    <string name="profile_stat_playlists">Playlists</string>
+    <string name="profile_stat_liked">Liked</string>
+    <string name="profile_stat_followers">Followers</string>
+    <string name="profile_stat_downloaded">Downloaded</string>
+    <string name="profile_title">Profile</string>
+    <string name="share_title">Share</string>
+    <string name="share_what_leaves">This is everything that leaves your phone</string>
+    <string name="share_copy_link">Copy link</string>
+    <string name="share_via">Share via</string>
+    <string name="share_no_web_profile">There is no web profile yet. The link opens the app release page.</string>
 </resources>
 
 

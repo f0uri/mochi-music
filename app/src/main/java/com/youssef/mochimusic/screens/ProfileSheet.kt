@@ -33,6 +33,9 @@ internal fun ProfileSheet(
     onOpenLanguage: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onOpenProfile: () -> Unit = {},
+    displayName: String = "",
+    handle: String = "f0uri",
     onClose: () -> Unit,
 ) {
     val tap = rememberTap()
@@ -46,6 +49,13 @@ internal fun ProfileSheet(
 
     MochiSheetContent {
         MochiListSection {
+            MochiListRow(
+                title = displayName.ifBlank { stringResource(R.string.profile_title) },
+                subtitle = "@" + handle,
+                leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
+                chevron = true,
+                onClick = { tap.tap(); onOpenProfile() },
+            )
             if (account == null) {
                 MochiListRow(
                     title = stringResource(R.string.account_sign_in),

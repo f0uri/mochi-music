@@ -38,6 +38,8 @@ import com.youssef.mochimusic.data.SearchData
 import com.youssef.mochimusic.data.LibraryRepository
 import com.youssef.mochimusic.data.LocalLibraryRepository
 import com.youssef.mochimusic.screens.ArtistScreen
+import com.youssef.mochimusic.screens.ProfilePageScreen
+import com.youssef.mochimusic.screens.ProfileUi
 import com.youssef.mochimusic.screens.ProfileSheet
 import com.youssef.mochimusic.components.UpdateBanner
 import com.youssef.mochimusic.components.UpdateBannerState
@@ -226,6 +228,26 @@ internal fun MusicApp(
         }
 
         LaunchedEffect(openArtist?.id, artistToken) {
+            if (profilePageOpen && !expanded) {
+                ProfilePageScreen(
+                    profile = ProfileUi(
+                        displayName = account?.displayName?.ifBlank { "@f0uri" } ?: "@f0uri",
+                        handle = "f0uri",
+                        playlists = 0,
+                        liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
+                        followers = 0,
+                        downloaded = 0,
+                    ),
+                    likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
+                    onClose = { profilePageOpen = false },
+                    onPlay = onPlay,
+                    onToggleLike = { id -> scope.launch { library.toggleLike(id) } },
+                    onShare = { shareOpen = true },
+                    onEdit = { },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
             val artist = openArtist ?: return@LaunchedEffect
             artistPage = com.youssef.mochimusic.data.Loadable.Loading
             artistPage = runCatching {
@@ -346,6 +368,26 @@ internal fun MusicApp(
                 )
             }
 
+            if (profilePageOpen && !expanded) {
+                ProfilePageScreen(
+                    profile = ProfileUi(
+                        displayName = account?.displayName?.ifBlank { "@f0uri" } ?: "@f0uri",
+                        handle = "f0uri",
+                        playlists = 0,
+                        liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
+                        followers = 0,
+                        downloaded = 0,
+                    ),
+                    likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
+                    onClose = { profilePageOpen = false },
+                    onPlay = onPlay,
+                    onToggleLike = { id -> scope.launch { library.toggleLike(id) } },
+                    onShare = { shareOpen = true },
+                    onEdit = { },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
             val artist = openArtist
             if (!expanded && artist != null) {
                 ArtistScreen(
@@ -394,6 +436,9 @@ internal fun MusicApp(
         MochiSheet(state = profileSheet, onDismiss = { profileSheet.hide() }) {
             ProfileSheet(
                 account = account,
+                onOpenProfile = { profileSheet.hide(); profilePageOpen = true },
+                displayName = account?.displayName.orEmpty(),
+                handle = "f0uri",
                 language = language,
                 onOpenLanguage = { languageSheet.show() },
                 syncState = syncState,
