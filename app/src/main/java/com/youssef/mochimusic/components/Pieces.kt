@@ -23,14 +23,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -77,12 +82,17 @@ internal fun PosterCard(
 ) {
     val tap = rememberTap()
     val source = remember { MutableInteractionSource() }
-    Column(
-        modifier.clickable(interactionSource = source, indication = null) {
-            tap.tap()
-            onClick()
-        },
-    ) {
+    // The design draws a poster as a glass card with the art inset inside it, so the frost ring
+    // around the cover is part of the card, not a gap.
+    GlassCard(modifier, corner = 20.dp) {
+        Column(
+            Modifier
+                .clickable(interactionSource = source, indication = null) {
+                    tap.tap()
+                    onClick()
+                }
+                .padding(start = 5.dp, top = 5.dp, end = 5.dp, bottom = 10.dp),
+        ) {
         Artwork(
             seed = poster.seed,
             modifier = Modifier.fillMaxWidth().aspectRatio(0.82f),
@@ -106,6 +116,7 @@ internal fun PosterCard(
         Spacer(Modifier.height(7.dp))
         Text(
             poster.title,
+            modifier = Modifier.padding(horizontal = 4.dp),
             style = PosterTitleStyle,
             color = MochiTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -114,11 +125,13 @@ internal fun PosterCard(
         Spacer(Modifier.height(1.dp))
         Text(
             poster.meta,
+            modifier = Modifier.padding(horizontal = 4.dp),
             style = PosterMetaStyle,
             color = MochiTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        }
     }
 }
 
@@ -383,35 +396,65 @@ internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * The one surface every floating element and card in the app is made of.
+ *
+ * It is glass, not a tinted box: it reads the wash painted behind it (see [Backdrop]) and
+ * draws the part of the artwork sitting under its own rectangle, softened, under a translucent
+ * pane. That is why it looks like a pane over the artwork instead of a grey rectangle: the
+ * colour inside the card is the colour behind it.
+ *
+ * [veil] replaces the neutral pane with a brush, for the surfaces the design tints (the update
+ * banner is green glass) while keeping the same frost, hairline and shadow.
+ */
 @Composable
 internal fun GlassCard(
     modifier: Modifier = Modifier,
     corner: Dp = 20.dp,
+    veil: Brush? = null,
     content: @Composable () -> Unit,
 ) {
     val scheme = MochiTheme.colorScheme
+    val shape = MochiRoundedRectangle(corner)
+    val backdrop = Backdrops.top
+    // Read inside the draw block only, so scrolling invalidates the drawing and not the
+    // composition: a card that samples the wash must follow it, cheaply.
+    val at = remember { mutableStateOf(Offset.Zero) }
+    val page = scheme.background
+    val pane = if (scheme.isDark) {
+        Color(0xFF1A1A22).copy(alpha = 0.46f)
+    } else {
+        Color.White.copy(alpha = 0.72f)
+    }
+    val edge = if (scheme.isDark) Color.White.copy(alpha = 0.17f) else Color.White
+    val lift = if (scheme.isDark) Color.Black.copy(alpha = 0.42f) else Color(0xFF1E1E46).copy(alpha = 0.14f)
     Box(
         modifier
-            .shadow(16.dp, MochiRoundedRectangle(corner))
-            .clip(MochiRoundedRectangle(corner))
-            .background(
-                if (scheme.isDark) {
-                    scheme.surface.copy(alpha = 0.78f)
-                } else {
-                    Color.White.copy(alpha = 0.86f)
-                },
+            .onGloballyPositioned { at.value = it.positionInRoot() }
+            .shadow(
+                elevation = if (scheme.isDark) 18.dp else 14.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = lift,
+                spotColor = lift,
             )
-            // The hairline is what makes it read as a floating pane of glass rather than a
-            // flat card: every capsule in the app carries the same one.
-            .border(
-                width = 0.6.dp,
-                color = if (scheme.isDark) {
-                    Color.White.copy(alpha = 0.14f)
-                } else {
-                    scheme.onSurface.copy(alpha = 0.08f)
-                },
-                shape = MochiRoundedRectangle(corner),
-            ),
+            .clip(shape)
+            .drawBehind {
+                // What the wash shows at this spot, then the pane on top of it. The page colour
+                // goes down first so the sample composites exactly as the wash does.
+                drawRect(page)
+                drawBackdrop(backdrop, at.value)
+                if (veil != null) drawRect(veil) else drawRect(pane)
+                // The hairline is what makes it read as a floating pane of glass rather than a
+                // flat card: every capsule in the app carries the same one.
+                drawLine(
+                    color = if (scheme.isDark) Color.White.copy(alpha = 0.20f) else Color.White,
+                    start = Offset(0f, 0.5.dp.toPx()),
+                    end = Offset(size.width, 0.5.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+            .border(width = 1.dp, color = edge, shape = shape),
     ) {
         content()
     }

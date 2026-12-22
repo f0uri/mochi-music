@@ -1,6 +1,5 @@
 package com.youssef.mochimusic.screens
 
-import ui.feice.mochi.shape.MochiRoundedRectangle
 import com.youssef.mochimusic.audio.PlaybackProblem
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.remember
@@ -213,17 +212,16 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
         PlaybackProblem.NoMatch -> stringResource(R.string.playback_nomatch)
         PlaybackProblem.Other -> stringResource(R.string.playback_other)
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MochiRoundedRectangle(14.dp))
-            .background(scheme.onSurface.copy(alpha = 0.06f))
-            .clickable(interactionSource = source, indication = null) { tap.tap(); onRetry() }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, style = TrackMetaStyle, color = scheme.onSurface, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.retry), style = TrackMetaStyle, color = scheme.primary)
+    com.youssef.mochimusic.components.GlassCard(Modifier.fillMaxWidth(), corner = 14.dp) {
+        Row(
+            Modifier
+                .clickable(interactionSource = source, indication = null) { tap.tap(); onRetry() }
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = TrackMetaStyle, color = scheme.onSurface, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.retry), style = TrackMetaStyle, color = scheme.primary)
+        }
     }
 }
 

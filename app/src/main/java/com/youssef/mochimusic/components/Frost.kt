@@ -1,0 +1,157 @@
+package com.youssef.mochimusic.components
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * What the glass has to look through.
+ *
+ * Compose has no backdrop filter, so a card cannot ask the system what is painted behind it.
+ * The wash can, though: it knows which artwork it is drawing and where on screen it put it. So
+ * it publishes a small copy of that artwork, shrunk until the shrinking itself is the blur,
+ * together with the rectangle it occupies in root pixels. A card samples the part of that copy
+ * sitting under it and stretches it to its own bounds. The colour under the glass is then the
+ * colour behind the glass, softened, which is the whole of what a frosted pane does.
+ *
+ * Shrinking to [WASH_EDGE] pixels and letting the draw stretch it back up is what makes this
+ * cheap enough to sit under every card: there is no per-frame blur, one small bitmap per
+ * artwork, and the sample is a single texture draw.
+ */
+internal class Backdrop(art: ImageBitmap?, val dim: Float) {
+    var art: ImageBitmap? by mutableStateOf(art)
+    var bounds: Rect by mutableStateOf(Rect.Zero)
+}
+
+/** The washes currently on screen, oldest first. The last one is the one on top. */
+internal object Backdrops {
+    private val stack = mutableStateListOf<Backdrop>()
+
+    fun push(backdrop: Backdrop) {
+        stack.add(backdrop)
+    }
+
+    fun remove(backdrop: Backdrop) {
+        stack.remove(backdrop)
+    }
+
+    /** The wash a card should read through: whatever is painted last, which is what it sits on. */
+    val top: Backdrop? get() = stack.lastOrNull()
+}
+
+private const val WASH_EDGE = 40
+private const val WASH_MAX_BYTES = 4 * 1024 * 1024
+private const val WASH_SATURATION = 1.6f
+
+/**
+ * The artwork as a thumbnail, decoded off the main thread. Failures are silent on purpose: no
+ * picture means the glass falls back to its flat colour, which is what it did before, and a
+ * missing cover must never take a screen down with it.
+ */
+internal suspend fun loadWashArt(url: String?): ImageBitmap? {
+    if (url.isNullOrBlank()) return null
+    return withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = readBytes(url)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val longest = max(bounds.outWidth, bounds.outHeight)
+            if (longest <= 0) return@runCatching null
+            var sample = 1
+            while (longest / sample > WASH_EDGE * 2) sample *= 2
+            val decoded = BitmapFactory.decodeByteArray(
+                bytes,
+                0,
+                bytes.size,
+                BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                },
+            ) ?: return@runCatching null
+            val wide = decoded.width >= decoded.height
+            val w = if (wide) WASH_EDGE else max(1, decoded.width * WASH_EDGE / decoded.height)
+            val h = if (wide) max(1, decoded.height * WASH_EDGE / decoded.width) else WASH_EDGE
+            Bitmap.createScaledBitmap(decoded, w, h, true).asImageBitmap()
+        }.getOrNull()
+    }
+}
+
+private fun readBytes(url: String): ByteArray {
+    val connection = URL(url).openConnection()
+    connection.connectTimeout = 8_000
+    connection.readTimeout = 8_000
+    try {
+        connection.getInputStream().use { input ->
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(32 * 1024)
+            while (out.size() < WASH_MAX_BYTES) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                out.write(buffer, 0, read)
+            }
+            return out.toByteArray()
+        }
+    } finally {
+        (connection as? HttpURLConnection)?.disconnect()
+    }
+}
+
+/**
+ * Paints the part of the wash that sits under this card, stretched to the card. Call it from a
+ * draw block whose position is the card's position in root coordinates.
+ */
+internal fun DrawScope.drawBackdrop(backdrop: Backdrop?, at: Offset) {
+    val art = backdrop?.art ?: return
+    val bounds = backdrop.bounds
+    if (bounds.width <= 0f || bounds.height <= 0f) return
+    val src = centreCrop(art, bounds.size)
+    val offset = at - bounds.topLeft
+    drawImage(
+        image = art,
+        srcOffset = src.topLeft,
+        srcSize = src.size,
+        dstOffset = IntOffset(-offset.x.roundToInt(), -offset.y.roundToInt()),
+        dstSize = IntSize(bounds.width.roundToInt(), bounds.height.roundToInt()),
+        alpha = 1f - backdrop.dim,
+        style = androidx.compose.ui.graphics.drawscope.Fill,
+        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(WASH_SATURATION) }),
+        filterQuality = FilterQuality.Low,
+    )
+}
+
+/** The piece of the artwork the wash shows when it is cropped to fill [box]: centre, no stretch. */
+private fun centreCrop(art: ImageBitmap, box: Size): IntRect {
+    val artAspect = art.width.toFloat() / art.height
+    val boxAspect = box.width / box.height
+    return if (artAspect > boxAspect) {
+        val w = (art.height * boxAspect).roundToInt().coerceIn(1, art.width)
+        val left = (art.width - w) / 2
+        IntRect(left, 0, left + w, art.height)
+    } else {
+        val h = (art.width / boxAspect).roundToInt().coerceIn(1, art.height)
+        val top = (art.height - h) / 2
+        IntRect(0, top, art.width, top + h)
+    }
+}

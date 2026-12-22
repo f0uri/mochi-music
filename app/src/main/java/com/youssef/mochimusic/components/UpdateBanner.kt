@@ -15,7 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.PosterTitleStyle
@@ -48,7 +48,18 @@ internal fun UpdateBanner(
     val tap = rememberTap()
     val source = remember { MutableInteractionSource() }
     val failed = state is UpdateBannerState.Failed
-    val background = if (failed) Color(0xFFE0523F) else Color(0xFF34C759)
+    // The design tints this pane instead of leaving it neutral: green glass on the happy path,
+    // the same green pushed to red when the download failed. The frost and the hairline are the
+    // card's, so it still reads as glass over the wash and not as a sticker.
+    val veil = if (failed) {
+        Brush.linearGradient(
+            listOf(Color(0xFFE0523F).copy(alpha = 0.90f), Color(0xFFC33F2E).copy(alpha = 0.82f)),
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(Color(0xFF34C759).copy(alpha = 0.86f), Color(0xFF28B450).copy(alpha = 0.74f)),
+        )
+    }
     val message = when (state) {
         is UpdateBannerState.Idle -> stringResource(R.string.update_available, version)
         is UpdateBannerState.Downloading -> state.label
@@ -60,12 +71,9 @@ internal fun UpdateBanner(
         is UpdateBannerState.Failed -> stringResource(R.string.update_open_release)
     }
 
+    GlassCard(modifier.fillMaxWidth(), corner = 18.dp, veil = veil) {
     Row(
-        modifier
-            .fillMaxWidth()
-            .shadow(18.dp, MochiRoundedRectangle(18.dp))
-            .clip(MochiRoundedRectangle(18.dp))
-            .background(background)
+        Modifier
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 if (failed) onOpenRelease() else onInstall()
@@ -96,5 +104,6 @@ internal fun UpdateBanner(
                 Text(action, style = PosterTitleStyle, color = if (failed) Color(0xFF8C2A1C) else Color(0xFF0B7A32))
             }
         }
+    }
     }
 }

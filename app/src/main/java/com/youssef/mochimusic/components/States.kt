@@ -82,11 +82,7 @@ internal fun SkeletonGrid(rows: Int = 2, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SkeletonCard(modifier: Modifier = Modifier, radius: Dp = 16.dp) {
-    val scheme = MochiTheme.colorScheme
-    Box(
-        modifier
-            .height(210.dp)
-            .clip(MochiRoundedRectangle(radius))
-            .background(scheme.onSurface.copy(alpha = 0.06f)),
-    )
+    // The placeholder is the same glass as the poster that replaces it, so the shelf does not
+    // change material when the catalog lands.
+    GlassCard(modifier.height(210.dp), corner = radius) {}
 }
