@@ -58,13 +58,17 @@ class ShadeTest {
         assertTrue("playback never started", waitUntil(25_000) { onMain { player.exo.isPlaying } })
 
         device.openNotification()
-        Thread.sleep(1_800)
-        val stopWhilePlaying = findStop(device)
+        // The player is posted a moment after playback starts, so wait for the row itself
+        // rather than for a fixed sleep: a shade captured too early shows only system notices.
+        val stopWhilePlaying = waitUntil(20_000) { findStop(device) }
+        device.waitForIdle()
+        Thread.sleep(600)
         device.takeScreenshot(File(context.filesDir, "shot-notification-shade-playing.png"))
 
         // Paused keeps the notification. Only a real end of playback takes it away.
         instrumentation.runOnMainSync { player.exo.pause() }
-        Thread.sleep(1_800)
+        device.waitForIdle()
+        Thread.sleep(1_200)
         val stopWhilePaused = findStop(device)
         device.takeScreenshot(File(context.filesDir, "shot-notification-shade-paused.png"))
 
