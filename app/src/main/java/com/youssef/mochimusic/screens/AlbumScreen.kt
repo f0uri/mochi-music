@@ -80,7 +80,6 @@ internal fun AlbumScreen(
 
     Column(modifier.fillMaxSize()) {
         MochiLargeTitleScaffold(
-            containerColor = Color.Transparent,
             title = page?.title.orEmpty(),
             subtitle = meta,
             contentSpacing = 10.dp,
