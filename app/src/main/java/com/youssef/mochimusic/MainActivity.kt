@@ -65,8 +65,9 @@ class MainActivity : ComponentActivity() {
                 // signed in, past the entry screen, on the profile page, so the page can be
                 // photographed without a tap. A release build cannot reach this: the flag is
                 // only ever set by the instrumentation test.
-                skipEntry = previewAccount,
-                openProfilePageOnStart = previewAccount,
+                skipEntry = previewAccount && !DebugFlags.forceEntry,
+                openProfilePageOnStart = previewAccount && !DebugFlags.forceEntry,
+                forceEntry = BuildConfig.DEBUG && DebugFlags.forceEntry,
                 auth = if (previewAccount) {
                     remember {
                         com.youssef.mochimusic.auth.PreviewAuthGateway(com.youssef.mochimusic.auth.PreviewAccount)

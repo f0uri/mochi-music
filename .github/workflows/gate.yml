@@ -114,15 +114,18 @@ jobs:
             shoot() {
               adb shell am force-stop com.youssef.mochimusic
               sleep 1
-              adb shell am instrument -w -e class "$1" com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
+              adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot "$1" -e lang "$2" \
+                com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
             }
             adb shell cmd uimode night no
-            shoot com.youssef.mochimusic.RealProfileShotTest
-            shoot com.youssef.mochimusic.RealProfileShotArabicTest
+            shoot entry en
+            shoot entry ar
+            shoot profile ar
             adb shell cmd uimode night yes
             sleep 3
-            shoot com.youssef.mochimusic.RealProfileShotTest
-            shoot com.youssef.mochimusic.RealProfileShotArabicTest
+            shoot entry en
+            shoot entry ar
+            shoot profile en
             adb exec-out run-as com.youssef.mochimusic tar cf - -C files . > out/files.tar || true
             cd out && tar xf files.tar && rm -f files.tar && cd ..
             adb shell cmd uimode night no || true

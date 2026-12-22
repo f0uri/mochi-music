@@ -7,4 +7,7 @@ package com.youssef.mochimusic
 internal object DebugFlags {
     /** When true, the app opens signed in as the preview account so its UI can be photographed. */
     var previewAccount: Boolean = false
+
+    /** When true, the app opens on the first-run screen even if it has been seen before. */
+    var forceEntry: Boolean = false
 }
