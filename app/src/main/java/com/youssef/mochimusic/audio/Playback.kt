@@ -437,7 +437,6 @@ internal class PreviewPlayer(
         private set
     override var problem: PlaybackProblem? = null
     override val resolving: Boolean = false
-        private set
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
         this.queue = queue

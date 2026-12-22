@@ -93,6 +93,33 @@ internal fun MusicApp(
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
 
+    // First run only: the entry screen. Guest entry is a real choice and never nags again.
+    val entryContext = LocalContext.current
+    var entered by remember { mutableStateOf(com.youssef.mochimusic.data.EntryGate.seen(entryContext)) }
+    if (!entered) {
+        val entryScope = rememberCoroutineScope()
+        MochiIosTheme(isDark = isDark, textStyles = TightTextStyles) {
+            Box(Modifier.fillMaxSize()) {
+                com.youssef.mochimusic.components.ArtworkWash(artUrl = null)
+                com.youssef.mochimusic.screens.EntryScreen(
+                    onSignIn = {
+                        entryScope.launch {
+                            auth.signIn(entryContext)
+                            com.youssef.mochimusic.data.EntryGate.markSeen(entryContext)
+                            entered = true
+                        }
+                    },
+                    onContinueAsGuest = {
+                        com.youssef.mochimusic.data.EntryGate.markSeen(entryContext)
+                        entered = true
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        return
+    }
+
     MochiIosTheme(isDark = isDark, textStyles = TightTextStyles) {
         val homeLabel = stringResource(R.string.tab_home)
         val searchLabel = stringResource(R.string.tab_search)
@@ -121,7 +148,6 @@ internal fun MusicApp(
         val account by auth.account.collectAsState()
         val syncState by driveSync.state.collectAsState()
 
-        var entered by remember { mutableStateOf(com.youssef.mochimusic.data.EntryGate.seen(context)) }
         var expanded by remember { mutableStateOf(startExpanded) }
         var openArtist by remember { mutableStateOf<com.youssef.mochimusic.ArtistUi?>(null) }
         var artistPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.ArtistPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
@@ -218,27 +244,6 @@ internal fun MusicApp(
                 delay(1_500)
                 update = Updates.check(BuildConfig.VERSION_NAME)
             }
-        }
-
-        if (!entered) {
-            Box(Modifier.fillMaxSize()) {
-                com.youssef.mochimusic.components.ArtworkWash(artUrl = null)
-                com.youssef.mochimusic.screens.EntryScreen(
-                    onSignIn = {
-                        scope.launch {
-                            auth.signIn(context)
-                            com.youssef.mochimusic.data.EntryGate.markSeen(context)
-                            entered = true
-                        }
-                    },
-                    onContinueAsGuest = {
-                        com.youssef.mochimusic.data.EntryGate.markSeen(context)
-                        entered = true
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            return
         }
 
         Box(Modifier.fillMaxSize()) {
