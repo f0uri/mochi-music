@@ -74,7 +74,10 @@ internal class Veil(private val stops: List<Pair<Float, Color>>) {
     }
 
     val brush: Brush
-        get() = Brush.verticalGradient(stops.map { it.second to it.first }.toTypedArray())
+        get() {
+            val pairs = stops.map { it.second to it.first }.toTypedArray()
+            return Brush.verticalGradient(*pairs)
+        }
 }
 
 /** tokens.md section 3, dark. */

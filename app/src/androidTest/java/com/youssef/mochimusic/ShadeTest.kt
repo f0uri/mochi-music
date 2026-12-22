@@ -1,0 +1,139 @@
+package com.youssef.mochimusic
+
+import android.content.Intent
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import com.youssef.mochimusic.audio.PlaybackHolder
+import com.youssef.mochimusic.audio.PlaybackService
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The media notification, photographed where he will actually look for it: the shade.
+ *
+ * It plays a tone off local disk through the same player the session wraps, so this needs no
+ * network and no catalog: the question is only what the notification looks like and whether it
+ * behaves, not what it is playing. Two frames are taken, playing and paused, because the rules
+ * are that the stop action is there and that pausing does not take the notification away.
+ *
+ * The two assertions are the ones that would have caught the bug in the other app: a stop
+ * action that exists in the shade, and a notification still in the shade after a pause.
+ */
+@RunWith(AndroidJUnit4::class)
+class ShadeTest {
+
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val context get() = instrumentation.targetContext
+
+    @Test
+    fun theShadeCarriesStopAndSurvivesPause() {
+        val tone = toneFile()
+        val device = UiDevice.getInstance(instrumentation)
+        instrumentation.runOnMainSync {
+            context.startService(Intent(context, PlaybackService::class.java))
+        }
+        val player = PlaybackHolder.ensure(context)
+        instrumentation.runOnMainSync {
+            player.exo.setMediaItem(
+                MediaItem.Builder()
+                    .setUri(Uri.fromFile(tone))
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle("Shade check")
+                            .setArtist("Mochi")
+                            .build(),
+                    )
+                    .build(),
+            )
+            player.exo.prepare()
+            player.exo.play()
+        }
+        assertTrue("playback never started", waitUntil(25_000) { onMain { player.exo.isPlaying } })
+
+        device.openNotification()
+        Thread.sleep(1_800)
+        val stopWhilePlaying = findStop(device)
+        device.takeScreenshot(File(context.filesDir, "shot-notification-shade-playing.png"))
+
+        // Paused keeps the notification. Only a real end of playback takes it away.
+        instrumentation.runOnMainSync { player.exo.pause() }
+        Thread.sleep(1_800)
+        val stopWhilePaused = findStop(device)
+        device.takeScreenshot(File(context.filesDir, "shot-notification-shade-paused.png"))
+
+        device.pressBack()
+        assertTrue("no stop action in the shade while a track plays", stopWhilePlaying)
+        assertTrue("the notification left the shade when playback was paused", stopWhilePaused)
+    }
+
+    /** The stop button is a custom layout button, so its label is its display name. */
+    private fun findStop(device: UiDevice): Boolean {
+        val label = context.getString(R.string.notif_stop)
+        return device.findObject(By.desc(label)) != null || device.findObject(By.text(label)) != null
+    }
+
+    private fun <T> onMain(block: () -> T): T {
+        var out: T? = null
+        instrumentation.runOnMainSync { out = block() }
+        @Suppress("UNCHECKED_CAST")
+        return out as T
+    }
+
+    private fun waitUntil(limitMs: Long, check: () -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + limitMs
+        while (System.currentTimeMillis() < deadline) {
+            if (check()) return true
+            Thread.sleep(150)
+        }
+        return check()
+    }
+
+    /** A short tone as a WAV, so playback needs nothing but the disk. */
+    private fun toneFile(): File {
+        val file = File(context.cacheDir, "shade-tone.wav")
+        if (file.exists() && file.length() > 0) return file
+        val rate = 22_050
+        val samples = rate * 12
+        val data = ByteArray(samples * 2)
+        for (i in 0 until samples) {
+            val v = (Math.sin(2.0 * Math.PI * 440.0 * i / rate) * 6000).toInt()
+            data[i * 2] = (v and 0xFF).toByte()
+            data[i * 2 + 1] = ((v shr 8) and 0xFF).toByte()
+        }
+        file.outputStream().use { out ->
+            fun le32(v: Int) = out.write(
+                byteArrayOf(
+                    (v and 0xFF).toByte(),
+                    ((v shr 8) and 0xFF).toByte(),
+                    ((v shr 16) and 0xFF).toByte(),
+                    ((v shr 24) and 0xFF).toByte(),
+                ),
+            )
+            fun le16(v: Int) = out.write(
+                byteArrayOf((v and 0xFF).toByte(), ((v shr 8) and 0xFF).toByte()),
+            )
+            out.write("RIFF".toByteArray())
+            le32(36 + data.size)
+            out.write("WAVE".toByteArray())
+            out.write("fmt ".toByteArray())
+            le32(16)
+            le16(1)
+            le16(1)
+            le32(rate)
+            le32(rate * 2)
+            le16(2)
+            le16(16)
+            out.write("data".toByteArray())
+            le32(data.size)
+            out.write(data)
+        }
+        return file
+    }
+}
