@@ -96,10 +96,12 @@ internal fun WashArtSource(url: String?) {
  * and the wash lands above the page colour and behind the cards.
  */
 @Composable
-internal fun WashedPane(artUrl: String?, content: @Composable () -> Unit) {
+internal fun WashedPane(artUrl: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize()) {
         ArtworkWash(artUrl = artUrl)
-        content()
+        // A scaffold's content is a column; wrapping it must not take that away, or every
+        // section lands at the top of the screen on top of the next one.
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) { content() }
     }
 }
 
