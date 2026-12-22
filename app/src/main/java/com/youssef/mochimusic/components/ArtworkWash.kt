@@ -106,9 +106,10 @@ internal fun WashedPane(artUrl: String?, content: @Composable androidx.compose.f
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().offset(y = -topInset)) { ArtworkWash(artUrl = artUrl) }
-        // A scaffold's content is a column; wrapping it must not take that away, or every
-        // section lands at the top of the screen on top of the next one.
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) { content() }
+        // A scaffold's content is a column, and it must keep laying the screen out: the wrapper
+        // only supplies the background, so the column wraps its content instead of claiming the
+        // whole height (which pushed Home's large title off the screen).
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) { content() }
     }
 }
 
