@@ -94,17 +94,36 @@ class ShotsTest {
 
     /** Plays the shortcut on Home whose cover is brightest, so the wash behind it has colour. */
     private fun startABrightTrack() {
+        val notes = StringBuilder()
         val track = runBlocking {
-            val page = runCatching { MusicRepository().home() }.getOrNull() ?: return@runBlocking null
-            val scored = page.shortcuts.map { track -> track to brightnessOf(track.artUrl) }
+            val page = runCatching { MusicRepository().home() }
+            page.exceptionOrNull()?.let { notes.appendLine("catalog failed: $it") }
+            val data = page.getOrNull() ?: return@runBlocking null
+            notes.appendLine("shortcuts: ${data.shortcuts.size}")
+            val scored = data.shortcuts.map { track -> track to brightnessOf(track.artUrl) }
             scored.maxByOrNull { it.second }?.first
-        } ?: return
+        }
+        if (track == null) {
+            notes.appendLine("no track to play")
+            writeNotes(notes)
+            return
+        }
+        notes.appendLine("picked: ${track.title} ${track.artUrl}")
         val nodes = rule.onAllNodesWithText(track.title).fetchSemanticsNodes()
-        if (nodes.isEmpty()) return
-        rule.onAllNodesWithText(track.title)[0].performClick()
+        notes.appendLine("matching tiles on screen: ${nodes.size}")
+        if (nodes.isNotEmpty()) rule.onAllNodesWithText(track.title)[0].performClick()
         val player = PlaybackHolder.ensure(context)
         val deadline = System.currentTimeMillis() + 25_000L
         while (System.currentTimeMillis() < deadline && !player.isPlaying) Thread.sleep(200)
+        notes.appendLine("playing: ${player.isPlaying} current: ${player.current?.title} problem: ${player.problem}")
+        writeNotes(notes)
+    }
+
+    /** CI hides stdout, so what the shot saw goes to a file the workflow pulls. */
+    private fun writeNotes(notes: StringBuilder) {
+        runCatching {
+            File(context.filesDir, "shot-home-diagnostics.txt").writeText(notes.toString())
+        }
     }
 
     /** Mean luminance of a cover, from the same tiny decode the wash uses. -1 when there is none. */

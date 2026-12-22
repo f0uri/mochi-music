@@ -7,11 +7,13 @@ import androidx.media3.common.MediaMetadata
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.uiautomator.UiDevice
 import com.youssef.mochimusic.audio.PlaybackHolder
 import com.youssef.mochimusic.audio.PlaybackService
 import java.io.File
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -32,13 +34,24 @@ class ShadeTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
 
+    // The app has to be in the foreground: starting the session service from a background
+    // process is refused on Android 12 and later, and a service that never starts has no
+    // session, so there is no notification to photograph. That was the first failure here.
+    @get:Rule(order = 0)
+    val app = createAndroidComposeRule<MainActivity>()
+
+    private val notes = StringBuilder()
+
     @Test
     fun theShadeCarriesStopAndSurvivesPause() {
         val tone = toneFile()
         val device = UiDevice.getInstance(instrumentation)
-        instrumentation.runOnMainSync {
-            context.startService(Intent(context, PlaybackService::class.java))
-        }
+        val started = runCatching {
+            instrumentation.runOnMainSync {
+                context.startForegroundService(Intent(context, PlaybackService::class.java))
+            }
+        }.onFailure { notes.appendLine("startForegroundService failed: $it") }
+        notes.appendLine("service start ok: ${started.isSuccess}")
         val player = PlaybackHolder.ensure(context)
         instrumentation.runOnMainSync {
             player.exo.setMediaItem(
@@ -55,7 +68,10 @@ class ShadeTest {
             player.exo.prepare()
             player.exo.play()
         }
-        assertTrue("playback never started", waitUntil(25_000) { onMain { player.exo.isPlaying } })
+        val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
+        notes.appendLine("playing: $playingNow state: ${onMain { player.exo.playbackState }}")
+        writeNotes()
+        assertTrue("playback never started", playingNow)
 
         device.openNotification()
         // The player is posted a moment after playback starts, so wait for the row itself
@@ -75,6 +91,13 @@ class ShadeTest {
         device.pressBack()
         assertTrue("no stop action in the shade while a track plays", stopWhilePlaying)
         assertTrue("the notification left the shade when playback was paused", stopWhilePaused)
+    }
+
+    /** CI hides stdout, so what the test saw goes to a file the workflow pulls. */
+    private fun writeNotes() {
+        runCatching {
+            File(context.filesDir, "shade-diagnostics.txt").writeText(notes.toString())
+        }
     }
 
     /** The stop button is a custom layout button, so its label is its display name. */
