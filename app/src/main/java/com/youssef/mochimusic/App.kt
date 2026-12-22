@@ -146,6 +146,10 @@ internal fun MusicApp(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
+        val shareSheet = rememberMochiSheetState(
+            detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+            initial = MochiSheetDetent.Medium,
+        )
         val profileSheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
@@ -173,6 +177,10 @@ internal fun MusicApp(
         var likedTracks by remember { mutableStateOf(initialLiked ?: Loadable.Loading) }
 
         // Catalog reads never block a frame: each screen draws its own state.
+        LaunchedEffect(Unit) {
+            genreCovers = runCatching { repository.genreCovers() }.getOrDefault(emptyMap())
+        }
+
         LaunchedEffect(reloadToken) {
             if (initialHome != null) return@LaunchedEffect
             home = Loadable.Loading
@@ -242,7 +250,7 @@ internal fun MusicApp(
                     onClose = { profilePageOpen = false },
                     onPlay = onPlay,
                     onToggleLike = { id -> scope.launch { library.toggleLike(id) } },
-                    onShare = { shareOpen = true },
+                    onShare = { shareSheet.show() },
                     onEdit = { },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -301,6 +309,7 @@ internal fun MusicApp(
                         onPlay = onPlay,
                         onOpenAlbum = openAlbum,
                         onOpenArtist = { artist -> openArtist = artist },
+                        genreCovers = genreCovers,
                         onRetry = retryAll,
                         bottomInset = bottomInset,
                     )
@@ -382,7 +391,7 @@ internal fun MusicApp(
                     onClose = { profilePageOpen = false },
                     onPlay = onPlay,
                     onToggleLike = { id -> scope.launch { library.toggleLike(id) } },
-                    onShare = { shareOpen = true },
+                    onShare = { shareSheet.show() },
                     onEdit = { },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -430,6 +439,39 @@ internal fun MusicApp(
                     onLanguageChange(picked)
                 },
                 onClose = { languageSheet.hide() },
+            )
+        }
+
+        MochiSheet(state = shareSheet, onDismiss = { shareSheet.hide() }) {
+            com.youssef.mochimusic.screens.ShareSheet(
+                handle = "f0uri",
+                link = com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
+                onCopy = {
+                    runCatching {
+                        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText(
+                                "Mochi Music",
+                                com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
+                            ),
+                        )
+                    }
+                    shareSheet.hide()
+                },
+                onShareVia = {
+                    runCatching {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(
+                                android.content.Intent.EXTRA_TEXT,
+                                "@f0uri " + com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
+                            )
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, null))
+                    }
+                    shareSheet.hide()
+                },
+                onClose = { shareSheet.hide() },
             )
         }
 

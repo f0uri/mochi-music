@@ -320,14 +320,11 @@ private fun ProfileCard(
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(26.dp)
+                    .padding(4.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.28f))
-                    .clickable(onClick = onLike),
-                contentAlignment = Alignment.Center,
+                    .background(Color.Black.copy(alpha = 0.28f)),
             ) {
-                MochiLucideIcon("heart", tint = Color.White, size = 14.dp)
+                com.youssef.mochimusic.components.LikeButton(liked = true, onToggle = onLike, size = 15.dp)
             }
         }
         Spacer(Modifier.height(7.dp))

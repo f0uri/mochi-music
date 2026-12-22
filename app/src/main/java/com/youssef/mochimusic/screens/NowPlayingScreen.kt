@@ -136,12 +136,10 @@ internal fun NowPlayingScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                RoundIconButton(
-                    glyph = "heart",
-                    onClick = { track?.let { onToggleLike(it.id) } },
-                    size = 36.dp,
-                    iconSize = 19.dp,
-                    tint = if (track != null && track.id in liked) scheme.primary else scheme.onSurfaceVariant,
+                com.youssef.mochimusic.components.LikeButton(
+                    liked = track != null && track.id in liked,
+                    onToggle = { track?.let { onToggleLike(it.id) } },
+                    size = 21.dp,
                 )
             }
 

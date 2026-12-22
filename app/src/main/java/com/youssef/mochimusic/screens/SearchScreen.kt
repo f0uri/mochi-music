@@ -40,6 +40,7 @@ internal fun SearchScreen(
     onPlay: (Track, List<Track>, String) -> Unit,
     onOpenAlbum: (String, String) -> Unit,
     onOpenArtist: (com.youssef.mochimusic.ArtistUi) -> Unit = {},
+    genreCovers: Map<String, String> = emptyMap(),
     onRetry: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
@@ -70,6 +71,7 @@ internal fun SearchScreen(
                                 seed = category.artSeed,
                                 color = category.color,
                                 modifier = Modifier.weight(1f),
+                                artUrl = genreCovers[category.query],
                                 onClick = { onQueryChange(category.query) },
                             )
                         }

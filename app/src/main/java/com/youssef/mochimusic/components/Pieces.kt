@@ -2,6 +2,7 @@ package com.youssef.mochimusic.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
@@ -29,10 +30,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.youssef.mochimusic.ArtThumb
 import com.youssef.mochimusic.Artwork
 import com.youssef.mochimusic.MicroStyle
@@ -180,6 +183,7 @@ internal fun CategoryTile(
     seed: Int,
     color: Color,
     modifier: Modifier = Modifier,
+    artUrl: String? = null,
     onClick: () -> Unit = {},
 ) {
     val tap = rememberTap()
@@ -194,6 +198,25 @@ internal fun CategoryTile(
                 onClick()
             },
     ) {
+        // A real catalog cover for this genre, dimmed so the label stays readable. No cover
+        // means the drawn tile stays as it is, which is honest rather than a fake photo.
+        if (artUrl != null) {
+            AsyncImage(
+                model = artUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.55f)),
+                        ),
+                    ),
+            )
+        }
         Text(
             name,
             style = PosterTitleStyle.copy(fontSize = PosterTitleStyle.fontSize * 1.15f),
@@ -407,4 +430,48 @@ internal fun Divider(modifier: Modifier = Modifier) {
 @Composable
 internal fun Fill() {
     Box(Modifier.fillMaxSize())
+}
+
+/**
+ * The heart, with the response he asked for: it fills on the touch, pops, and settles.
+ * The count tick lives with the caller, which owns the number.
+ */
+@Composable
+internal fun LikeButton(
+    liked: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 26.dp,
+) {
+    val tap = rememberTap()
+    val scheme = MochiTheme.colorScheme
+    val scale = remember { androidx.compose.animation.core.Animatable(1f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Box(
+        modifier
+            .size(size + 8.dp)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                tap.tap()
+                onToggle()
+                scope.launch {
+                    scale.snapTo(1.35f)
+                    scale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 900f))
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        MochiLucideIcon(
+            name = "heart",
+            tint = if (liked) scheme.primary else scheme.onSurfaceVariant,
+            size = size,
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            },
+        )
+    }
 }

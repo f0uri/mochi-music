@@ -65,6 +65,19 @@ internal class MusicRepository {
         )
     }
 
+    /**
+     * One real cover per browse genre, taken from the catalog for that genre's own query.
+     * A genre whose query returns nothing usable simply has no entry, and its tile keeps the
+     * drawn treatment rather than showing a photo that is not about that genre.
+     */
+    suspend fun genreCovers(): Map<String, String> = withContext(Dispatchers.IO) {
+        com.youssef.mochimusic.BrowseCategories.mapNotNull { category ->
+            runCatching { catalog.searchAlbums(category.query, limit = 1).firstOrNull()?.artworkUrl }
+                .getOrNull()
+                ?.let { category.query to it }
+        }.toMap()
+    }
+
     suspend fun artistPage(artistId: String): ArtistPageData = withContext(Dispatchers.IO) {
         ArtistPageData(
             topTracks = catalog.artistTopTracks(artistId, limit = 10).map(CatalogMap::track),
