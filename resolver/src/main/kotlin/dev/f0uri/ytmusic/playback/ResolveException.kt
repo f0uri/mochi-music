@@ -1,0 +1,44 @@
+package dev.f0uri.ytmusic.playback
+
+import dev.f0uri.ytmusic.model.MatchCandidate
+
+/**
+ * Every failure the resolver can hand the UI, mapped from what YouTube actually returned.
+ * The app shows a different message for each of these, so they are not collapsed into one
+ * generic error.
+ */
+sealed class ResolveException(message: String, cause: Throwable? = null) : Exception(message, cause) {
+
+    /** "Sign in to confirm you're not a bot" - IP reputation, not a broken video. */
+    class BotGate(val detail: String) : ResolveException(
+        "YouTube asked this network to sign in (bot check). Retry later or from another network. $detail"
+    )
+
+    /** HTTP 429 from YouTube or Deezer. */
+    class RateLimited(val detail: String) : ResolveException("Rate limited: $detail")
+
+    class AgeRestricted(val detail: String) : ResolveException(
+        "Age-restricted video; anonymous playback refused. $detail"
+    )
+
+    class RegionBlocked(val detail: String) : ResolveException(
+        "Not available in this region. $detail"
+    )
+
+    class PaidOnly(val detail: String) : ResolveException(
+        "Requires a paid YouTube Music subscription. $detail"
+    )
+
+    class Unavailable(val detail: String) : ResolveException("Video unavailable. $detail")
+
+    class NoAudioStreams(val detail: String) : ResolveException("No audio-only stream offered. $detail")
+
+    /** The matcher found nothing it trusts. The UI shows [candidates] and lets the user pick. */
+    class LowConfidence(val candidates: List<MatchCandidate>) : ResolveException(
+        "No YouTube match above the confidence threshold; ${candidates.size} alternatives offered."
+    )
+
+    class Network(val detail: String, cause: Throwable? = null) : ResolveException(
+        "Network failure: $detail", cause
+    )
+}

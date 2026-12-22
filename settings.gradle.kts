@@ -11,9 +11,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // NewPipe Extractor is published on JitPack, pinned to a full commit hash.
+        maven("https://jitpack.io")
     }
 }
 
 rootProject.name = "mochi-music"
 include(":app")
 include(":benchmark")
+include(":resolver")

@@ -1,0 +1,285 @@
+package dev.f0uri.ytmusic.playback
+
+import dev.f0uri.ytmusic.match.TrackMatcher
+import dev.f0uri.ytmusic.model.MatchCandidate
+import dev.f0uri.ytmusic.model.ResolvedAudio
+import dev.f0uri.ytmusic.model.StreamPolicy
+import dev.f0uri.ytmusic.model.Track
+import dev.f0uri.ytmusic.net.Http
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import org.schabi.newpipe.extractor.exceptions.GeographicRestrictionException
+import org.schabi.newpipe.extractor.exceptions.HttpResponseException
+import org.schabi.newpipe.extractor.exceptions.PaidContentException
+import org.schabi.newpipe.extractor.exceptions.PrivateContentException
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
+import org.schabi.newpipe.extractor.exceptions.YoutubeMusicPremiumContentException
+import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import java.io.IOException
+
+/**
+ * The playback layer.
+ *
+ * Track -> YouTube video is a matching problem, video -> audio URL is an extraction problem,
+ * and they fail differently, so they are separate steps here.
+ *
+ * Order of attempts for a video:
+ *  1. NewPipe Extractor (VISIONOS client, handles signature and `n` descrambling).
+ *  2. InnerTube ANDROID_VR, then VISIONOS directly (plain URLs, no descrambling needed).
+ *
+ * Measured 2026-12-22: both paths returned real, byte-servable URLs (HTTP 206, audio/webm
+ * and audio/mp4) from an ordinary connection. From a hot datacenter IP both failed together
+ * with the bot check, which is why the error surface distinguishes [ResolveException.BotGate]
+ * from a genuinely unavailable video.
+ */
+class YouTubeAudioResolver(
+    private val http: Http,
+    private val cache: ResolutionCache = ResolutionCache(),
+    private val innertube: InnertubeClient = InnertubeClient(http),
+    languageCode: String = "en"
+) : AudioResolver {
+
+    init {
+        synchronized(YouTubeAudioResolver::class.java) {
+            if (!initialized) {
+                NewPipe.init(NewPipeDownloader(http), Localization(languageCode))
+                initialized = true
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- public API
+
+    override fun resolveTrack(track: Track, policy: StreamPolicy): ResolvedAudio {
+        val key = trackKey(track)
+        cache.mappedVideo(key)?.let { videoId ->
+            cache.get(videoId)?.let { return it.copy(matchScore = 1.0) }
+            try {
+                return resolveVideo(videoId, policy).copy(matchScore = 1.0)
+            } catch (_: ResolveException) {
+                // The remembered video stopped working; fall through to a fresh match.
+            }
+        }
+
+        val ranked = candidates(track, 8)
+        val best = ranked.firstOrNull() ?: throw ResolveException.LowConfidence(emptyList())
+        if (best.score < TrackMatcher.AUTO_PLAY_THRESHOLD) {
+            throw ResolveException.LowConfidence(ranked)
+        }
+        val audio = resolveVideo(best.videoId, policy)
+        cache.mapTrack(key, best.videoId)
+        return audio.copy(matchScore = best.score, alternates = ranked.drop(1))
+    }
+
+    override fun resolveChosen(
+        track: Track,
+        candidate: MatchCandidate,
+        policy: StreamPolicy
+    ): ResolvedAudio {
+        val audio = resolveVideo(candidate.videoId, policy)
+        cache.mapTrack(trackKey(track), candidate.videoId)
+        return audio.copy(matchScore = candidate.score)
+    }
+
+    override fun resolveVideo(videoId: String, policy: StreamPolicy): ResolvedAudio {
+        cache.get(videoId)?.let { return it }
+
+        var firstFailure: ResolveException? = null
+
+        // 1. NewPipe Extractor
+        try {
+            val source = viaNewPipe(videoId)
+            val chosen = StreamSelector.select(source.candidates, policy)
+                ?: throw ResolveException.NoAudioStreams("NewPipe returned ${source.candidates.size} audio streams")
+            return store(videoId, chosen, source.title, source.uploader, source.durationSec, 1.0, emptyList())
+        } catch (t: Throwable) {
+            firstFailure = mapError(t)
+        }
+
+        // 2. Raw InnerTube with a different client shape
+        for (spec in listOf(InnertubeClient.ANDROID_VR, InnertubeClient.VISIONOS)) {
+            try {
+                val result = innertube.player(videoId, spec)
+                val chosen = StreamSelector.select(result.audio, policy) ?: continue
+                return store(videoId, chosen, "", "", 0L, 1.0, emptyList())
+            } catch (t: Throwable) {
+                val mapped = mapError(t)
+                if (firstFailure is ResolveException.BotGate && mapped is ResolveException.BotGate) {
+                    firstFailure = mapped // keep the newest bot-gate detail
+                } else if (firstFailure == null) {
+                    firstFailure = mapped
+                }
+            }
+        }
+
+        throw firstFailure ?: ResolveException.Network("No source produced a stream for $videoId")
+    }
+
+    override fun refresh(videoId: String, policy: StreamPolicy): ResolvedAudio {
+        cache.invalidate(videoId)
+        return resolveVideo(videoId, policy)
+    }
+
+    override fun candidates(track: Track, limit: Int): List<MatchCandidate> {
+        val query = buildQuery(track)
+        val raw = try {
+            searchNewPipe(query, limit * 3)
+        } catch (t: Throwable) {
+            try {
+                innertube.search(query, limit * 3)
+            } catch (_: Throwable) {
+                throw mapError(t)
+            }
+        }
+        val ranked = TrackMatcher.rank(track, raw)
+        return (if (ranked.isNotEmpty()) ranked else raw).take(limit)
+    }
+
+    // ---------------------------------------------------------------- sources
+
+    private data class Source(
+        val candidates: List<AudioCandidate>,
+        val title: String,
+        val uploader: String,
+        val durationSec: Long
+    )
+
+    private fun viaNewPipe(videoId: String): Source {
+        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+        val streams = info.audioStreams.mapNotNull { s ->
+            if (!s.isUrl) return@mapNotNull null
+            val url = s.content
+            if (url.isNullOrBlank()) return@mapNotNull null
+            AudioCandidate(
+                itag = s.itag,
+                mimeType = s.format?.mimeType ?: "",
+                bitrateKbps = kbpsOf(s.itag, s.averageBitrate, s.bitrate),
+                url = url,
+                hasThrottleParam = url.contains("&n=") || url.contains("?n="),
+                source = "newpipe:VISIONOS"
+            )
+        }
+        return Source(streams, info.name.orEmpty(), info.uploaderName.orEmpty(), info.duration)
+    }
+
+    private fun searchNewPipe(query: String, limit: Int): List<MatchCandidate> {
+        val extractor = ServiceList.YouTube.getSearchExtractor(query)
+        val out = ArrayList<MatchCandidate>(limit)
+        var page = extractor.initialPage
+        while (true) {
+            for (item in page.items) {
+                if (item !is StreamInfoItem) continue
+                // Live streams report a non-positive duration and never match a studio track.
+                if (item.duration <= 0) continue
+                val videoId = extractVideoId(item.url) ?: continue
+                out.add(
+                    MatchCandidate(
+                        videoId = videoId,
+                        title = item.name.orEmpty(),
+                        uploader = item.uploaderName.orEmpty(),
+                        durationSec = item.duration,
+                        viewCount = item.viewCount,
+                        thumbnailUrl = item.thumbnails.firstOrNull()?.url
+                    )
+                )
+                if (out.size >= limit) return out
+            }
+            if (!page.hasNextPage()) break
+            page = extractor.getPage(page.nextPage)
+        }
+        return out
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private fun store(
+        videoId: String,
+        chosen: AudioCandidate,
+        title: String,
+        uploader: String,
+        durationSec: Long,
+        matchScore: Double,
+        alternates: List<MatchCandidate>
+    ): ResolvedAudio {
+        val now = System.currentTimeMillis()
+        val resolved = ResolvedAudio(
+            videoId = videoId,
+            title = title,
+            uploader = uploader,
+            durationSec = durationSec,
+            url = chosen.url,
+            itag = chosen.itag,
+            mimeType = chosen.mimeType,
+            bitrateKbps = chosen.bitrateKbps,
+            codec = chosen.codec,
+            source = chosen.source,
+            resolvedAtMs = now,
+            expiresAtMs = expiryOf(chosen.url) ?: (now + DEFAULT_TTL_MS),
+            hasThrottleParam = chosen.hasThrottleParam,
+            matchScore = matchScore,
+            alternates = alternates
+        )
+        cache.put(resolved)
+        return resolved
+    }
+
+    /** googlevideo URLs carry `expire=<epoch seconds>`; use it instead of guessing a TTL. */
+    private fun expiryOf(url: String): Long? =
+        EXPIRY.find(url)?.groupValues?.get(1)?.toLongOrNull()?.times(1000)
+
+    /**
+     * NewPipe does not always fill in a bitrate for VISIONOS audio streams (observed: itag 251
+     * came back with averageBitrate 0), so fall back to the itag's published bitrate.
+     */
+    private fun kbpsOf(itag: Int, averageBitrate: Int, bitrate: Int): Int {
+        val raw = if (averageBitrate > 0) averageBitrate else bitrate
+        return when {
+            raw >= 1000 -> raw / 1000          // bits per second
+            raw > 0 -> raw                     // already kilobits
+            else -> ITAG_KBPS[itag] ?: 0
+        }
+    }
+
+    private fun extractVideoId(url: String?): String? {        if (url == null) return null
+        return VIDEO_ID.find(url)?.groupValues?.get(1)
+    }
+
+    private fun buildQuery(track: Track): String =
+        listOf(track.artistName, track.title).filter { it.isNotBlank() }.joinToString(" ")
+
+    private fun trackKey(track: Track): String = "deezer:${track.id}"
+
+    private fun mapError(t: Throwable): ResolveException {
+        if (t is ResolveException) return t
+        return when (t) {
+            is SignInConfirmNotBotException -> ResolveException.BotGate(t.message.orEmpty())
+            is AgeRestrictedContentException -> ResolveException.AgeRestricted(t.message.orEmpty())
+            is GeographicRestrictionException -> ResolveException.RegionBlocked(t.message.orEmpty())
+            is PaidContentException -> ResolveException.PaidOnly(t.message.orEmpty())
+            is YoutubeMusicPremiumContentException -> ResolveException.PaidOnly(t.message.orEmpty())
+            is PrivateContentException -> ResolveException.Unavailable(t.message.orEmpty())
+            is ContentNotAvailableException -> ResolveException.Unavailable(t.message.orEmpty())
+            is ReCaptchaException -> ResolveException.BotGate(t.message.orEmpty())
+            is HttpResponseException -> {
+                val detail = t.message.orEmpty()
+                if (detail.contains("429")) ResolveException.RateLimited(detail)
+                else ResolveException.Network(detail, t)
+            }
+            is IOException -> ResolveException.Network(t.message.orEmpty(), t)
+            else -> ResolveException.Network(t::class.java.simpleName + ": " + t.message.orEmpty(), t)
+        }
+    }
+
+    companion object {
+        private const val DEFAULT_TTL_MS = 3 * 60 * 60 * 1000L
+        private val ITAG_KBPS = mapOf(139 to 48, 140 to 128, 249 to 50, 250 to 70, 251 to 160)
+        private val EXPIRY = Regex("[?&]expire=(\\d+)")
+        private val VIDEO_ID = Regex("(?:v=|youtu\\.be/|/shorts/|/embed/)([A-Za-z0-9_-]{11})")
+        @Volatile private var initialized = false
+    }
+}

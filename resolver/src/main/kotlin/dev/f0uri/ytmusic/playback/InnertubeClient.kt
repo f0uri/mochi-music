@@ -1,0 +1,257 @@
+package dev.f0uri.ytmusic.playback
+
+import dev.f0uri.ytmusic.model.MatchCandidate
+import dev.f0uri.ytmusic.net.Http
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+
+/**
+ * Raw InnerTube access, used only as the second attempt after NewPipe.
+ *
+ * NewPipe Extractor 0.27.2 fetches the player response with the VISIONOS client only
+ * (YoutubeStreamExtractor.onFetchPage -> fetchVisionOsClient). When that response comes
+ * back gated, this class can try a different client shape without waiting for a library
+ * release.
+ *
+ * What was measured from this environment on 2026-12-22:
+ *  - VISIONOS and ANDROID_VR both returned OK with itags 139/140/249/250/251 and plain,
+ *    unencrypted URLs (no `signatureCipher`, no `n` parameter).
+ *  - WEB and MWEB returned UNPLAYABLE "The page needs to be reloaded." (poToken path).
+ *  - ANDROID and IOS returned HTTP 400 FAILED_PRECONDITION (attestation).
+ *  - When the IP got hot, every client returned LOGIN_REQUIRED "Sign in to confirm you're
+ *    not a bot". Client choice did not help; only waiting did.
+ */
+class InnertubeClient(
+    private val http: Http,
+    private val baseUrl: String = "https://www.youtube.com"
+) {
+
+    data class ClientSpec(
+        val name: String,
+        val id: Int,
+        val version: String,
+        val userAgent: String,
+        val device: Map<String, Any> = emptyMap()
+    )
+
+    data class PlayerResult(
+        val status: String,
+        val reason: String,
+        val audio: List<AudioCandidate>
+    )
+
+    // ---------------------------------------------------------------- clients
+
+    companion object {
+        val VISIONOS = ClientSpec(
+            name = "VISIONOS",
+            id = 101,
+            version = "1.04",
+            userAgent = "com.google.visionos.youtube/1.04(RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; US)",
+            device = mapOf(
+                "deviceMake" to "Apple",
+                "deviceModel" to "RealityDevice17,1",
+                "osName" to "visionOS",
+                "osVersion" to "26.6.0.23O770"
+            )
+        )
+
+        val ANDROID_VR = ClientSpec(
+            name = "ANDROID_VR",
+            id = 28,
+            version = "1.62.27",
+            userAgent = "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12; GB) gzip",
+            device = mapOf(
+                "androidSdkVersion" to 32,
+                "deviceMake" to "Oculus",
+                "deviceModel" to "Quest 3",
+                "osName" to "Android",
+                "osVersion" to "12"
+            )
+        )
+
+        /** Public InnerTube key used by the web player. Not a secret and not user-specific. */
+        private const val WEB_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
+    }
+
+    // ---------------------------------------------------------------- player
+
+    fun player(videoId: String, spec: ClientSpec): PlayerResult {
+        val client = JSONObject()
+            .put("clientName", spec.name)
+            .put("clientVersion", spec.version)
+            .put("hl", "en")
+            .put("gl", "US")
+        spec.device.forEach { (k, v) -> client.put(k, v) }
+
+        val body = JSONObject()
+            .put("context", JSONObject().put("client", client))
+            .put("videoId", videoId)
+            .put("contentCheckOk", true)
+            .put("racyCheckOk", true)
+            .toString()
+
+        val res = http.post(
+            "$baseUrl/youtubei/v1/player",
+            body.toByteArray(Charsets.UTF_8),
+            mapOf(
+                "Content-Type" to "application/json",
+                "User-Agent" to spec.userAgent,
+                "X-YouTube-Client-Name" to spec.id.toString(),
+                "X-YouTube-Client-Version" to spec.version,
+                "Origin" to baseUrl,
+                "Accept-Language" to "en-US,en;q=0.9"
+            )
+        )
+
+        if (res.code == 429) throw ResolveException.RateLimited("HTTP 429 from InnerTube player")
+        if (res.code == 400) {
+            throw ResolveException.Network("InnerTube rejected the ${spec.name} request (HTTP 400)")
+        }
+        if (res.code !in 200..299) {
+            throw ResolveException.Network("InnerTube HTTP ${res.code} for ${spec.name}")
+        }
+
+        val json = JSONObject(res.body)
+        val playability = json.optJSONObject("playabilityStatus") ?: JSONObject()
+        val status = playability.optString("status", "UNKNOWN")
+        val reason = playability.optString("reason", "")
+
+        if (!status.equals("OK", ignoreCase = true)) {
+            throw mapPlayability(status, reason)
+        }
+
+        val streaming = json.optJSONObject("streamingData") ?: JSONObject()
+        val formats = streaming.optJSONArray("adaptiveFormats") ?: JSONArray()
+        val out = ArrayList<AudioCandidate>(4)
+        for (i in 0 until formats.length()) {
+            val f = formats.optJSONObject(i) ?: continue
+            val mime = f.optString("mimeType", "")
+            if (!mime.startsWith("audio")) continue
+            val url = f.optString("url", "")
+            // A cipher-only format would need JS descrambling; NewPipe owns that, not us.
+            if (url.isEmpty()) continue
+            out.add(
+                AudioCandidate(
+                    itag = f.optInt("itag", -1),
+                    mimeType = mime,
+                    bitrateKbps = f.optInt("bitrate", 0) / 1000,
+                    url = url,
+                    hasThrottleParam = url.contains("&n=") || url.contains("?n="),
+                    source = "innertube:${spec.name}"
+                )
+            )
+        }
+        if (out.isEmpty()) {
+            throw ResolveException.NoAudioStreams("${spec.name} returned no audio-only formats")
+        }
+        return PlayerResult(status, reason, out)
+    }
+
+    private fun mapPlayability(status: String, reason: String): ResolveException {
+        val r = reason.lowercase()
+        return when {
+            status.equals("LOGIN_REQUIRED", true) && r.contains("bot") ->
+                ResolveException.BotGate("$status: $reason")
+            status.equals("LOGIN_REQUIRED", true) && r.contains("inappropriate") ->
+                ResolveException.AgeRestricted("$status: $reason")
+            status.equals("LOGIN_REQUIRED", true) ->
+                ResolveException.AgeRestricted("$status: $reason")
+            r.contains("country") -> ResolveException.RegionBlocked("$status: $reason")
+            r.contains("premium") || r.contains("payment") || r.contains("members") ->
+                ResolveException.PaidOnly("$status: $reason")
+            r.contains("private") || r.contains("terminated") || r.contains("unavailable") ->
+                ResolveException.Unavailable("$status: $reason")
+            else -> ResolveException.Unavailable("$status: $reason")
+        }
+    }
+
+    // ---------------------------------------------------------------- search
+
+    /**
+     * Fallback search straight against the web InnerTube endpoint. NewPipe's search
+     * extractor is the primary path; this exists so a broken extractor does not take
+     * search down with it.
+     */
+    fun search(query: String, limit: Int = 8): List<MatchCandidate> {
+        val client = JSONObject()
+            .put("clientName", "WEB")
+            .put("clientVersion", "2.20261221.00.00")
+            .put("hl", "en")
+            .put("gl", "US")
+
+        val body = JSONObject()
+            .put("context", JSONObject().put("client", client))
+            .put("query", query)
+            .toString()
+
+        val res = http.post(
+            "$baseUrl/youtubei/v1/search?key=$WEB_KEY",
+            body.toByteArray(Charsets.UTF_8),
+            mapOf(
+                "Content-Type" to "application/json",
+                "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                "Origin" to baseUrl,
+                "Accept-Language" to "en-US,en;q=0.9"
+            )
+        )
+        if (res.code !in 200..299) throw ResolveException.Network("InnerTube search HTTP ${res.code}")
+
+        val root = JSONObject(res.body)
+        val renderers = ArrayList<JSONObject>()
+        collectVideoRenderers(root, renderers)
+
+        return renderers.mapNotNull { r ->
+            val videoId = r.optString("videoId", "")
+            if (videoId.length != 11) return@mapNotNull null
+            val title = r.optJSONObject("title")
+                ?.optJSONArray("runs")?.optJSONObject(0)?.optString("text", "")
+                ?: r.optJSONObject("title")?.optString("simpleText", "")
+                ?: ""
+            val owner = r.optJSONObject("ownerText")
+                ?.optJSONArray("runs")?.optJSONObject(0)?.optString("text", "")
+                ?: ""
+            val lengthText = r.optJSONObject("lengthText")?.optString("simpleText", "") ?: ""
+            MatchCandidate(
+                videoId = videoId,
+                title = title,
+                uploader = owner,
+                durationSec = parseHms(lengthText),
+                viewCount = r.optJSONObject("viewCountText")
+                    ?.optString("simpleText", "")?.filter { it.isDigit() }?.toLongOrNull() ?: 0L,
+                thumbnailUrl = r.optJSONObject("thumbnail")
+                    ?.optJSONArray("thumbnails")?.optJSONObject(0)?.optString("url", ""),
+                score = 0.0
+            )
+        }.take(limit)
+    }
+
+    private fun collectVideoRenderers(node: Any?, out: MutableList<JSONObject>) {
+        when (node) {
+            is JSONObject -> {
+                node.optJSONObject("videoRenderer")?.let { out.add(it) }
+                val keys = node.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    if (k != "videoRenderer") collectVideoRenderers(node.opt(k), out)
+                }
+            }
+            is JSONArray -> for (i in 0 until node.length()) collectVideoRenderers(node.opt(i), out)
+        }
+    }
+
+    private fun parseHms(text: String): Long {
+        if (text.isBlank()) return 0
+        val parts = text.split(':').mapNotNull { it.trim().toLongOrNull() }
+        return when (parts.size) {
+            3 -> parts[0] * 3600 + parts[1] * 60 + parts[2]
+            2 -> parts[0] * 60 + parts[1]
+            1 -> parts[0]
+            else -> 0
+        }
+    }
+
+    fun encode(s: String): String = URLEncoder.encode(s, "UTF-8")
+}

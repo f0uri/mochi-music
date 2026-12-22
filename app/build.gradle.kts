@@ -105,6 +105,9 @@ dependencies {
     implementation(libs.credentials.play.services.auth)
     implementation(libs.googleid)
     implementation(libs.play.services.auth)
+    implementation(project(":resolver"))
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.datasource)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

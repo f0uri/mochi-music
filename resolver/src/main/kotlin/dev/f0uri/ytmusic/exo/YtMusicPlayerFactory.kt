@@ -1,0 +1,105 @@
+package dev.f0uri.ytmusic.exo
+
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import dev.f0uri.ytmusic.model.ResolvedAudio
+import dev.f0uri.ytmusic.model.StreamPolicy
+import dev.f0uri.ytmusic.playback.AudioResolver
+import java.io.File
+
+/**
+ * ExoPlayer glue. Nothing here talks to YouTube directly: it asks [AudioResolver] for a URL
+ * and hands the bytes to ExoPlayer through a disk cache.
+ *
+ * Two things this buys the app:
+ *  - a replayed track plays from disk instead of from googlevideo;
+ *  - when a googlevideo URL is near expiry (they last about six hours) the next open
+ *    re-resolves the same video id, and [mediaSourceAfterFailure] does the same after a 403.
+ *
+ * NOT COMPILED in the environment this module was written in: there is no Android SDK there,
+ * so only the pure-JVM modules were built. The media3 calls below are the stable 1.5 API, but
+ * treat this file as unverified until it builds inside the app project.
+ */
+@OptIn(UnstableApi::class)
+class YtMusicPlayerFactory(
+    context: Context,
+    private val resolver: AudioResolver,
+    cacheDir: File = File(context.cacheDir, "ytmusic-media"),
+    maxCacheBytes: Long = 512L * 1024 * 1024,
+    private val policy: StreamPolicy = StreamPolicy.BALANCED,
+    private val userAgent: String = DEFAULT_USER_AGENT
+) {
+    private val cache: SimpleCache = SimpleCache(
+        cacheDir,
+        LeastRecentlyUsedCacheEvictor(maxCacheBytes),
+        StandaloneDatabaseProvider(context.applicationContext)
+    )
+
+    fun mediaSourceFor(videoId: String): MediaSource =
+        mediaSource(resolver.resolveVideo(videoId, policy))
+
+    fun mediaSource(audio: ResolvedAudio): MediaSource {
+        return ProgressiveMediaSource.Factory(dataSourceFactory(audio))
+            .createMediaSource(
+                MediaItem.Builder()
+                    .setUri(audio.url)
+                    .setMimeType(audio.mimeType)
+                    .build()
+            )
+    }
+
+    /**
+     * Call from Player.Listener on a PlaybackException with an HTTP error. Returns a freshly
+     * resolved source for the same video, ready to be prepared again.
+     */
+    fun mediaSourceAfterFailure(videoId: String): MediaSource =
+        mediaSource(resolver.refresh(videoId, policy))
+
+    /**
+     * The exact chain ExoPlayer reads through: disk cache in front of a source that
+     * re-resolves the URL when it is close to expiry. Internal so a JVM test can open it.
+     */
+    internal fun dataSourceFactory(audio: ResolvedAudio): CacheDataSource.Factory {
+        val upstream = DefaultHttpDataSource.Factory()
+            .setUserAgent(userAgent)
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(12_000)
+            .setReadTimeoutMs(20_000)
+
+        // Runs on every open, including seeks into a region the cache does not hold yet.
+        val refreshing = ResolvingDataSource.Factory(upstream) { dataSpec ->
+            val fresh = if (audio.expiresSoon()) {
+                resolver.refresh(audio.videoId, policy)
+            } else {
+                audio
+            }
+            dataSpec.withUri(Uri.parse(fresh.url))
+        }
+
+        return CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(refreshing)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
+
+    fun release() {
+        cache.release()
+    }
+
+    companion object {
+        private const val DEFAULT_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) " +
+                "Chrome/131.0.0.0 Mobile Safari/537.36"
+    }
+}
