@@ -130,6 +130,7 @@ internal fun ProfilePageScreen(
                         .size(34.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.28f))
+                        .testTag("profile_close")
                         .clickable { tap.open(); onClose() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -159,7 +160,9 @@ internal fun ProfilePageScreen(
                         modifier = Modifier.padding(end = if (profile.verified) 4.dp else 0.dp),
                     )
                     if (profile.verified) {
-                        MochiLucideIcon("badge-check", tint = scheme.primary, size = 16.dp)
+                        // Instagram's badge, at the size and alignment the check has always had:
+                        // after the name in English, on the other side of it in Arabic.
+                        com.youssef.mochimusic.components.VerifiedBadge(size = 17.dp)
                     }
                 }
             }
