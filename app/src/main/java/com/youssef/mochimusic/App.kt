@@ -37,6 +37,7 @@ import com.youssef.mochimusic.data.MusicRepository
 import com.youssef.mochimusic.data.SearchData
 import com.youssef.mochimusic.data.LibraryRepository
 import com.youssef.mochimusic.data.LocalLibraryRepository
+import com.youssef.mochimusic.screens.AlbumScreen
 import com.youssef.mochimusic.screens.ArtistScreen
 import com.youssef.mochimusic.screens.ProfilePageScreen
 import com.youssef.mochimusic.screens.ProfileUi
@@ -174,6 +175,10 @@ internal fun MusicApp(
         var openArtist by remember { mutableStateOf<com.youssef.mochimusic.ArtistUi?>(null) }
         var artistPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.ArtistPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
         var artistToken by remember { mutableIntStateOf(0) }
+        // The album page: which album is open, what the catalog said about it, and a retry token.
+        var openAlbumPage by remember { mutableStateOf<String?>(null) }
+        var albumPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.AlbumPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
+        var albumToken by remember { mutableIntStateOf(0) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
         var updateBanner by remember { mutableStateOf<UpdateBannerState>(UpdateBannerState.Idle) }
         var profilePageOpen by remember { mutableStateOf(openProfilePageOnStart) }
@@ -246,15 +251,9 @@ internal fun MusicApp(
                 .getOrElse { Loadable.Failed(retryable = true) }
         }
 
-        val openAlbum: (String, String) -> Unit = { id, title ->
-            scope.launch {
-                val tracks = runCatching { repository.albumTracks(id) }.getOrNull().orEmpty()
-                if (tracks.isNotEmpty()) {
-                    player.play(tracks.first(), tracks, title)
-                    expanded = true
-                }
-            }
-        }
+        // Tapping an album opens its page. Playing on the tap skipped the page the design draws
+        // and jumped straight into the player; the page's own play control starts the album now.
+        val openAlbum: (String, String) -> Unit = { id, _ -> openAlbumPage = id }
         val retryAll: () -> Unit = { reloadToken++ }
         var librarySegment by rememberSaveable { mutableIntStateOf(initialLibrarySegment) }
         var libraryGrid by rememberSaveable { mutableStateOf(initialLibraryGrid) }
@@ -288,6 +287,16 @@ internal fun MusicApp(
 
         LaunchedEffect(openProfileOnStart) {
             if (openProfileOnStart) profileSheet.show()
+        }
+
+        // One catalog read per album, and again on retry. A failed read leaves the page up with
+        // its retry card rather than an empty page that looks like an album with no tracks.
+        LaunchedEffect(openAlbumPage, albumToken) {
+            val id = openAlbumPage ?: return@LaunchedEffect
+            albumPage = com.youssef.mochimusic.data.Loadable.Loading
+            albumPage = runCatching {
+                com.youssef.mochimusic.data.Loadable.Ready(repository.albumPage(id))
+            }.getOrElse { com.youssef.mochimusic.data.Loadable.Failed(retryable = true) }
         }
 
         // The update check waits until the first frame is on screen: nothing runs on launch
@@ -430,6 +439,37 @@ internal fun MusicApp(
                     onOpenAlbum = openAlbum,
                     onRetry = { artistToken++ },
                     onBack = { openArtist = null },
+                    bottomInset = bottomInset,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            // The album page sits above the artist page, so opening an album from an artist and
+            // closing it returns to the artist instead of to the tab.
+            val albumId = openAlbumPage
+            if (!expanded && albumId != null) {
+                val albumReady = (albumPage as? com.youssef.mochimusic.data.Loadable.Ready)?.value
+                // "This album is what the player is on" and "it is playing" are different
+                // questions: the button shows pause only while audio is running, but a tap on a
+                // paused album resumes it instead of restarting it from the top.
+                val albumIsCurrent = albumReady?.tracks?.any { it.id == player.current?.id } == true
+                AlbumScreen(
+                    state = albumPage,
+                    playing = albumIsCurrent && player.isPlaying,
+                    onPlayAll = { tracks, name ->
+                        if (albumIsCurrent) {
+                            player.toggle()
+                        } else if (tracks.isNotEmpty()) {
+                            player.play(tracks.first(), tracks, name)
+                            expanded = true
+                        }
+                    },
+                    onPlay = { track, tracks, name ->
+                        player.play(track, tracks, name)
+                        expanded = true
+                    },
+                    onRetry = { albumToken++ },
+                    onBack = { openAlbumPage = null },
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
