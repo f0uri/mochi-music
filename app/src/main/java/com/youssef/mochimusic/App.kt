@@ -1,5 +1,7 @@
 package com.youssef.mochimusic
 
+import com.youssef.mochimusic.screens.LanguageSheet
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -74,20 +76,29 @@ internal fun MusicApp(
     openQueueOnStart: Boolean = false,
     openProfileOnStart: Boolean = false,
     initialLibraryScroll: Int = 0,
+    language: String = LocaleStore.ARABIC,
+    onLanguageChange: (String) -> Unit = {},
     checkUpdates: Boolean = true,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
 
     MochiIosTheme(isDark = isDark, textStyles = TightTextStyles) {
-        val tabs = remember {
+        val homeLabel = stringResource(R.string.tab_home)
+        val searchLabel = stringResource(R.string.tab_search)
+        val libraryLabel = stringResource(R.string.tab_library)
+        val tabs = remember(homeLabel, searchLabel, libraryLabel) {
             persistentListOf(
-                MochiTabItem("Home") { tint -> MochiLucideIcon("house", tint = tint) },
-                MochiTabItem("Search") { tint -> MochiLucideIcon("search", tint = tint) },
-                MochiTabItem("Library") { tint -> MochiLucideIcon("library", tint = tint) },
+                MochiTabItem(homeLabel) { tint -> MochiLucideIcon("house", tint = tint) },
+                MochiTabItem(searchLabel) { tint -> MochiLucideIcon("search", tint = tint) },
+                MochiTabItem(libraryLabel) { tint -> MochiLucideIcon("library", tint = tint) },
             )
         }
         val tabState = rememberMochiTabScaffoldState(initialTab)
         val sheet = rememberMochiSheetState(
+            detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+            initial = MochiSheetDetent.Medium,
+        )
+        val languageSheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
@@ -224,9 +235,22 @@ internal fun MusicApp(
             )
         }
 
+        MochiSheet(state = languageSheet, onDismiss = { languageSheet.hide() }) {
+            LanguageSheet(
+                current = language,
+                onPick = { picked ->
+                    languageSheet.hide()
+                    onLanguageChange(picked)
+                },
+                onClose = { languageSheet.hide() },
+            )
+        }
+
         MochiSheet(state = profileSheet, onDismiss = { profileSheet.hide() }) {
             ProfileSheet(
                 account = account,
+                language = language,
+                onOpenLanguage = { languageSheet.show() },
                 syncState = syncState,
                 onSyncChange = { enabled ->
                     val signedIn = account

@@ -1,11 +1,15 @@
 package com.youssef.mochimusic
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.youssef.mochimusic.audio.BundledSampleResolver
 import com.youssef.mochimusic.audio.SamplePlayer
 import com.youssef.mochimusic.data.DriveSync
@@ -14,6 +18,12 @@ import ui.feice.mochi.utils.mochiEnableEdgeToEdge
 class MainActivity : ComponentActivity() {
 
     private var activeSync: DriveSync? = null
+
+    // The language is applied before anything is inflated, so the first frame is
+    // already in the right language and nothing flashes.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleStore.wrap(newBase, LocaleStore.read(newBase)))
+    }
 
     // drive.appdata is separate consent: when Google asks, this picks the answer up
     // and the sync continues on its own. No screen waits on it.
@@ -32,10 +42,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val player = remember { SamplePlayer(applicationContext, BundledSampleResolver(applicationContext)) }
             val sync = remember { DriveSync(applicationContext) }
+            var language by remember { mutableStateOf(LocaleStore.read(this)) }
             SideEffect { activeSync = sync }
             MusicApp(
                 player = player,
                 driveSync = sync,
+                language = language,
+                onLanguageChange = { picked ->
+                    if (picked != language) {
+                        LocaleStore.write(this, picked)
+                        recreate()
+                    }
+                },
                 onConsentNeeded = { request -> consentLauncher.launch(request) },
             )
         }

@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -28,14 +29,14 @@ internal fun QueueSheet(
     val next = player.upNext()
 
     MochiSheetHeader(
-        title = "Queue",
+        title = stringResource(R.string.queue_title),
         actions = {
-            MochiBarButton("Done", onClick = { tap.tap(); onClose() })
+            MochiBarButton(stringResource(R.string.action_done), onClick = { tap.tap(); onClose() })
         },
     )
 
     MochiSheetContent {
-        SectionLabel("Now playing")
+        SectionLabel(stringResource(R.string.section_now_playing))
         if (current != null) {
             TrackRow(
                 title = current.title,
@@ -47,11 +48,11 @@ internal fun QueueSheet(
         }
 
         Spacer(Modifier.height(6.dp))
-        SectionLabel("Next up")
+        SectionLabel(stringResource(R.string.section_next_up))
         if (next.isEmpty()) {
             Spacer(Modifier.height(6.dp))
             ui.feice.mochi.basic.Text(
-                "End of queue",
+                stringResource(R.string.queue_end),
                 style = MochiTheme.textStyles.subhead,
                 color = scheme.onSurfaceVariant,
             )

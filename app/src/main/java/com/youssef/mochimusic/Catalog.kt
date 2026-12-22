@@ -22,8 +22,10 @@ internal data class Album(
 internal data class Playlist(
     val id: String,
     val title: String,
-    val meta: String,
+    val songCount: Int,
     val artSeed: Int,
+    /** Set when the title is UI text that must follow the app language. */
+    val titleRes: Int? = null,
 )
 
 internal data class Category(
@@ -62,12 +64,12 @@ internal object Catalog {
     )
 
     val playlists: List<Playlist> = listOf(
-        Playlist("p1", "Late Night Drive", "42 songs", 5),
-        Playlist("p2", "Focus Field", "28 songs", 6),
-        Playlist("p3", "Rooftop Evenings", "35 songs", 2),
-        Playlist("p4", "Rain on Glass", "61 songs", 9),
-        Playlist("p5", "Slow Mornings", "24 songs", 3),
-        Playlist("p6", "Analog Warmth", "18 songs", 8),
+        Playlist("p1", "Late Night Drive", 42, 5),
+        Playlist("p2", "Focus Field", 28, 6),
+        Playlist("p3", "Rooftop Evenings", 35, 2),
+        Playlist("p4", "Rain on Glass", 61, 9),
+        Playlist("p5", "Slow Mornings", 24, 3),
+        Playlist("p6", "Analog Warmth", 18, 8),
     )
 
     val artists: List<Pair<String, Int>> = listOf(
@@ -93,12 +95,12 @@ internal object Catalog {
 
     /** Recently played shortcuts on the home screen. */
     val recent: List<Playlist> = listOf(
-        Playlist("r1", "Liked Songs", "Playlist", 3),
-        Playlist("r2", "Late Night Drive", "Playlist", 5),
-        Playlist("r3", "Kōya", "Album · Sōta", 1),
-        Playlist("r4", "Focus Field", "Playlist", 6),
-        Playlist("r5", "Paper Moons", "Album · Halcyon", 2),
-        Playlist("r6", "Slow Mornings", "Playlist", 3),
+        Playlist("r1", "Liked Songs", 0, 3, titleRes = R.string.library_liked_songs),
+        Playlist("r2", "Late Night Drive", 42, 5),
+        Playlist("r3", "Kōya", 0, 1),
+        Playlist("r4", "Focus Field", 28, 6),
+        Playlist("r5", "Paper Moons", 0, 2),
+        Playlist("r6", "Slow Mornings", 24, 3),
     )
 
     fun search(query: String): Triple<List<Track>, List<Album>, List<String>> {

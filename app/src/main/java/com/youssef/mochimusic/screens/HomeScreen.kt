@@ -1,5 +1,7 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,10 +24,10 @@ import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiLargeTitleScaffold
 
-private fun greeting(): String = when (LocalTime.now().hour) {
-    in 5..11 -> "Good morning"
-    in 12..17 -> "Good afternoon"
-    else -> "Good evening"
+private fun greetingRes(): Int = when (LocalTime.now().hour) {
+    in 5..11 -> R.string.greeting_morning
+    in 12..17 -> R.string.greeting_afternoon
+    else -> R.string.greeting_evening
 }
 
 @Composable
@@ -37,7 +39,7 @@ internal fun HomeScreen(
     val tap = rememberTap()
 
     MochiLargeTitleScaffold(
-        title = greeting(),
+        title = stringResource(greetingRes()),
         contentSpacing = 10.dp,
         actions = {
             MochiBarIconButton(onClick = { tap.open() }) {
@@ -53,7 +55,8 @@ internal fun HomeScreen(
             Catalog.recent.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { item ->
-                        RecentTile(item.title, item.artSeed, Modifier.weight(1f)) {
+                        val label = item.titleRes?.let { stringResource(it) } ?: item.title
+                        RecentTile(label, item.artSeed, Modifier.weight(1f)) {
                             onPlay(Catalog.tracks.first(), Catalog.tracks, item.title)
                         }
                     }
@@ -63,25 +66,32 @@ internal fun HomeScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SectionLabel("Made for you")
+        SectionLabel(stringResource(R.string.section_made_for_you))
         Spacer(Modifier.height(10.dp))
         PosterGrid(
-            Catalog.playlists.take(4).map { PosterUi(it.title, it.meta, it.artSeed) },
-            onClick = { onOpenPlaylist(it.title) },
-        )
-
-        Spacer(Modifier.height(20.dp))
-        SectionLabel("Your top mixes")
-        Spacer(Modifier.height(10.dp))
-        PosterGrid(
-            Catalog.playlists.drop(2).take(4).map {
-                PosterUi(it.title, it.meta, it.artSeed + 3, badge = if (it.artSeed % 2 == 0) "NEW" else null)
+            Catalog.playlists.take(4).map {
+                PosterUi(it.title, pluralStringResource(R.plurals.songs_count, it.songCount, it.songCount), it.artSeed)
             },
             onClick = { onOpenPlaylist(it.title) },
         )
 
         Spacer(Modifier.height(20.dp))
-        SectionLabel("New releases")
+        SectionLabel(stringResource(R.string.section_top_mixes))
+        Spacer(Modifier.height(10.dp))
+        PosterGrid(
+            Catalog.playlists.drop(2).take(4).map {
+                PosterUi(
+                    it.title,
+                    pluralStringResource(R.plurals.songs_count, it.songCount, it.songCount),
+                    it.artSeed + 3,
+                    badge = if (it.artSeed % 2 == 0) stringResource(R.string.badge_new) else null,
+                )
+            },
+            onClick = { onOpenPlaylist(it.title) },
+        )
+
+        Spacer(Modifier.height(20.dp))
+        SectionLabel(stringResource(R.string.section_new_releases))
         Spacer(Modifier.height(10.dp))
         PosterGrid(
             Catalog.albums.map { PosterUi(it.title, it.artist, it.artSeed) },

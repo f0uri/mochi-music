@@ -69,7 +69,7 @@ internal class DriveSync(context: Context) {
     ) {
         this.library = library
         if (activity == null) {
-            stateFlow.value = SyncState.Failed("Sign in again to turn sync on", retryable = true)
+            stateFlow.value = SyncState.Failed("signin", retryable = true)
             return
         }
         this.accountId = accountId
@@ -94,13 +94,13 @@ internal class DriveSync(context: Context) {
     /** Continues after the consent screen returns. */
     fun onConsentResult(activity: Activity, intent: Intent?) {
         if (intent == null) {
-            stateFlow.value = SyncState.Failed("Sync was not allowed", retryable = true)
+            stateFlow.value = SyncState.Failed("denied", retryable = true)
             return
         }
         val result: AuthorizationResult = runCatching {
             Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(intent)
         }.getOrNull() ?: run {
-            stateFlow.value = SyncState.Failed("Sync was not allowed", retryable = true)
+            stateFlow.value = SyncState.Failed("denied", retryable = true)
             return
         }
         token = result.accessToken
@@ -136,10 +136,11 @@ internal class DriveSync(context: Context) {
         val text = error.message ?: ""
         return when {
             text.contains("DEVELOPER_ERROR", ignoreCase = true) ||
-                text.contains("10:", ignoreCase = true) ->
-                "Google Cloud setup is incomplete for this build"
-            text.contains("network", ignoreCase = true) -> "No connection"
-            else -> "Sync failed"
+                text.contains("10:", ignoreCase = true) ||
+                text.contains("28444", ignoreCase = true) -> "cloud"
+            text.contains("network", ignoreCase = true) ||
+                text.contains("Unable to resolve host", ignoreCase = true) -> "network"
+            else -> "generic"
         }
     }
 }

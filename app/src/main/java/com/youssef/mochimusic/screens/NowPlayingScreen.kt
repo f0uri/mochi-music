@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,7 +88,7 @@ internal fun NowPlayingScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "PLAYING FROM",
+                        stringResource(R.string.playing_from),
                         style = MicroStyle,
                         color = scheme.onSurfaceVariant,
                     )
@@ -191,7 +192,7 @@ internal fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                QualityChip("Lossless")
+                QualityChip(stringResource(R.string.quality_lossless))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RoundIconButton("cast", onClick = { tap.open() }, size = 34.dp, iconSize = 17.dp, tint = scheme.onSurfaceVariant)
                     Spacer(Modifier.width(2.dp))

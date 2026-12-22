@@ -1,5 +1,7 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -41,8 +43,13 @@ internal fun LibraryScreen(
     val tap = rememberTap()
 
     MochiLargeTitleScaffold(
-        title = "Your Library",
-        subtitle = "6 playlists · 6 albums · 5 artists",
+        title = stringResource(R.string.library_title),
+        subtitle = stringResource(
+            R.string.library_subtitle,
+            Catalog.playlists.size,
+            Catalog.albums.size,
+            Catalog.artists.size,
+        ),
         contentSpacing = 10.dp,
         scrollState = rememberScrollState(initialScroll),
         actions = {
@@ -79,33 +86,41 @@ internal fun LibraryScreen(
 
         when (segment) {
             0 -> if (grid) {
-                PosterGrid(Catalog.playlists.map { PosterUi(it.title, it.meta, it.artSeed) }) {
+                PosterGrid(
+                    Catalog.playlists.map {
+                        PosterUi(
+                            it.title,
+                            pluralStringResource(R.plurals.songs_count, it.songCount, it.songCount),
+                            it.artSeed,
+                        )
+                    },
+                ) {
                     onPlay(Catalog.tracks.first(), Catalog.tracks, it.title)
                 }
             } else {
                 MochiListSection {
                     MochiListRow(
-                        title = "Liked Songs",
-                        subtitle = "Playlist · 128 songs",
+                        title = stringResource(R.string.library_liked_songs),
+                        subtitle = stringResource(R.string.library_liked_subtitle, 128),
                         leading = { ArtThumb(3, size = 34.dp, radius = 8.dp) },
                         chevron = true,
                         onClick = { onPlay(Catalog.tracks.first(), Catalog.tracks, "Liked Songs") },
                     )
                 }
-                MochiListSection(header = "Playlists") {
+                MochiListSection(header = stringResource(R.string.section_playlists)) {
                     Catalog.playlists.forEach { playlist ->
                         MochiListRow(
                             title = playlist.title,
-                            subtitle = playlist.meta,
+                            subtitle = pluralStringResource(R.plurals.songs_count, playlist.songCount, playlist.songCount),
                             leading = { ArtThumb(playlist.artSeed, size = 34.dp, radius = 8.dp) },
                             chevron = true,
                             onClick = { onPlay(Catalog.tracks.first(), Catalog.tracks, playlist.title) },
                         )
                     }
                 }
-                MochiListSection(footer = "Sorted by recently added") {
+                MochiListSection(footer = stringResource(R.string.library_footer)) {
                     MochiListRow(
-                        title = "New playlist",
+                        title = stringResource(R.string.library_new_playlist),
                         leading = { ArtThumb(9, size = 34.dp, radius = 8.dp) },
                         onClick = { onNewPlaylist() },
                     )
@@ -119,7 +134,7 @@ internal fun LibraryScreen(
                     onPlay(list.firstOrNull() ?: Catalog.tracks.first(), list, album.title)
                 }
             } else {
-                MochiListSection(header = "Albums") {
+                MochiListSection(header = stringResource(R.string.section_albums)) {
                     Catalog.albums.forEach { album ->
                         MochiListRow(
                             title = album.title,
@@ -138,11 +153,11 @@ internal fun LibraryScreen(
             else -> if (grid) {
                 PosterGrid(Catalog.artists.map { PosterUi(it.first, "Artist", it.second) }) { }
             } else {
-                MochiListSection(header = "Artists") {
+                MochiListSection(header = stringResource(R.string.section_artists)) {
                     Catalog.artists.forEach { artist ->
                         MochiListRow(
                             title = artist.first,
-                            subtitle = "Artist",
+                            subtitle = stringResource(R.string.library_artist),
                             leading = { ArtistCircle(artist.second, size = 34.dp) },
                             chevron = true,
                             onClick = {

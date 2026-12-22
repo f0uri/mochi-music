@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,20 +40,20 @@ internal fun SearchScreen(
     val scheme = MochiTheme.colorScheme
 
     MochiLargeTitleScaffold(
-        title = "Search",
+        title = stringResource(R.string.tab_search),
         contentSpacing = 10.dp,
         searchBar = {
             MochiTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = "Artists, songs, or podcasts",
+                placeholder = stringResource(R.string.search_placeholder),
                 leading = { MochiLucideIcon("search", tint = scheme.onSurfaceVariant, size = 15.dp) },
                 modifier = Modifier.fillMaxWidth(),
             )
         },
     ) {
         if (query.isBlank()) {
-            SectionLabel("Browse all")
+            SectionLabel(stringResource(R.string.section_browse_all))
             Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Catalog.categories.chunked(2).forEach { pair ->
@@ -72,7 +73,7 @@ internal fun SearchScreen(
         } else {
             if (tracks.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                SectionLabel("Songs")
+                SectionLabel(stringResource(R.string.section_songs))
                 Spacer(Modifier.height(2.dp))
                 tracks.forEach { track ->
                     TrackRow(
@@ -87,7 +88,7 @@ internal fun SearchScreen(
 
             if (albums.isNotEmpty()) {
                 Spacer(Modifier.height(18.dp))
-                SectionLabel("Albums")
+                SectionLabel(stringResource(R.string.section_albums))
                 Spacer(Modifier.height(10.dp))
                 val albumPosters = remember(albums) { albums.map { PosterUi(it.title, it.artist, it.artSeed) } }
             PosterGrid(albumPosters) {
@@ -99,11 +100,11 @@ internal fun SearchScreen(
 
             if (artists.isNotEmpty()) {
                 Spacer(Modifier.height(18.dp))
-                MochiListSection(header = "Artists") {
+                MochiListSection(header = stringResource(R.string.section_artists)) {
                     artists.forEachIndexed { i, name ->
                         MochiListRow(
                             title = name,
-                            subtitle = "Artist",
+                            subtitle = stringResource(R.string.library_artist),
                             leading = { ArtistCircle(seed = i + 1, size = 34.dp) },
                             chevron = true,
                             onClick = {
@@ -116,7 +117,11 @@ internal fun SearchScreen(
 
             if (tracks.isEmpty() && albums.isEmpty() && artists.isEmpty()) {
                 Spacer(Modifier.height(28.dp))
-                Text("No results", style = MochiTheme.textStyles.body, color = scheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.search_no_results),
+                    style = MochiTheme.textStyles.body,
+                    color = scheme.onSurfaceVariant,
+                )
             }
         }
         Spacer(Modifier.height(bottomInset))

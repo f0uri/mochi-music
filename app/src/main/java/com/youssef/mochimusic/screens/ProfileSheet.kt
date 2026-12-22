@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.BuildConfig
+import com.youssef.mochimusic.LocaleStore
+import com.youssef.mochimusic.R
 import com.youssef.mochimusic.auth.Account
 import com.youssef.mochimusic.data.SyncState
 import com.youssef.mochimusic.rememberTap
@@ -23,7 +26,9 @@ import ui.feice.mochi.theme.MochiTheme
 internal fun ProfileSheet(
     account: Account?,
     syncState: SyncState,
+    language: String,
     onSyncChange: (Boolean) -> Unit,
+    onOpenLanguage: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onClose: () -> Unit,
@@ -31,9 +36,9 @@ internal fun ProfileSheet(
     val tap = rememberTap()
 
     MochiSheetHeader(
-        title = "Account",
+        title = stringResource(R.string.account_title),
         actions = {
-            MochiBarButton("Done", onClick = { tap.tap(); onClose() })
+            MochiBarButton(stringResource(R.string.action_done), onClick = { tap.tap(); onClose() })
         },
     )
 
@@ -41,7 +46,7 @@ internal fun ProfileSheet(
         MochiListSection {
             if (account == null) {
                 MochiListRow(
-                    title = "Sign in with Google",
+                    title = stringResource(R.string.account_sign_in),
                     leading = {
                         MochiLucideIcon(
                             "user-round",
@@ -62,9 +67,9 @@ internal fun ProfileSheet(
         }
 
         if (account != null) {
-            MochiListSection(header = "Library", footer = syncHint(syncState)) {
+            MochiListSection(header = stringResource(R.string.account_section_library), footer = syncHint(syncState)) {
                 MochiListRow(
-                    title = "Library sync",
+                    title = stringResource(R.string.account_sync),
                     trailing = {
                         MochiSwitch(
                             checked = syncState !is SyncState.Off,
@@ -77,15 +82,38 @@ internal fun ProfileSheet(
 
         Spacer(Modifier.height(4.dp))
 
-        MochiListSection(header = "Playback") {
-            MochiListRow(title = "Streaming quality", value = "Lossless", chevron = true, onClick = { tap.tap() })
-            MochiListRow(title = "Downloads", value = "Off", chevron = true, onClick = { tap.tap() })
-            MochiListRow(title = "Equaliser", value = "Off", chevron = true, onClick = { tap.tap() })
+        MochiListSection(header = stringResource(R.string.account_section_playback)) {
+            MochiListRow(
+                title = stringResource(R.string.account_quality),
+                value = stringResource(R.string.account_quality_value),
+                chevron = true,
+                onClick = { tap.tap() },
+            )
+            MochiListRow(
+                title = stringResource(R.string.account_downloads),
+                value = stringResource(R.string.account_off),
+                chevron = true,
+                onClick = { tap.tap() },
+            )
+            MochiListRow(
+                title = stringResource(R.string.account_equaliser),
+                value = stringResource(R.string.account_off),
+                chevron = true,
+                onClick = { tap.tap() },
+            )
         }
 
         MochiListSection {
             MochiListRow(
-                title = "About",
+                title = stringResource(R.string.language_title),
+                value = stringResource(
+                    if (language == LocaleStore.ARABIC) R.string.language_arabic else R.string.language_english,
+                ),
+                chevron = true,
+                onClick = { tap.tap(); onOpenLanguage() },
+            )
+            MochiListRow(
+                title = stringResource(R.string.account_about),
                 value = BuildConfig.VERSION_NAME,
                 chevron = true,
                 onClick = { tap.tap() },
@@ -95,7 +123,7 @@ internal fun ProfileSheet(
         if (account != null) {
             MochiListSection {
                 MochiListRow(
-                    title = "Sign out",
+                    title = stringResource(R.string.account_sign_out),
                     destructive = true,
                     onClick = { tap.reject(); onSignOut() },
                 )
@@ -104,10 +132,17 @@ internal fun ProfileSheet(
     }
 }
 
+@Composable
 private fun syncHint(state: SyncState): String? = when (state) {
     is SyncState.Off -> null
-    is SyncState.NeedsConsent -> "Waiting for permission"
-    is SyncState.Syncing -> "Syncing"
-    is SyncState.Synced -> "Synced with your Google account"
-    is SyncState.Failed -> state.message
+    is SyncState.NeedsConsent -> stringResource(R.string.sync_consent)
+    is SyncState.Syncing -> stringResource(R.string.sync_syncing)
+    is SyncState.Synced -> stringResource(R.string.sync_synced)
+    is SyncState.Failed -> when (state.message) {
+        "cloud" -> stringResource(R.string.sync_failed_cloud)
+        "signin" -> stringResource(R.string.sync_failed_signin)
+        "denied" -> stringResource(R.string.sync_failed_denied)
+        "network" -> stringResource(R.string.sync_failed_network)
+        else -> stringResource(R.string.sync_failed_generic)
+    }
 }

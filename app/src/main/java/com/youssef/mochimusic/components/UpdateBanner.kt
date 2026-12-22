@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,7 +47,12 @@ internal fun UpdateBanner(
     ) {
         MochiLucideIcon("arrow-down", tint = Color.White, size = 16.dp)
         Spacer(Modifier.width(9.dp))
-        Text("Update $version", style = PosterTitleStyle, color = Color.White, modifier = Modifier.weight(1f))
+        Text(
+            stringResource(R.string.update_available, version),
+            style = PosterTitleStyle,
+            color = Color.White,
+            modifier = Modifier.weight(1f),
+        )
         Spacer(Modifier.width(9.dp))
         Row(
             Modifier
@@ -54,7 +60,7 @@ internal fun UpdateBanner(
                 .background(Color.White)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         ) {
-            Text("Install", style = PosterTitleStyle, color = Color(0xFF0B7A32))
+            Text(stringResource(R.string.update_install), style = PosterTitleStyle, color = Color(0xFF0B7A32))
         }
     }
 }

@@ -1,4 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mochi Music</string>
+
+    <string name="tab_home">Home</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_library">Library</string>
+
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+
+    <string name="section_made_for_you">Made for you</string>
+    <string name="section_top_mixes">Your top mixes</string>
+    <string name="section_new_releases">New releases</string>
+    <string name="section_browse_all">Browse all</string>
+    <string name="section_songs">Songs</string>
+    <string name="section_albums">Albums</string>
+    <string name="section_artists">Artists</string>
+    <string name="section_playlists">Playlists</string>
+    <string name="section_now_playing">Now playing</string>
+    <string name="section_next_up">Next up</string>
+    <string name="badge_new">NEW</string>
+
+    <string name="search_placeholder">Artists, songs, or podcasts</string>
+    <string name="search_no_results">No results</string>
+
+    <string name="library_title">Your Library</string>
+    <string name="library_subtitle">%1$d playlists · %2$d albums · %3$d artists</string>
+    <string name="library_liked_songs">Liked Songs</string>
+    <string name="library_liked_subtitle">Playlist · %1$d songs</string>
+    <string name="library_new_playlist">New playlist</string>
+    <string name="library_footer">Sorted by recently added</string>
+    <string name="library_artist">Artist</string>
+
+    <string name="queue_title">Queue</string>
+    <string name="queue_end">End of queue</string>
+    <string name="action_done">Done</string>
+
+    <string name="playing_from">PLAYING FROM</string>
+    <string name="quality_lossless">Lossless</string>
+
+    <string name="account_title">Account</string>
+    <string name="account_sign_in">Sign in with Google</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_section_library">Library</string>
+    <string name="account_section_playback">Playback</string>
+    <string name="account_sync">Library sync</string>
+    <string name="account_quality">Streaming quality</string>
+    <string name="account_quality_value">Lossless</string>
+    <string name="account_downloads">Downloads</string>
+    <string name="account_off">Off</string>
+    <string name="account_equaliser">Equaliser</string>
+    <string name="account_about">About</string>
+
+    <string name="sync_consent">Waiting for permission</string>
+    <string name="sync_syncing">Syncing</string>
+    <string name="sync_synced">Synced with your Google account</string>
+    <string name="sync_failed_cloud">Google Cloud setup is incomplete for this build</string>
+    <string name="sync_failed_signin">Sign in again to turn sync on</string>
+    <string name="sync_failed_denied">Sync was not allowed</string>
+    <string name="sync_failed_network">No connection</string>
+    <string name="sync_failed_generic">Sync failed</string>
+
+    <string name="update_available">Update %1$s</string>
+    <string name="update_install">Install</string>
+
+    <string name="language_title">Language</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
+
+    <plurals name="songs_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
 </resources>

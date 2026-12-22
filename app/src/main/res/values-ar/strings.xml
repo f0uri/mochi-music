@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">موتشي ميوزيك</string>
+
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_search">البحث</string>
+    <string name="tab_library">المكتبة</string>
+
+    <string name="greeting_morning">صباح الخير</string>
+    <string name="greeting_afternoon">طاب مساؤك</string>
+    <string name="greeting_evening">مساء الخير</string>
+
+    <string name="section_made_for_you">مختارة لك</string>
+    <string name="section_top_mixes">أكثر ما تستمع إليه</string>
+    <string name="section_new_releases">إصدارات جديدة</string>
+    <string name="section_browse_all">تصفح الكل</string>
+    <string name="section_songs">الأغاني</string>
+    <string name="section_albums">الألبومات</string>
+    <string name="section_artists">الفنانون</string>
+    <string name="section_playlists">قوائم التشغيل</string>
+    <string name="section_now_playing">يُشغَّل الآن</string>
+    <string name="section_next_up">التالي</string>
+    <string name="badge_new">جديد</string>
+
+    <string name="search_placeholder">فنانون أو أغانٍ أو بودكاست</string>
+    <string name="search_no_results">لا توجد نتائج</string>
+
+    <string name="library_title">مكتبتك</string>
+    <string name="library_subtitle">%1$d قوائم تشغيل · %2$d ألبومات · %3$d فنانين</string>
+    <string name="library_liked_songs">الأغاني المعجب بها</string>
+    <string name="library_liked_subtitle">قائمة تشغيل · %1$d أغنية</string>
+    <string name="library_new_playlist">قائمة تشغيل جديدة</string>
+    <string name="library_footer">مرتبة حسب الأحدث</string>
+    <string name="library_artist">فنان</string>
+
+    <string name="queue_title">قائمة الانتظار</string>
+    <string name="queue_end">نهاية القائمة</string>
+    <string name="action_done">تم</string>
+
+    <string name="playing_from">يُشغَّل من</string>
+    <string name="quality_lossless">جودة عالية</string>
+
+    <string name="account_title">الحساب</string>
+    <string name="account_sign_in">تسجيل الدخول بحساب Google</string>
+    <string name="account_sign_out">تسجيل الخروج</string>
+    <string name="account_section_library">المكتبة</string>
+    <string name="account_section_playback">التشغيل</string>
+    <string name="account_sync">مزامنة المكتبة</string>
+    <string name="account_quality">جودة البث</string>
+    <string name="account_quality_value">جودة عالية</string>
+    <string name="account_downloads">التنزيلات</string>
+    <string name="account_off">متوقفة</string>
+    <string name="account_equaliser">موازن الصوت</string>
+    <string name="account_about">حول التطبيق</string>
+
+    <string name="sync_consent">في انتظار الإذن</string>
+    <string name="sync_syncing">جارٍ المزامنة</string>
+    <string name="sync_synced">متزامنة مع حساب Google</string>
+    <string name="sync_failed_cloud">إعداد Google Cloud غير مكتمل لهذا الإصدار</string>
+    <string name="sync_failed_signin">سجّل الدخول مرة أخرى لتشغيل المزامنة</string>
+    <string name="sync_failed_denied">لم يُسمح بالمزامنة</string>
+    <string name="sync_failed_network">لا يوجد اتصال</string>
+    <string name="sync_failed_generic">فشلت المزامنة</string>
+
+    <string name="update_available">تحديث %1$s</string>
+    <string name="update_install">تثبيت</string>
+
+    <string name="language_title">اللغة</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
+
+    <plurals name="songs_count">
+        <item quantity="zero">لا أغاني</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتان</item>
+        <item quantity="few">%1$d أغانٍ</item>
+        <item quantity="many">%1$d أغنية</item>
+        <item quantity="other">%1$d أغنية</item>
+    </plurals>
+</resources>
