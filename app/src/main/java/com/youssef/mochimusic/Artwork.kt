@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +49,34 @@ private val ArtGlyphs = listOf(
 
 internal fun artGlyph(seed: Int): String = ArtGlyphs[seed.mod(ArtGlyphs.size)]
 
+
+/**
+ * Deezer serves one cover at several sizes. If the 1000px asset will not load (a slow or
+ * filtered mobile network is the usual reason), the same cover at 500px usually will, and
+ * 250px after that. The gradient underneath stays put, so a card never flashes empty while
+ * this happens.
+ */
+private fun smallerCover(url: String): String? = when {
+    url.contains("/1000x1000") -> url.replace("/1000x1000", "/500x500")
+    url.contains("/500x500") -> url.replace("/500x500", "/250x250")
+    else -> null
+}
+
+@Composable
+private fun CoverImage(url: String, modifier: Modifier) {
+    var attempt by remember(url) { mutableStateOf(url) }
+    AsyncImage(
+        model = attempt,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+        onError = {
+            val next = smallerCover(attempt)
+            if (next != null) attempt = next
+        },
+    )
+}
+
 @Composable
 internal fun Artwork(
     seed: Int,
@@ -80,12 +111,7 @@ internal fun Artwork(
             size = glyphSize,
         )
         if (artUrl != null) {
-            AsyncImage(
-                model = artUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            CoverImage(artUrl, Modifier.fillMaxSize())
         }
         children()
     }
@@ -102,12 +128,7 @@ internal fun ArtThumb(seed: Int, size: Dp = 40.dp, radius: Dp = 10.dp, artUrl: S
             size = size * 0.42f,
         )
         if (artUrl != null) {
-            AsyncImage(
-                model = artUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            CoverImage(artUrl, Modifier.fillMaxSize())
         }
     }
 }
@@ -123,12 +144,7 @@ internal fun ArtistCircle(seed: Int, size: Dp = 40.dp, artUrl: String? = null) {
             size = size * 0.4f,
         )
         if (artUrl != null) {
-            AsyncImage(
-                model = artUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            CoverImage(artUrl, Modifier.fillMaxSize())
         }
     }
 }
