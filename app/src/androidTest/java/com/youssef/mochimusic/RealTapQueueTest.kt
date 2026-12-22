@@ -77,6 +77,7 @@ class RealTapQueueTest {
                             newReleases = emptyList(),
                         ),
                     ),
+                    washArt = null,
                     onPlay = { _, queue, _ -> queueSize = queue.size },
                     onOpenAlbum = { _, _ -> },
                     onRetry = {},
