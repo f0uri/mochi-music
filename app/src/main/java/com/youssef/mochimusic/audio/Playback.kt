@@ -89,7 +89,8 @@ internal class ExoMusicPlayer(
     private val audioResolver = YouTubeAudioResolver(UrlConnectionHttp())
     private val factory = YtMusicPlayerFactory(appContext, audioResolver)
     private var ticker: Job? = null
-    private var lastAudio: ResolvedAudio? = null
+    /** Resolved URLs kept per track while they are still valid, so a replay does not re-resolve. */
+    private val resolvedByTrack = mutableMapOf<String, ResolvedAudio>()
 
     override var queue by mutableStateOf<List<Track>>(emptyList())
         private set
@@ -137,6 +138,11 @@ internal class ExoMusicPlayer(
         durationMs = track.durationMs
         problem = null
         scope.launch {
+            val cached = resolvedByTrack[track.id]?.takeIf { !it.expiresSoon() }
+            if (cached != null) {
+                playAudio(cached)
+                return@launch
+            }
             val audio = runCatching { resolver.resolve(track) }
                 .getOrElse { error ->
                     problem = when (error) {
@@ -151,13 +157,17 @@ internal class ExoMusicPlayer(
                     null
                 }
             if (audio == null) return@launch
-            lastAudio = audio
-            runCatching {
-                exo.setMediaSource(factory.mediaSource(audio))
-                exo.prepare()
-                exo.playWhenReady = true
-            }.onFailure { problem = PlaybackProblem.Other }
+            resolvedByTrack[track.id] = audio
+            playAudio(audio)
         }
+    }
+
+    private fun playAudio(audio: ResolvedAudio) {
+        runCatching {
+            exo.setMediaSource(factory.mediaSource(audio))
+            exo.prepare()
+            exo.playWhenReady = true
+        }.onFailure { problem = PlaybackProblem.Other }
     }
 
     override fun toggle() {

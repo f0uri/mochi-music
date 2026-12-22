@@ -11,6 +11,7 @@ playServicesAuth = "21.3.0"
 benchmarkMacro = "1.4.0"
 androidxTestExtJunit = "1.2.1"
 uiautomator = "2.3.0"
+androidxTestRunner = "1.6.2"
 media3 = "1.5.1"
 newpipe = "7d4d691846acfa3c5af4b2c124955ee4c11cd3e8"
 coil = "3.2.0"
@@ -36,6 +37,7 @@ play-services-auth = { group = "com.google.android.gms", name = "play-services-a
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmarkMacro" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
 androidx-test-uiautomator = { group = "androidx.test", name = "uiautomator", version.ref = "uiautomator" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 newpipe-extractor = { module = "com.github.TeamNewPipe:NewPipeExtractor", version.ref = "newpipe" }
 media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 media3-datasource = { group = "androidx.media3", name = "media3-datasource", version.ref = "media3" }
