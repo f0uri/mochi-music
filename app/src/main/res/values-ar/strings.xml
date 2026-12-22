@@ -77,4 +77,16 @@
         <item quantity="many">%1$d أغنية</item>
         <item quantity="other">%1$d أغنية</item>
     </plurals>
+<string name="nothing_playing">لا شيء قيد التشغيل</string>
+    <string name="category_made_for_you">مختارة لك</string>
+    <string name="category_new_releases">إصدارات جديدة</string>
+    <string name="category_live_events">حفلات مباشرة</string>
+    <string name="category_charts">القوائم</string>
+    <string name="category_chill">هادئة</string>
+    <string name="category_indie">إندي</string>
+    <string name="category_sleep">للنوم</string>
+    <string name="category_workout">للتمارين</string>
+    <string name="category_focus">للتركيز</string>
+    <string name="category_jazz">جاز</string>
 </resources>
+

@@ -29,7 +29,7 @@ internal data class Playlist(
 )
 
 internal data class Category(
-    val name: String,
+    val nameRes: Int,
     val artSeed: Int,
     val color: Color,
 )
@@ -81,16 +81,16 @@ internal object Catalog {
     )
 
     val categories: List<Category> = listOf(
-        Category("Made For You", 1, Color(0xFF2E5E8C)),
-        Category("New Releases", 2, Color(0xFF8C4A2E)),
-        Category("Live Events", 3, Color(0xFF5C2E8C)),
-        Category("Charts", 4, Color(0xFF1F6B4A)),
-        Category("Chill", 5, Color(0xFF2E8C7A)),
-        Category("Indie", 6, Color(0xFF8C2E52)),
-        Category("Sleep", 7, Color(0xFF3A3A5C)),
-        Category("Workout", 8, Color(0xFF8C742E)),
-        Category("Focus", 9, Color(0xFF2E4A8C)),
-        Category("Jazz", 10, Color(0xFF6B2E3A)),
+        Category(R.string.category_made_for_you, 1, Color(0xFF2E5E8C)),
+        Category(R.string.category_new_releases, 2, Color(0xFF8C4A2E)),
+        Category(R.string.category_live_events, 3, Color(0xFF5C2E8C)),
+        Category(R.string.category_charts, 4, Color(0xFF1F6B4A)),
+        Category(R.string.category_chill, 5, Color(0xFF2E8C7A)),
+        Category(R.string.category_indie, 6, Color(0xFF8C2E52)),
+        Category(R.string.category_sleep, 7, Color(0xFF3A3A5C)),
+        Category(R.string.category_workout, 8, Color(0xFF8C742E)),
+        Category(R.string.category_focus, 9, Color(0xFF2E4A8C)),
+        Category(R.string.category_jazz, 10, Color(0xFF6B2E3A)),
     )
 
     /** Recently played shortcuts on the home screen. */

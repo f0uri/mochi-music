@@ -73,4 +73,16 @@
         <item quantity="one">%1$d song</item>
         <item quantity="other">%1$d songs</item>
     </plurals>
+<string name="nothing_playing">Nothing playing</string>
+    <string name="category_made_for_you">Made For You</string>
+    <string name="category_new_releases">New Releases</string>
+    <string name="category_live_events">Live Events</string>
+    <string name="category_charts">Charts</string>
+    <string name="category_chill">Chill</string>
+    <string name="category_indie">Indie</string>
+    <string name="category_sleep">Sleep</string>
+    <string name="category_workout">Workout</string>
+    <string name="category_focus">Focus</string>
+    <string name="category_jazz">Jazz</string>
 </resources>
+

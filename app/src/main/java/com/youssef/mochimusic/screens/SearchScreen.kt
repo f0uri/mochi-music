@@ -61,7 +61,7 @@ internal fun SearchScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         pair.forEach { category ->
                             CategoryTile(
-                                name = category.name,
+                                name = stringResource(category.nameRes),
                                 seed = category.artSeed,
                                 color = category.color,
                                 modifier = Modifier.weight(1f),

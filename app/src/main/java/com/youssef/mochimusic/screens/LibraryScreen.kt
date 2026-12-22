@@ -42,6 +42,7 @@ internal fun LibraryScreen(
     initialScroll: Int = 0,
 ) {
     val tap = rememberTap()
+    val likedLabel = stringResource(R.string.library_liked_songs)
 
     MochiLargeTitleScaffold(
         title = stringResource(R.string.library_title),
@@ -72,7 +73,11 @@ internal fun LibraryScreen(
                     tap.tick()
                     onSegmentChange(it)
                 },
-                items = persistentListOf("Playlists", "Albums", "Artists"),
+                items = persistentListOf(
+                    stringResource(R.string.section_playlists),
+                    stringResource(R.string.section_albums),
+                    stringResource(R.string.section_artists),
+                ),
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
@@ -105,7 +110,9 @@ internal fun LibraryScreen(
                         subtitle = stringResource(R.string.library_liked_subtitle, 128),
                         leading = { ArtThumb(3, size = 34.dp, radius = 8.dp) },
                         chevron = true,
-                        onClick = { onPlay(Catalog.tracks.first(), Catalog.tracks, "Liked Songs") },
+                        onClick = {
+                            onPlay(Catalog.tracks.first(), Catalog.tracks, likedLabel)
+                        },
                     )
                 }
                 MochiListSection(header = stringResource(R.string.section_playlists)) {
@@ -152,7 +159,8 @@ internal fun LibraryScreen(
             }
 
             else -> if (grid) {
-                PosterGrid(Catalog.artists.map { PosterUi(it.first, "Artist", it.second) }) { }
+                val artistLabel = stringResource(R.string.library_artist)
+                PosterGrid(Catalog.artists.map { PosterUi(it.first, artistLabel, it.second) }) { }
             } else {
                 MochiListSection(header = stringResource(R.string.section_artists)) {
                     Catalog.artists.forEach { artist ->

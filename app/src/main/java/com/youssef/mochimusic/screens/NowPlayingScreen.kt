@@ -120,7 +120,7 @@ internal fun NowPlayingScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        track?.title ?: "Nothing playing",
+                        track?.title ?: stringResource(R.string.nothing_playing),
                         style = BigTitleStyle,
                         color = scheme.onSurface,
                         maxLines = 1,
