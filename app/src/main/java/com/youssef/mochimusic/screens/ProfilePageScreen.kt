@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -369,9 +368,9 @@ private fun StatsRow(profile: ProfileUi) {
 @Composable
 private fun Stat(value: String, label: String, scheme: ui.feice.mochi.theme.MochiColorScheme, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = StatValueStyle, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Text(value, style = StatValueStyle, color = scheme.onSurface)
         Spacer(Modifier.height(1.dp))
-        Text(label, style = StatLabelStyle, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(label, style = StatLabelStyle, color = scheme.onSurfaceVariant)
     }
 }
 
@@ -565,15 +564,13 @@ private fun EmptyTab(text: String, body: String, action: String?, onAction: () -
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text(text, style = EmptyTitleStyle, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(text, style = EmptyTitleStyle, color = scheme.onSurface)
+        }
         Spacer(Modifier.height(5.dp))
-        Text(
-            body,
-            style = EmptyBodyStyle,
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(236.dp),
-        )
+        Box(Modifier.width(236.dp), contentAlignment = Alignment.Center) {
+            Text(body, style = EmptyBodyStyle, color = scheme.onSurfaceVariant)
+        }
         if (action != null) {
             Spacer(Modifier.height(14.dp))
             Box(

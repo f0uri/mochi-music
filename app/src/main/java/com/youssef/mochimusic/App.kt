@@ -177,6 +177,7 @@ internal fun MusicApp(
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
         var updateBanner by remember { mutableStateOf<UpdateBannerState>(UpdateBannerState.Idle) }
         var profilePageOpen by remember { mutableStateOf(openProfilePageOnStart) }
+        var editProfileOpen by remember { mutableStateOf(false) }
         var shareOpen by remember { mutableStateOf(false) }
         var genreCovers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
         val context = LocalContext.current
@@ -395,10 +396,11 @@ internal fun MusicApp(
                 )
             }
 
-            if (profilePageOpen && !expanded && account != null) {
+            val signedInAccount = account
+            if (profilePageOpen && !expanded && signedInAccount != null) {
                 ProfilePageScreen(
                     profile = ProfileUi(
-                        displayName = accountName?.ifBlank { null } ?: account.displayName,
+                        displayName = accountName?.ifBlank { null } ?: signedInAccount.displayName,
                         handle = accountHandle ?: "",
                         coverUrl = profileCoverUrl,
                         photoUrl = profilePhotoUrl,
@@ -406,7 +408,7 @@ internal fun MusicApp(
                         liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
                         followers = 0,
                         downloaded = 0,
-                        verified = com.youssef.mochimusic.auth.Verification.isVerified(account.email),
+                        verified = com.youssef.mochimusic.auth.Verification.isVerified(signedInAccount.email),
                     ),
                     likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
                     onClose = { profilePageOpen = false },

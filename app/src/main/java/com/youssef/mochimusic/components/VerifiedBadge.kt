@@ -32,9 +32,10 @@ internal fun VerifiedBadge(
     Canvas(modifier.size(size)) {
         val cx = this.size.width / 2f
         val cy = this.size.height / 2f
-        val outer = this.size.minDimension / 2f
-        // Shallow: the teeth are a rim, not a flower. 0.93 keeps the circle reading as a circle.
-        val inner = outer * 0.93f
+        // tokens.md section 7: base radius 10.45 on a 24 grid, varying 4.8% either side.
+        val half = this.size.minDimension / 2f
+        val outer = half * (10.45f * 1.048f / 12f)
+        val inner = half * (10.45f * 0.952f / 12f)
         val teeth = 12
         val step = (2.0 * PI / teeth).toFloat()
 
@@ -66,15 +67,16 @@ internal fun VerifiedBadge(
 
         val w = this.size.width
         val h = this.size.height
+        // The sheet's own path, M7.1 12.3 L10.3 15.4 L16.9 8.6 on a 24 grid.
         val check = Path().apply {
-            moveTo(w * 0.27f, h * 0.52f)
-            lineTo(w * 0.44f, h * 0.69f)
-            lineTo(w * 0.74f, h * 0.34f)
+            moveTo(w * (7.1f / 24f), h * (12.3f / 24f))
+            lineTo(w * (10.3f / 24f), h * (15.4f / 24f))
+            lineTo(w * (16.9f / 24f), h * (8.6f / 24f))
         }
         drawPath(
             check,
             Color.White,
-            style = Stroke(width = w * 0.13f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(width = w * (2.9f / 24f), cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
     }
 }
@@ -115,5 +117,58 @@ internal fun LockMark(
             )
         }
         drawPath(body, colour)
+    }
+}
+
+/** Three dots, drawn: the overflow capsule's mark. */
+@Composable
+internal fun CapsuleDots(tint: Color) {
+    Canvas(Modifier.size(13.dp)) {
+        val r = size.minDimension / 12f
+        val cy = size.height / 2f
+        listOf(0.24f, 0.5f, 0.76f).forEach { fx ->
+            drawCircle(tint, radius = r, center = Offset(size.width * fx, cy))
+        }
+    }
+}
+
+/** A check, drawn: the menu's tick and the badge's tick. */
+@Composable
+internal fun CheckMark(tint: Color, size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val path = Path().apply {
+            moveTo(w * 0.18f, h * 0.54f)
+            lineTo(w * 0.42f, h * 0.78f)
+            lineTo(w * 0.84f, h * 0.24f)
+        }
+        drawPath(path, tint, style = Stroke(width = w * 0.16f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Two arrows chasing each other: the repost mark. */
+@Composable
+internal fun RepostMark(tint: Color, size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = Stroke(width = w * 0.13f, cap = StrokeCap.Round)
+        drawArc(
+            color = tint,
+            startAngle = 40f,
+            sweepAngle = 250f,
+            useCenter = false,
+            topLeft = Offset(w * 0.18f, h * 0.18f),
+            size = androidx.compose.ui.geometry.Size(w * 0.64f, h * 0.64f),
+            style = stroke,
+        )
+        val head = Path().apply {
+            moveTo(w * 0.58f, h * 0.10f)
+            lineTo(w * 0.86f, h * 0.26f)
+            lineTo(w * 0.56f, h * 0.38f)
+            close()
+        }
+        drawPath(head, tint)
     }
 }
