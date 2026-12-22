@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -97,8 +98,13 @@ internal fun WashArtSource(url: String?) {
  */
 @Composable
 internal fun WashedPane(artUrl: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    // The scaffold's content starts below the status bar; the sheet's wash does not. Shifting the
+    // wash up by the status bar height puts it under the icons without moving any content.
+    val topInset = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(this).toDp()
+    }
     Box(Modifier.fillMaxSize()) {
-        ArtworkWash(artUrl = artUrl)
+        Box(Modifier.fillMaxSize().offset(y = -topInset)) { ArtworkWash(artUrl = artUrl) }
         // A scaffold's content is a column; wrapping it must not take that away, or every
         // section lands at the top of the screen on top of the next one.
         androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) { content() }
