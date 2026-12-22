@@ -132,6 +132,8 @@ jobs:
             adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
             adb shell am force-stop com.youssef.mochimusic
             adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
+            adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
             adb exec-out run-as com.youssef.mochimusic tar cf - -C files . > out/files.tar || true
             cd out && tar xf files.tar && rm -f files.tar && cd ..
             adb shell cmd uimode night no || true

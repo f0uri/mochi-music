@@ -121,8 +121,8 @@
     <string name="profile_edit">تعديل الملف</string>
     <string name="profile_share">مشاركة</string>
     <string name="profile_tab_published">المنشور</string>
-    <string name="profile_tab_liked">المُعجب به</string>
-    <string name="profile_tab_reposted">المُعاد نشره</string>
+    <string name="profile_tab_liked">المعجب به</string>
+    <string name="profile_tab_reposted">المعاد نشره</string>
     <string name="profile_empty_published">لا شيء منشور بعد</string>
     <string name="profile_empty_liked">لا شيء مُعجب به بعد</string>
     <string name="profile_empty_reposted">لا شيء مُعاد نشره بعد</string>
@@ -130,7 +130,7 @@
     <string name="profile_stat_playlists">قوائم</string>
     <string name="profile_stat_liked">إعجاب</string>
     <string name="profile_stat_followers">متابعون</string>
-    <string name="profile_stat_downloaded">مُنزّل</string>
+    <string name="profile_stat_downloaded">تم التنزيل</string>
     <string name="profile_title">الملف</string>
     <string name="share_title">مشاركة</string>
     <string name="share_what_leaves">هذا كل ما يخرج من هاتفك</string>
@@ -145,10 +145,10 @@
     <string name="edit_profile_name_label">الاسم</string>
     <string name="edit_profile_name_placeholder">اسمك</string>
     <string name="edit_profile_handle_label">اسم المستخدم</string>
-    <string name="edit_profile_handle_locked">اسم المستخدم كيجي من حساب Google ديالك وما يمكنش يتبدل.</string>
-    <string name="profile_empty_published_body">الأغاني اللي كتنشر كتبان هنا فملفك.</string>
-    <string name="profile_empty_liked_body">الأغاني اللي كتعجبك كتبان هنا.</string>
-    <string name="profile_empty_reposted_body">الأغاني اللي كتعاود تنشرها كتبان هنا.</string>
+    <string name="edit_profile_handle_locked">اسم المستخدم يأتي من حساب Google ولا يمكن تغييره.</string>
+    <string name="profile_empty_published_body">الأغاني التي تنشرها تظهر هنا في ملفك.</string>
+    <string name="profile_empty_liked_body">الأغاني التي تعجبك تظهر هنا.</string>
+    <string name="profile_empty_reposted_body">الأغاني التي تعيد نشرها تظهر هنا.</string>
     <string name="notif_stop">إيقاف</string>
 </resources>
 
