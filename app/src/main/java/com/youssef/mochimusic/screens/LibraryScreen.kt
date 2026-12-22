@@ -1,6 +1,8 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +15,7 @@ import com.youssef.mochimusic.ArtThumb
 import com.youssef.mochimusic.Catalog
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.components.PosterGrid
+import com.youssef.mochimusic.components.RoundIconButton
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.rememberTap
 import kotlinx.collections.immutable.persistentListOf
@@ -43,9 +46,6 @@ internal fun LibraryScreen(
         contentSpacing = 10.dp,
         scrollState = rememberScrollState(initialScroll),
         actions = {
-            MochiBarIconButton(onClick = { tap.open(); onGridChange(!grid) }) {
-                MochiLucideIcon(if (grid) "list" else "layout-grid")
-            }
             MochiBarIconButton(onClick = { tap.open(); onNewPlaylist() }) {
                 MochiLucideIcon("plus")
             }
@@ -54,15 +54,27 @@ internal fun LibraryScreen(
             }
         },
     ) {
-        MochiSegmentedControl(
-            selectedIndex = segment,
-            onSelect = {
-                tap.tick()
-                onSegmentChange(it)
-            },
-            items = persistentListOf("Playlists", "Albums", "Artists"),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            MochiSegmentedControl(
+                selectedIndex = segment,
+                onSelect = {
+                    tap.tick()
+                    onSegmentChange(it)
+                },
+                items = persistentListOf("Playlists", "Albums", "Artists"),
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            RoundIconButton(
+                glyph = if (grid) "list" else "layout-grid",
+                onClick = { onGridChange(!grid) },
+                size = 34.dp,
+                iconSize = 16.dp,
+            )
+        }
         Spacer(Modifier.height(4.dp))
 
         when (segment) {
