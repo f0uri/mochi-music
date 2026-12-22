@@ -13,6 +13,17 @@ val googleClientId: String = System.getenv("GOOGLE_CLIENT_ID") ?: ""
 // Release signing: the keystore is written to a temp file by the CI workflow from repo secrets.
 val keystoreFile = System.getenv("MUSIC_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
 
+// Robolectric fetches its android-all jars itself, ignoring the repositories block, and
+// repo1.maven.org has been answering 429 and dropping connections on shared CI. Point that
+// fetcher at Google's mirror of Maven Central.
+tasks.withType<Test>().configureEach {
+    systemProperty(
+        "robolectric.dependency.repo.url",
+        "https://maven-central.storage-download.googleapis.com/maven2",
+    )
+    systemProperty("robolectric.dependency.repo.id", "central-mirror")
+}
+
 android {
     namespace = "com.youssef.mochimusic"
     compileSdk = 36
@@ -22,8 +33,8 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 7
-        versionName = "0.6.0"
+        versionCode = 8
+        versionName = "0.6.1"
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
     }
 

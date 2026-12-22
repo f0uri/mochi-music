@@ -64,6 +64,8 @@ jobs:
 
   shots:
     name: JVM screenshot renders (JDK 21)
+    # Renders are evidence, not a gate: a flaky android-all fetch must never hold back the APK.
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -88,7 +90,13 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*PerfTest*' --stacktrace
+          ok=0
+          for attempt in 1 2 3; do
+            if ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*PerfTest*' --stacktrace; then ok=1; break; fi
+            echo "render attempt $attempt failed (the android-all fetch is flaky on CI), retrying"
+            sleep 20
+          done
+          test "$ok" = 1
 
       - name: List renders
         if: always()
@@ -128,7 +136,7 @@ jobs:
 
   release:
     name: publish
-    needs: [apk, shots]
+    needs: [apk]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -142,7 +150,7 @@ jobs:
         run: |
           mkdir -p out
           cp artifacts/apk/*.apk "out/mochi-music-${VERSION_NAME}.apk"
-          cp artifacts/screenshots/*.png out/
+          if compgen -G "artifacts/screenshots/*.png" > /dev/null; then cp artifacts/screenshots/*.png out/; else echo "no renders this run; publishing the APK alone"; fi
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           gh release create "$TAG" out/* \
             --repo "$GITHUB_REPOSITORY" \
