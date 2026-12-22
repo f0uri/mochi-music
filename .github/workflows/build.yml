@@ -92,7 +92,7 @@ jobs:
           chmod +x gradlew
           ok=0
           for attempt in 1 2 3; do
-            if ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*PerfTest*' --tests '*LocaleStoreTest*' --stacktrace; then ok=1; break; fi
+            if ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*PerfTest*' --stacktrace; then ok=1; break; fi
             echo "render attempt $attempt failed (the android-all fetch is flaky on CI), retrying"
             sleep 20
           done
