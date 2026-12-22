@@ -62,6 +62,32 @@ private fun smallerCover(url: String): String? = when {
     else -> null
 }
 
+/**
+ * What the image loader actually did, so a cover that will not draw can say why instead of
+ * being argued about. Read by the device test; harmless in the shipped app.
+ */
+internal object CoverStats {
+    var loaded: Int = 0
+        private set
+    var failed: Int = 0
+        private set
+    var lastError: String? = null
+        private set
+
+    fun recordLoaded(url: String) {
+        loaded++
+        android.util.Log.d("CoverStats", "loaded $url")
+    }
+
+    fun recordFailed(url: String, reason: String) {
+        failed++
+        lastError = reason
+        android.util.Log.w("CoverStats", "failed $url : $reason")
+    }
+
+    override fun toString(): String = "loaded=$loaded failed=$failed lastError=$lastError"
+}
+
 @Composable
 private fun CoverImage(url: String, modifier: Modifier) {
     var attempt by remember(url) { mutableStateOf(url) }
@@ -70,7 +96,10 @@ private fun CoverImage(url: String, modifier: Modifier) {
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier,
+        onSuccess = { CoverStats.recordLoaded(attempt) },
         onError = {
+            val reason = it.result.throwable.let { t -> t::class.java.simpleName + ": " + t.message }
+            CoverStats.recordFailed(attempt, reason)
             val next = smallerCover(attempt)
             if (next != null) attempt = next
         },
