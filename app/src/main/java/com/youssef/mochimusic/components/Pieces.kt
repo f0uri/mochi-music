@@ -1,0 +1,374 @@
+package com.youssef.mochimusic.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.youssef.mochimusic.ArtThumb
+import com.youssef.mochimusic.Artwork
+import com.youssef.mochimusic.MicroStyle
+import com.youssef.mochimusic.PosterMetaStyle
+import com.youssef.mochimusic.PosterTitleStyle
+import com.youssef.mochimusic.TrackMetaStyle
+import com.youssef.mochimusic.TrackTitleStyle
+import com.youssef.mochimusic.artBrush
+import com.youssef.mochimusic.artGlyph
+import com.youssef.mochimusic.rememberTap
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.MochiTheme
+
+internal data class PosterUi(
+    val title: String,
+    val meta: String,
+    val seed: Int,
+    val badge: String? = null,
+)
+
+@Composable
+internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.uppercase(),
+        modifier = modifier,
+        style = MicroStyle,
+        color = MochiTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+internal fun PosterCard(
+    poster: PosterUi,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
+) {
+    val tap = rememberTap()
+    val source = remember { MutableInteractionSource() }
+    Column(
+        modifier.clickable(interactionSource = source, indication = null) {
+            tap.tap()
+            onClick()
+        },
+    ) {
+        Artwork(
+            seed = poster.seed,
+            modifier = Modifier.fillMaxWidth().aspectRatio(0.82f),
+            radius = 16.dp,
+            glyphSize = 52.dp,
+        ) {
+            if (poster.badge != null) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(9.dp)
+                        .clip(MochiRoundedRectangle(6.dp))
+                        .background(Color.White.copy(alpha = 0.20f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(poster.badge, style = MicroStyle, color = Color.White)
+                }
+            }
+        }
+        Spacer(Modifier.height(7.dp))
+        Text(
+            poster.title,
+            style = PosterTitleStyle,
+            color = MochiTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(1.dp))
+        Text(
+            poster.meta,
+            style = PosterMetaStyle,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun PosterGrid(
+    posters: List<PosterUi>,
+    modifier: Modifier = Modifier,
+    onClick: (PosterUi) -> Unit = {},
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        posters.chunked(2).forEach { pair ->
+            key(pair.first().title) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                    pair.forEach { poster ->
+                        key(poster.title) { PosterCard(poster, Modifier.weight(1f)) { onClick(poster) } }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** Compact recently-played tile: small art plus title, two per row. */
+@Composable
+internal fun RecentTile(
+    title: String,
+    seed: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
+) {
+    val tap = rememberTap()
+    val source = remember { MutableInteractionSource() }
+    val scheme = MochiTheme.colorScheme
+    Row(
+        modifier
+            .clip(MochiRoundedRectangle(12.dp))
+            .background(scheme.surface.copy(alpha = if (scheme.isDark) 0.10f else 0.75f))
+            .clickable(interactionSource = source, indication = null) {
+                tap.tap()
+                onClick()
+            }
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArtThumb(seed, size = 38.dp, radius = 8.dp)
+        Spacer(Modifier.width(9.dp))
+        Text(
+            title,
+            style = PosterTitleStyle,
+            color = scheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun CategoryTile(
+    name: String,
+    seed: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
+) {
+    val tap = rememberTap()
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .aspectRatio(1.62f)
+            .clip(MochiRoundedRectangle(14.dp))
+            .background(color)
+            .clickable(interactionSource = source, indication = null) {
+                tap.tap()
+                onClick()
+            },
+    ) {
+        Text(
+            name,
+            style = PosterTitleStyle.copy(fontSize = PosterTitleStyle.fontSize * 1.15f),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.TopStart).padding(11.dp).fillMaxWidth(0.68f),
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
+                .size(40.dp)
+                .clip(MochiRoundedRectangle(8.dp))
+                .background(artBrush(seed))
+                .padding(4.dp),
+        ) {
+            MochiLucideIcon(
+                name = artGlyph(seed),
+                modifier = Modifier.align(Alignment.Center),
+                tint = Color.White.copy(alpha = 0.55f),
+                size = 22.dp,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TrackRow(
+    title: String,
+    artist: String,
+    seed: Int,
+    modifier: Modifier = Modifier,
+    index: Int? = null,
+    duration: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit = {},
+) {
+    val tap = rememberTap()
+    val source = remember { MutableInteractionSource() }
+    val scheme = MochiTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(interactionSource = source, indication = null) {
+                tap.tap()
+                onClick()
+            }
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (index != null) {
+            Text(
+                index.toString(),
+                style = PosterMetaStyle,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.width(18.dp),
+            )
+        }
+        ArtThumb(seed, size = 38.dp, radius = 8.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = TrackTitleStyle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(1.dp))
+            Text(artist, style = TrackMetaStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (duration != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(duration, style = PosterMetaStyle, color = scheme.onSurfaceVariant)
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(6.dp))
+            trailing()
+        }
+    }
+}
+
+/** Round icon control used across the player. */
+@Composable
+internal fun RoundIconButton(
+    glyph: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    iconSize: Dp = 20.dp,
+    tint: Color = MochiTheme.colorScheme.onSurface,
+    background: Color = Color.Transparent,
+) {
+    val tap = rememberTap()
+    val source = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(background)
+            .clickable(interactionSource = source, indication = null) {
+                tap.tap()
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        MochiLucideIcon(name = glyph, tint = tint, size = iconSize)
+    }
+}
+
+/** Large filled play/pause control. */
+@Composable
+internal fun PlayButton(
+    playing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+) {
+    val tap = rememberTap()
+    val source = remember { MutableInteractionSource() }
+    val scheme = MochiTheme.colorScheme
+    Box(
+        modifier
+            .size(size)
+            .shadow(14.dp, CircleShape)
+            .clip(CircleShape)
+            .background(scheme.onSurface)
+            .clickable(interactionSource = source, indication = null) {
+                tap.tap()
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        MochiLucideIcon(
+            name = if (playing) "pause" else "play",
+            tint = scheme.background,
+            size = size * 0.42f,
+        )
+    }
+}
+
+@Composable
+internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
+    val scheme = MochiTheme.colorScheme
+    Box(
+        modifier
+            .clip(MochiRoundedRectangle(6.dp))
+            .background(scheme.onSurface.copy(alpha = 0.08f))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+    ) {
+        Text(text, style = MicroStyle, color = scheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun GlassCard(
+    modifier: Modifier = Modifier,
+    corner: Dp = 20.dp,
+    content: @Composable () -> Unit,
+) {
+    val scheme = MochiTheme.colorScheme
+    Box(
+        modifier
+            .shadow(16.dp, MochiRoundedRectangle(corner))
+            .clip(MochiRoundedRectangle(corner))
+            .background(
+                if (scheme.isDark) {
+                    scheme.surface.copy(alpha = 0.86f)
+                } else {
+                    Color.White.copy(alpha = 0.92f)
+                },
+            ),
+    ) {
+        content()
+    }
+}
+
+@Composable
+internal fun Divider(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(0.5.dp)
+            .background(MochiTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+    )
+}
+
+@Composable
+internal fun Fill() {
+    Box(Modifier.fillMaxSize())
+}

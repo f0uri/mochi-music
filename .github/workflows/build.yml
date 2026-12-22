@@ -1,0 +1,144 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VERSION_NAME: "0.1.0"
+  TAG: "v0.1.0"
+
+jobs:
+  apk:
+    name: release APK (JDK 17, Group B)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 36
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.MUSIC_KEYSTORE_B64 }}
+        run: printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/music.jks"
+
+      - name: Assemble release
+        env:
+          MUSIC_KEYSTORE: ${{ runner.temp }}/music.jks
+          MUSIC_STORE_PASSWORD: ${{ secrets.MUSIC_STORE_PASSWORD }}
+          MUSIC_KEY_ALIAS: ${{ secrets.MUSIC_KEY_ALIAS }}
+          MUSIC_KEY_PASSWORD: ${{ secrets.MUSIC_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Verify APK signature
+        run: |
+          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          echo "apk=$APK"
+          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  shots:
+    name: JVM screenshot renders (JDK 21)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK 36
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Render screens
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --tests '*PerfTest*' --stacktrace
+
+      - name: List renders
+        if: always()
+        run: ls -la app/build/outputs/screenshots || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            app/build/outputs/screenshots/*.png
+            app/build/outputs/screenshots/perf.txt
+          if-no-files-found: error
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK 36
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Lint
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:lintDebug --stacktrace
+
+  release:
+    name: publish
+    needs: [apk, shots]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          cp artifacts/apk/*.apk "out/mochi-music-${VERSION_NAME}.apk"
+          cp artifacts/screenshots/*.png out/
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create "$TAG" out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Mochi Music $VERSION_NAME" \
+            --notes "Spotify-style music app built with Mochi 0.6.6 components. Bundled sample audio; the real audio source plugs in behind TrackResolver."
