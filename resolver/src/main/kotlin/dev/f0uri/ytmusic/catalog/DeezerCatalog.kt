@@ -107,7 +107,11 @@ class DeezerCatalog(
         return Track(
             id = o.optString("id"),
             title = o.optString("title"),
-            artistName = artist?.optString("name").orEmpty(),
+            artistName = artist?.optString("name").orEmpty()
+                .ifBlank {
+                    // Some payloads leave the artist object thin; contributors always names one.
+                    o.optJSONArray("contributors")?.optJSONObject(0)?.optString("name").orEmpty()
+                },
             artistId = artist?.optString("id")?.takeIf { it.isNotEmpty() },
             albumTitle = album?.optString("title")?.takeIf { it.isNotEmpty() },
             albumId = album?.optString("id")?.takeIf { it.isNotEmpty() },
@@ -124,7 +128,11 @@ class DeezerCatalog(
         return Album(
             id = o.optString("id"),
             title = o.optString("title"),
-            artistName = artist?.optString("name").orEmpty(),
+            artistName = artist?.optString("name").orEmpty()
+                .ifBlank {
+                    // Some payloads leave the artist object thin; contributors always names one.
+                    o.optJSONArray("contributors")?.optJSONObject(0)?.optString("name").orEmpty()
+                },
             artistId = artist?.optString("id")?.takeIf { it.isNotEmpty() },
             artworkUrl = art(o),
             trackCount = o.optInt("nb_tracks", 0),

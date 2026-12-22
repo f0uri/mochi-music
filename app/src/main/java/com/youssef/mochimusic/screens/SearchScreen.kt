@@ -39,6 +39,7 @@ internal fun SearchScreen(
     state: Loadable<SearchData>,
     onPlay: (Track, List<Track>, String) -> Unit,
     onOpenAlbum: (String, String) -> Unit,
+    onOpenArtist: (com.youssef.mochimusic.ArtistUi) -> Unit = {},
     onRetry: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
@@ -82,6 +83,35 @@ internal fun SearchScreen(
                 is Loadable.Failed -> RetryCard(onRetry = onRetry)
                 is Loadable.Ready -> {
                     val results = state.value
+                    // Artists first when the query matches one, then albums, then songs: the
+                    // order a music app answers a name search in.
+                    if (results.artists.isNotEmpty()) {
+                        MochiListSection(header = stringResource(R.string.section_artists)) {
+                            results.artists.forEach { artist ->
+                                MochiListRow(
+                                    title = artist.name,
+                                    subtitle = stringResource(R.string.library_artist),
+                                    leading = {
+                                        ArtistCircle(artist.artSeed, size = 34.dp, artUrl = artist.pictureUrl)
+                                    },
+                                    chevron = true,
+                                    onClick = { onOpenArtist(artist) },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                    }
+
+                    if (results.albums.isNotEmpty()) {
+                        SectionLabel(stringResource(R.string.section_albums))
+                        Spacer(Modifier.height(10.dp))
+                        PosterGrid(results.albums.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) { poster ->
+                            val album = results.albums.firstOrNull { a -> a.title == poster.title }
+                            if (album != null) onOpenAlbum(album.id, album.title)
+                        }
+                        Spacer(Modifier.height(18.dp))
+                    }
+
                     if (results.tracks.isNotEmpty()) {
                         SectionLabel(stringResource(R.string.section_songs))
                         Spacer(Modifier.height(2.dp))
@@ -94,34 +124,6 @@ internal fun SearchScreen(
                                 duration = CatalogMap.fmt(track.durationMs),
                                 onClick = { onPlay(track, results.tracks, "Search") },
                             )
-                        }
-                    }
-
-                    if (results.albums.isNotEmpty()) {
-                        Spacer(Modifier.height(18.dp))
-                        SectionLabel(stringResource(R.string.section_albums))
-                        Spacer(Modifier.height(10.dp))
-                        PosterGrid(results.albums.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) {
-                            val album = results.albums.firstOrNull { a -> a.title == it.title }
-                            if (album != null) onOpenAlbum(album.id, album.title)
-                        }
-                    }
-
-                    if (results.artists.isNotEmpty()) {
-                        Spacer(Modifier.height(18.dp))
-                        MochiListSection(header = stringResource(R.string.section_artists)) {
-                            results.artists.forEach { artist ->
-                                MochiListRow(
-                                    title = artist.first,
-                                    subtitle = stringResource(R.string.library_artist),
-                                    leading = { ArtistCircle(artist.second, size = 34.dp) },
-                                    chevron = true,
-                                    onClick = {
-                                        val first = results.tracks.firstOrNull { t -> t.artist == artist.first }
-                                        if (first != null) onPlay(first, results.tracks, artist.first)
-                                    },
-                                )
-                            }
                         }
                     }
 

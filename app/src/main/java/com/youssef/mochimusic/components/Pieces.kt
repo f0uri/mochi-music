@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -254,7 +255,14 @@ internal fun TrackRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = TrackTitleStyle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(1.dp))
-            Text(artist, style = TrackMetaStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                // A row never shows a bare title: if the payload had no artist, say so.
+                artist.ifBlank { stringResource(com.youssef.mochimusic.R.string.unknown_artist) },
+                style = TrackMetaStyle,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         if (duration != null) {
             Spacer(Modifier.width(8.dp))

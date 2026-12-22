@@ -37,6 +37,7 @@ import com.youssef.mochimusic.data.MusicRepository
 import com.youssef.mochimusic.data.SearchData
 import com.youssef.mochimusic.data.LibraryRepository
 import com.youssef.mochimusic.data.LocalLibraryRepository
+import com.youssef.mochimusic.screens.ArtistScreen
 import com.youssef.mochimusic.screens.ProfileSheet
 import com.youssef.mochimusic.components.UpdateBanner
 import com.youssef.mochimusic.screens.HomeScreen
@@ -118,6 +119,9 @@ internal fun MusicApp(
         val syncState by driveSync.state.collectAsState()
 
         var expanded by remember { mutableStateOf(startExpanded) }
+        var openArtist by remember { mutableStateOf<com.youssef.mochimusic.ArtistUi?>(null) }
+        var artistPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.ArtistPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
+        var artistToken by remember { mutableIntStateOf(0) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
@@ -186,6 +190,14 @@ internal fun MusicApp(
             expanded = true
         }
 
+        LaunchedEffect(openArtist?.id, artistToken) {
+            val artist = openArtist ?: return@LaunchedEffect
+            artistPage = com.youssef.mochimusic.data.Loadable.Loading
+            artistPage = runCatching {
+                com.youssef.mochimusic.data.Loadable.Ready(repository.artistPage(artist.id))
+            }.getOrElse { com.youssef.mochimusic.data.Loadable.Failed(retryable = true) }
+        }
+
         LaunchedEffect(openQueueOnStart) {
             if (openQueueOnStart) sheet.show()
         }
@@ -225,6 +237,7 @@ internal fun MusicApp(
                         state = searchState,
                         onPlay = onPlay,
                         onOpenAlbum = openAlbum,
+                        onOpenArtist = { artist -> openArtist = artist },
                         onRetry = retryAll,
                         bottomInset = bottomInset,
                     )
@@ -276,6 +289,20 @@ internal fun MusicApp(
                         .windowInsetsPadding(WindowInsets.systemBars)
                         .padding(horizontal = 14.dp)
                         .padding(top = 6.dp),
+                )
+            }
+
+            val artist = openArtist
+            if (!expanded && artist != null) {
+                ArtistScreen(
+                    artist = artist,
+                    state = artistPage,
+                    onPlay = onPlay,
+                    onOpenAlbum = openAlbum,
+                    onRetry = { artistToken++ },
+                    onBack = { openArtist = null },
+                    bottomInset = bottomInset,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 

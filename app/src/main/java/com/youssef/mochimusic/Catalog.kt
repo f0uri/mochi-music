@@ -37,6 +37,13 @@ internal data class PlaylistUi(
     val artUrl: String? = null,
 )
 
+internal data class ArtistUi(
+    val id: String,
+    val name: String,
+    val pictureUrl: String? = null,
+    val artSeed: Int = 0,
+)
+
 internal data class Category(
     val nameRes: Int,
     val query: String,
@@ -70,7 +77,7 @@ internal object CatalogMap {
     fun playlist(id: String, title: String, subtitle: String, artUrl: String?): PlaylistUi =
         PlaylistUi(id, title, subtitle, seed(id), artUrl)
 
-    fun artist(a: Artist): Pair<String, Int> = a.name to seed(a.id)
+    fun artist(a: Artist): ArtistUi = ArtistUi(a.id, a.name, a.pictureUrl, seed(a.id))
 
     fun fmt(ms: Long): String {
         val total = (ms / 1000).toInt()

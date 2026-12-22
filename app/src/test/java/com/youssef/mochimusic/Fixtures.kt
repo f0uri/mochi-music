@@ -47,7 +47,10 @@ internal object Fixtures {
     val search = com.youssef.mochimusic.data.SearchData(
         tracks = tracks,
         albums = albums,
-        artists = listOf("Lorne Vale" to 1, "Hazel Court" to 2),
+        artists = listOf(
+            ArtistUi("fixture-artist-1", "Lorne Vale", coverDataUri, 1),
+            ArtistUi("fixture-artist-2", "Hazel Court", coverDataUri, 2),
+        ),
     )
 
     fun player() = com.youssef.mochimusic.audio.PreviewPlayer(initialQueue = tracks)

@@ -98,6 +98,10 @@
     <string name="playback_paid">This track needs a paid YouTube subscription</string>
     <string name="playback_nomatch">No matching track found</string>
     <string name="playback_other">Playback failed</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="artist_top_tracks">Top tracks</string>
+    <string name="artist_albums">Albums</string>
+    <string name="artist_no_tracks">No tracks found for this artist</string>
 </resources>
 
 

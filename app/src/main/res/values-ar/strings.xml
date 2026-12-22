@@ -102,6 +102,10 @@
     <string name="playback_paid">هذه الأغنية تحتاج اشتراكًا مدفوعًا في YouTube</string>
     <string name="playback_nomatch">لم نجد الأغنية المطابقة</string>
     <string name="playback_other">تعذّر التشغيل</string>
+    <string name="unknown_artist">فنان غير معروف</string>
+    <string name="artist_top_tracks">أبرز الأغاني</string>
+    <string name="artist_albums">الألبومات</string>
+    <string name="artist_no_tracks">لا توجد أغانٍ لهذا الفنان</string>
 </resources>
 
 

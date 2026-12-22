@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.data
 
 import com.youssef.mochimusic.AlbumUi
+import com.youssef.mochimusic.ArtistUi
 import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.PlaylistUi
 import com.youssef.mochimusic.Track
@@ -26,7 +27,12 @@ internal data class HomeData(
 internal data class SearchData(
     val tracks: List<Track>,
     val albums: List<AlbumUi>,
-    val artists: List<Pair<String, Int>>,
+    val artists: List<ArtistUi>,
+)
+
+internal data class ArtistPageData(
+    val topTracks: List<Track> = emptyList(),
+    val albums: List<AlbumUi> = emptyList(),
 )
 
 /**
@@ -55,7 +61,14 @@ internal class MusicRepository {
         SearchData(
             tracks = catalog.searchTracks(query, limit = 30).map(CatalogMap::track),
             albums = catalog.searchAlbums(query, limit = 12).map(CatalogMap::album),
-            artists = catalog.searchArtists(query, limit = 12).map { it.name to CatalogMap.seed(it.id) },
+            artists = catalog.searchArtists(query, limit = 12).map(CatalogMap::artist),
+        )
+    }
+
+    suspend fun artistPage(artistId: String): ArtistPageData = withContext(Dispatchers.IO) {
+        ArtistPageData(
+            topTracks = catalog.artistTopTracks(artistId, limit = 10).map(CatalogMap::track),
+            albums = catalog.artistAlbums(artistId, limit = 12).map(CatalogMap::album),
         )
     }
 
