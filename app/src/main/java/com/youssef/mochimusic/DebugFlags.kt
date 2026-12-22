@@ -10,4 +10,7 @@ internal object DebugFlags {
 
     /** When true, the app opens on the first-run screen even if it has been seen before. */
     var forceEntry: Boolean = false
+
+    /** Debug builds only: open on Home instead of the profile page, for the frost shot. */
+    var forceHome: Boolean = false
 }

@@ -32,12 +32,14 @@ class ShotsTest {
         override fun before() {
             DebugFlags.previewAccount = true
             DebugFlags.forceEntry = what == "entry"
+            DebugFlags.forceHome = what == "home"
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 
         override fun after() {
             DebugFlags.previewAccount = false
             DebugFlags.forceEntry = false
+            DebugFlags.forceHome = false
         }
     }
 
@@ -52,7 +54,14 @@ class ShotsTest {
 
     @Test
     fun photograph() {
-        val label = if (what == "entry") context.getString(R.string.entry_continue_guest) else context.getString(R.string.profile_share)
+        val label = when (what) {
+            "entry" -> context.getString(R.string.entry_continue_guest)
+            // Home is the only screen whose wash carries artwork, so it is the one that shows
+            // whether the glass is actually frosting it. The tab label is always there; the
+            // catalog needs a moment after it.
+            "home" -> context.getString(R.string.tab_home)
+            else -> context.getString(R.string.profile_share)
+        }
         val deadline = System.currentTimeMillis() + 12_000L
         while (System.currentTimeMillis() < deadline) {
             rule.waitForIdle()
@@ -60,7 +69,7 @@ class ShotsTest {
             Thread.sleep(150)
         }
         rule.waitForIdle()
-        Thread.sleep(800)
+        Thread.sleep(if (what == "home") 4_000 else 800)
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
             ?: throw AssertionError("the device refused a screenshot")
         File(context.filesDir, "shot-$what-$lang-${mode()}.png").outputStream().use { out ->

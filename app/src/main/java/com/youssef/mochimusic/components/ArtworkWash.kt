@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Rect
@@ -19,6 +22,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import coil3.compose.AsyncImage
 import ui.feice.mochi.theme.MochiTheme
+
+/**
+ * A screen's own artwork for the wash.
+ *
+ * The wash used to have one source only: whatever the player is playing, falling back to the
+ * first cover on Home. An album page or a genre page needs its own cover behind it while
+ * nothing is playing, so a screen can lend its artwork for as long as it is on screen with
+ * [WashArtSource]. The player still wins when something is playing, because then the wash is
+ * about what the user is hearing, not about the page.
+ */
+internal object WashArt {
+    var override: String? by mutableStateOf(null)
+}
+
+/** Lends [url] to the wash for as long as this screen is composed, then puts the old one back. */
+@Composable
+internal fun WashArtSource(url: String?) {
+    DisposableEffect(url) {
+        val previous = WashArt.override
+        WashArt.override = url
+        onDispose {
+            if (WashArt.override == url) WashArt.override = previous
+        }
+    }
+}
 
 /**
  * The wash behind every screen: the artwork of whatever is playing, heavily blurred and then

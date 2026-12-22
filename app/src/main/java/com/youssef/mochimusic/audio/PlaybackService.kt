@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.core.graphics.drawable.IconCompat
 import androidx.media3.common.Player
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
@@ -84,7 +83,7 @@ class PlaybackService : MediaSessionService() {
                 CommandButton.Builder()
                     .setSessionCommand(stop)
                     .setDisplayName(getString(R.string.notif_stop))
-                    .setIcon(IconCompat.createWithResource(this, R.drawable.ic_stop))
+                    .setIconResId(R.drawable.ic_stop)
                     .build(),
             ),
         )

@@ -303,6 +303,7 @@ internal fun MusicApp(
             // The wash sits under everything: the playing track's artwork, blurred and dimmed.
             // Until something plays it falls back to the first catalog cover on Home.
             val washArt = player.current?.artUrl
+                ?: com.youssef.mochimusic.components.WashArt.override
                 ?: (home as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.madeForYou?.firstOrNull()?.artUrl
             com.youssef.mochimusic.components.ArtworkWash(artUrl = washArt)
 
