@@ -30,8 +30,8 @@ class ScreenshotTest {
         try {
             rule.setContent { content() }
         } catch (t: Throwable) {
-            println("SHOOT FAILURE in $name: " + t + "\n" + t.stackTraceToString())
-            throw t
+            // Gradle prints the message of a failed assertion, so the reason travels here.
+            throw AssertionError("render of $name failed: " + t + "\n" + t.stackTraceToString(), t)
         }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_500)
