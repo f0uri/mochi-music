@@ -149,6 +149,7 @@
     <string name="profile_empty_published_body">الأغاني اللي كتنشر كتبان هنا فملفك.</string>
     <string name="profile_empty_liked_body">الأغاني اللي كتعجبك كتبان هنا.</string>
     <string name="profile_empty_reposted_body">الأغاني اللي كتعاود تنشرها كتبان هنا.</string>
+    <string name="notif_stop">إيقاف</string>
 </resources>
 
 

@@ -145,6 +145,7 @@
     <string name="profile_empty_published_body">Songs you publish show up here, on your profile.</string>
     <string name="profile_empty_liked_body">Songs you like show up here.</string>
     <string name="profile_empty_reposted_body">Songs you repost show up here.</string>
+    <string name="notif_stop">Stop</string>
 </resources>
 
 
