@@ -22,6 +22,10 @@ internal interface LibraryRepository {
     suspend fun toggleLike(trackId: String)
     suspend fun toggleFollowArtist(name: String)
     suspend fun savePlaylist(id: String)
+
+    /** Adds anything a signed-in account has that this device does not. */
+    suspend fun merge(other: LibrarySnapshot)
+
     suspend fun refresh()
 }
 
@@ -75,6 +79,16 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
         persist()
     }
 
+    override suspend fun merge(other: LibrarySnapshot) {
+        val current = state.value
+        state.value = current.copy(
+            liked = current.liked + other.liked,
+            followedArtists = current.followedArtists + other.followedArtists,
+            savedPlaylists = current.savedPlaylists + other.savedPlaylists,
+        )
+        persist()
+    }
+
     override suspend fun refresh() = Unit
 
     private fun persist() {
@@ -114,9 +128,15 @@ internal class SyncedLibraryRepository(
         push()
     }
 
+    override suspend fun merge(other: LibrarySnapshot) {
+        local.merge(other)
+        push()
+    }
+
     override suspend fun refresh() {
-        runCatching { remote.pull() }.getOrNull() ?: return
-        local.refresh()
+        val pulled = runCatching { remote.pull() }.getOrNull() ?: return
+        local.merge(pulled)
+        push()
     }
 
     private suspend fun push() {

@@ -2,6 +2,8 @@ package com.youssef.mochimusic
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.youssef.mochimusic.audio.PreviewPlayer
 import com.youssef.mochimusic.auth.PreviewAccount
@@ -138,5 +140,21 @@ class ScreenshotTest {
             openProfileOnStart = true,
             checkUpdates = false,
         )
+    }
+
+    /** Scrolled to the end: proves the footer clears the mini player and the tab bar. */
+    @Test
+    fun libraryScrolledLight() {
+        rule.setContent {
+            MusicApp(player = PreviewPlayer(), dark = false, initialTab = 2, checkUpdates = false)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Sorted by recently added").performScrollTo()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        rule.waitForIdle()
+        val out = File("build/outputs/screenshots")
+        out.mkdirs()
+        captureScreenRoboImage(File(out, "18-library-scrolled-light.png").path)
     }
 }

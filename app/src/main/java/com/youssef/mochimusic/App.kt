@@ -26,6 +26,9 @@ import androidx.compose.runtime.collectAsState
 import com.youssef.mochimusic.audio.PlayerApi
 import com.youssef.mochimusic.auth.AuthGateway
 import com.youssef.mochimusic.auth.authGateway
+import android.app.Activity
+import androidx.activity.result.IntentSenderRequest
+import com.youssef.mochimusic.data.DriveSync
 import com.youssef.mochimusic.data.LibraryRepository
 import com.youssef.mochimusic.data.LocalLibraryRepository
 import com.youssef.mochimusic.screens.ProfileSheet
@@ -60,6 +63,8 @@ internal fun MusicApp(
     player: PlayerApi,
     library: LibraryRepository = rememberLocalLibrary(),
     auth: AuthGateway = rememberAuthGateway(),
+    driveSync: DriveSync = rememberDriveSync(),
+    onConsentNeeded: (IntentSenderRequest) -> Unit = {},
     dark: Boolean? = null,
     initialTab: Int = 0,
     startExpanded: Boolean = false,
@@ -91,6 +96,7 @@ internal fun MusicApp(
         )
         val libraryState by library.snapshot.collectAsState()
         val account by auth.account.collectAsState()
+        val syncState by driveSync.state.collectAsState()
 
         var expanded by remember { mutableStateOf(startExpanded) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -219,6 +225,17 @@ internal fun MusicApp(
         MochiSheet(state = profileSheet, onDismiss = { profileSheet.hide() }) {
             ProfileSheet(
                 account = account,
+                syncState = syncState,
+                onSyncChange = { enabled ->
+                    val signedIn = account
+                    if (!enabled) {
+                        driveSync.disable()
+                    } else if (signedIn != null) {
+                        scope.launch {
+                            driveSync.enable(context as? Activity, signedIn.id, library, onConsentNeeded)
+                        }
+                    }
+                },
                 onSignIn = {
                     scope.launch {
                         val result = auth.signIn(context)
@@ -240,3 +257,9 @@ private fun rememberLocalLibrary(): LibraryRepository {
 
 @Composable
 private fun rememberAuthGateway(): AuthGateway = remember { authGateway(BuildConfig.GOOGLE_CLIENT_ID) }
+
+@Composable
+private fun rememberDriveSync(): DriveSync {
+    val context = LocalContext.current
+    return remember { DriveSync(context) }
+}
