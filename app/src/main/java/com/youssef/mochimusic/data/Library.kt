@@ -1,0 +1,125 @@
+package com.youssef.mochimusic.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Everything the user keeps: likes, followed artists, saved playlists. */
+internal data class LibrarySnapshot(
+    val liked: Set<String> = emptySet(),
+    val followedArtists: Set<String> = emptySet(),
+    val savedPlaylists: Set<String> = emptySet(),
+)
+
+/**
+ * The single place the library is read and written. The screens never touch
+ * storage: the local store and a signed-in remote store are interchangeable
+ * behind this interface.
+ */
+internal interface LibraryRepository {
+    val snapshot: StateFlow<LibrarySnapshot>
+    suspend fun toggleLike(trackId: String)
+    suspend fun toggleFollowArtist(name: String)
+    suspend fun savePlaylist(id: String)
+    suspend fun refresh()
+}
+
+/**
+ * A signed-in backend. Implement this with Cloudflare or Firebase; nothing else
+ * in the app changes. There is deliberately no implementation here: the backend
+ * has not been chosen.
+ */
+internal interface LibraryRemoteSource {
+    suspend fun pull(): LibrarySnapshot
+    suspend fun push(snapshot: LibrarySnapshot)
+}
+
+/** Used while signed out, and as the base store under a remote one. */
+internal class LocalLibraryRepository(context: Context) : LibraryRepository {
+
+    private val prefs = context.applicationContext.getSharedPreferences("library", Context.MODE_PRIVATE)
+
+    private val state = MutableStateFlow(
+        LibrarySnapshot(
+            liked = prefs.getStringSet("liked", emptySet())?.toSet() ?: emptySet(),
+            followedArtists = prefs.getStringSet("artists", emptySet())?.toSet() ?: emptySet(),
+            savedPlaylists = prefs.getStringSet("playlists", emptySet())?.toSet() ?: emptySet(),
+        ),
+    )
+
+    override val snapshot: StateFlow<LibrarySnapshot> = state.asStateFlow()
+
+    override suspend fun toggleLike(trackId: String) {
+        state.value = state.value.let {
+            it.copy(liked = if (trackId in it.liked) it.liked - trackId else it.liked + trackId)
+        }
+        persist()
+    }
+
+    override suspend fun toggleFollowArtist(name: String) {
+        state.value = state.value.let {
+            it.copy(
+                followedArtists = if (name in it.followedArtists) {
+                    it.followedArtists - name
+                } else {
+                    it.followedArtists + name
+                },
+            )
+        }
+        persist()
+    }
+
+    override suspend fun savePlaylist(id: String) {
+        state.value = state.value.let { it.copy(savedPlaylists = it.savedPlaylists + id) }
+        persist()
+    }
+
+    override suspend fun refresh() = Unit
+
+    private fun persist() {
+        val current = state.value
+        prefs.edit()
+            .putStringSet("liked", current.liked)
+            .putStringSet("artists", current.followedArtists)
+            .putStringSet("playlists", current.savedPlaylists)
+            .apply()
+    }
+}
+
+/**
+ * Local store plus a signed-in backend. Writes land locally first, then push.
+ * Refresh pulls the account's library and merges it in, so what someone follows
+ * and saves comes back with their account.
+ */
+internal class SyncedLibraryRepository(
+    private val local: LibraryRepository,
+    private val remote: LibraryRemoteSource,
+) : LibraryRepository {
+
+    override val snapshot: StateFlow<LibrarySnapshot> = local.snapshot
+
+    override suspend fun toggleLike(trackId: String) {
+        local.toggleLike(trackId)
+        push()
+    }
+
+    override suspend fun toggleFollowArtist(name: String) {
+        local.toggleFollowArtist(name)
+        push()
+    }
+
+    override suspend fun savePlaylist(id: String) {
+        local.savePlaylist(id)
+        push()
+    }
+
+    override suspend fun refresh() {
+        runCatching { remote.pull() }.getOrNull() ?: return
+        local.refresh()
+    }
+
+    private suspend fun push() {
+        runCatching { remote.push(local.snapshot.value) }
+    }
+}

@@ -1,0 +1,91 @@
+package com.youssef.mochimusic.auth
+
+import android.content.Context
+import android.util.Log
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+internal data class Account(
+    val id: String,
+    val email: String,
+    val displayName: String,
+) {
+    val initial: String get() = displayName.trim().take(1).ifBlank { "?" }
+}
+
+/**
+ * Sign-in seam. The app never talks to a provider directly; it asks this for the
+ * current account and for a sign-in attempt.
+ *
+ * [GoogleAuthGateway] is the real implementation and uses Credential Manager, so
+ * the Google account sheet is drawn by the system over the app: no browser, no
+ * Custom Tab, no WebView. [SignedOutAuthGateway] is the default when no client
+ * ID is configured, so a build with no configuration still works and simply
+ * stays signed out.
+ */
+internal interface AuthGateway {
+    val account: StateFlow<Account?>
+
+    /** Must be called with an Activity context: the system sheet needs a window. */
+    suspend fun signIn(context: Context): Result<Account>
+
+    fun signOut()
+}
+
+internal class SignedOutAuthGateway : AuthGateway {
+    private val state = MutableStateFlow<Account?>(null)
+    override val account: StateFlow<Account?> = state.asStateFlow()
+
+    override suspend fun signIn(context: Context): Result<Account> =
+        Result.failure(IllegalStateException("Sign-in is not configured in this build"))
+
+    override fun signOut() {
+        state.value = null
+    }
+}
+
+internal class GoogleAuthGateway(private val clientId: String) : AuthGateway {
+
+    private val state = MutableStateFlow<Account?>(null)
+    override val account: StateFlow<Account?> = state.asStateFlow()
+
+    override suspend fun signIn(context: Context): Result<Account> = runCatching {
+        val manager = CredentialManager.create(context)
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false)
+            .setServerClientId(clientId)
+            .setAutoSelectEnabled(false)
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
+
+        val credential = manager.getCredential(context, request).credential
+        if (credential is CustomCredential &&
+            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            val googleAccount = GoogleIdTokenCredential.createFrom(credential.data)
+            Account(
+                id = googleAccount.uniqueId,
+                email = googleAccount.id,
+                displayName = googleAccount.displayName ?: googleAccount.id.substringBefore("@"),
+            ).also { state.value = it }
+        } else {
+            throw IllegalStateException("Unexpected credential type")
+        }
+    }.onFailure { Log.w("Auth", "Google sign-in did not complete", it) }
+
+    override fun signOut() {
+        state.value = null
+    }
+}
+
+/** Picks the real gateway when a client ID is configured, the signed-out one otherwise. */
+internal fun authGateway(clientId: String): AuthGateway =
+    if (clientId.isBlank()) SignedOutAuthGateway() else GoogleAuthGateway(clientId)
