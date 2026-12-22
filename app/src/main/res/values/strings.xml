@@ -110,6 +110,7 @@
     <string name="update_failed_corrupt">Download failed: the file arrived damaged (%1$s)</string>
     <string name="update_failed_other">Download failed: %1$s</string>
     <string name="update_open_release">Open release page</string>
+    <string name="covers_diagnostic">Covers: %1$d loaded, %2$d failed %3$s</string>
 </resources>
 
 

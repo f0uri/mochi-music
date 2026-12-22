@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.screens
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,6 +14,7 @@ import com.youssef.mochimusic.auth.Account
 import com.youssef.mochimusic.data.SyncState
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.MochiAvatar
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetHeader
@@ -129,6 +131,22 @@ internal fun ProfileSheet(
                 )
             }
         }
+
+        // Temporary, and deliberately quiet: one line saying what the cover loader actually
+        // did, so a card that will not draw can explain itself in a screenshot. It comes out
+        // as soon as the cover defect is understood.
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(
+                R.string.covers_diagnostic,
+                com.youssef.mochimusic.CoverStats.loaded,
+                com.youssef.mochimusic.CoverStats.failed,
+                com.youssef.mochimusic.CoverStats.lastError?.let { "(" + it.take(48) + ")" } ?: "",
+            ),
+            style = com.youssef.mochimusic.PosterMetaStyle,
+            color = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.padding(horizontal = 18.dp),
+        )
     }
 }
 

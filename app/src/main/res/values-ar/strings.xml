@@ -114,6 +114,7 @@
     <string name="update_failed_corrupt">تعذّر التنزيل: وصل الملف تالفًا (%1$s)</string>
     <string name="update_failed_other">تعذّر التنزيل: %1$s</string>
     <string name="update_open_release">افتح صفحة الإصدار</string>
+    <string name="covers_diagnostic">الأغلفة: %1$d ناجحة، %2$d فاشلة %3$s</string>
 </resources>
 
 
