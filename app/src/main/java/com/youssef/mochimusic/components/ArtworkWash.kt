@@ -100,19 +100,6 @@ internal fun WashArtSource(url: String?) {
  * white field with glass on it. Call this as the first thing inside a scaffold's content lambda
  * and the wash lands above the page colour and behind the cards.
  */
-@Composable
-internal fun WashedPane(artUrl: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    // The wash is a background layer and nothing else. It must not size anything: a child that
-    // fills the viewport makes the scaffold think the page is taller than the screen and it
-    // collapses its own title, which is what happened on Home. matchParentSize keeps the wash
-    // out of the size calculation, and the column stays the thing that lays the screen out.
-    val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
-    Box {
-        Box(Modifier.matchParentSize().offset(y = -topInset)) { ArtworkWash(artUrl = artUrl) }
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) { content() }
-    }
-}
-
 /**
  * The wash behind every screen: the artwork of whatever is playing, heavily blurred and then
  * veiled with the sheet's gradient, so the floating glass capsules have something to sit on.

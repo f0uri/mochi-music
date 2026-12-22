@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,6 +49,9 @@ internal fun HomeScreen(
     val tap = rememberTap()
 
     MochiLargeTitleScaffold(
+        // The scaffold's own background is opaque, which hid the wash on every screen. A
+        // transparent one lets the app-level wash show through, under the title too.
+        background = Color.Transparent,
         title = stringResource(greetingRes()),
         contentSpacing = 10.dp,
         actions = {

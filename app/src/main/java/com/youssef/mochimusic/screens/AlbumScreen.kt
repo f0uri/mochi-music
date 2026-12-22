@@ -29,7 +29,6 @@ import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
-import com.youssef.mochimusic.components.WashedPane
 import com.youssef.mochimusic.components.WashArtSource
 import com.youssef.mochimusic.data.AlbumPageData
 import com.youssef.mochimusic.data.Loadable
@@ -81,6 +80,9 @@ internal fun AlbumScreen(
 
         Column(modifier.fillMaxSize()) {
         MochiLargeTitleScaffold(
+            // The scaffold's own background is opaque, which hid the wash on every screen. A
+            // transparent one lets the app-level wash show through, under the title too.
+            background = Color.Transparent,
             title = page?.title.orEmpty(),
             subtitle = meta,
             contentSpacing = 10.dp,
@@ -93,8 +95,7 @@ internal fun AlbumScreen(
                 }
             },
         ) {
-            WashedPane(page?.artUrl) {
-                when (state) {
+            when (state) {
                 is Loadable.Loading -> {
                     Spacer(Modifier.height(16.dp))
                     SkeletonGrid(rows = 2)
@@ -159,7 +160,6 @@ internal fun AlbumScreen(
                         }
                     }
                 }
-            }
             }
             Spacer(Modifier.height(bottomInset))
         }
