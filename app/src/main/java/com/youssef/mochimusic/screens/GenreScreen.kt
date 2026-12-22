@@ -30,6 +30,7 @@ import com.youssef.mochimusic.components.TrackRow
 import com.youssef.mochimusic.components.WashArtSource
 import com.youssef.mochimusic.data.GenrePageData
 import com.youssef.mochimusic.data.Loadable
+import com.youssef.mochimusic.components.WashedPane
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.icons.MochiLucideIcon
@@ -82,7 +83,8 @@ internal fun GenreScreen(
                 }
             },
         ) {
-            when (state) {
+            WashedPane(washArtUrl) {
+                when (state) {
                 is Loadable.Loading -> {
                     Spacer(Modifier.height(16.dp))
                     SkeletonGrid(rows = 2)
@@ -141,6 +143,7 @@ internal fun GenreScreen(
                         }
                     }
                 }
+            }
             }
             Spacer(Modifier.height(bottomInset))
         }

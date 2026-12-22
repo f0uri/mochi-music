@@ -23,6 +23,7 @@ import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
+import com.youssef.mochimusic.components.WashedPane
 import com.youssef.mochimusic.rememberTap
 import java.time.LocalTime
 import ui.feice.mochi.basic.MochiBarIconButton
@@ -38,6 +39,7 @@ private fun greetingRes(): Int = when (LocalTime.now().hour) {
 @Composable
 internal fun HomeScreen(
     state: Loadable<HomeData>,
+    washArt: String?,
     onPlay: (Track, List<Track>, String) -> Unit,
     onOpenAlbum: (String, String) -> Unit,
     onRetry: () -> Unit,
@@ -67,7 +69,8 @@ internal fun HomeScreen(
             }
         },
     ) {
-        when (state) {
+        WashedPane(washArt) {
+            when (state) {
             is Loadable.Loading -> SkeletonGrid(rows = 3)
             is Loadable.Failed -> RetryCard(onRetry = onRetry)
             is Loadable.Ready -> {
@@ -120,6 +123,7 @@ internal fun HomeScreen(
                     }
                 }
             }
+        }
         }
         Spacer(Modifier.height(bottomInset))
     }
