@@ -27,7 +27,12 @@ class ScreenshotTest {
     val rule = createComposeRule()
 
     private fun shoot(name: String, content: @Composable () -> Unit) {
-        rule.setContent { content() }
+        try {
+            rule.setContent { content() }
+        } catch (t: Throwable) {
+            println("SHOOT FAILURE in $name: " + t + "\n" + t.stackTraceToString())
+            throw t
+        }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_500)
         rule.waitForIdle()
