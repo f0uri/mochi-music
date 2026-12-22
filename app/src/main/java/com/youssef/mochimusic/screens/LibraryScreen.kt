@@ -3,6 +3,7 @@ package com.youssef.mochimusic.screens
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -32,6 +33,7 @@ internal fun LibraryScreen(
     onNewPlaylist: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
     bottomInset: Dp = 0.dp,
+    initialScroll: Int = 0,
 ) {
     val tap = rememberTap()
 
@@ -39,6 +41,7 @@ internal fun LibraryScreen(
         title = "Your Library",
         subtitle = "6 playlists · 6 albums · 5 artists",
         contentSpacing = 10.dp,
+        scrollState = rememberScrollState(initialScroll),
         actions = {
             MochiBarIconButton(onClick = { tap.open(); onGridChange(!grid) }) {
                 MochiLucideIcon(if (grid) "list" else "layout-grid")

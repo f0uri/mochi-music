@@ -73,6 +73,7 @@ internal fun MusicApp(
     initialLibraryGrid: Boolean = false,
     openQueueOnStart: Boolean = false,
     openProfileOnStart: Boolean = false,
+    initialLibraryScroll: Int = 0,
     checkUpdates: Boolean = true,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
@@ -164,6 +165,7 @@ internal fun MusicApp(
                         onNewPlaylist = { sheet.show() },
                         onOpenProfile = { profileSheet.show() },
                         bottomInset = bottomInset,
+                        initialScroll = initialLibraryScroll,
                     )
                 }
             }
