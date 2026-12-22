@@ -40,6 +40,8 @@ internal fun HomeScreen(
     onOpenAlbum: (String, String) -> Unit,
     onRetry: () -> Unit,
     bottomInset: Dp = 0.dp,
+    onOpenProfile: () -> Unit = {},
+    onOpenQueue: () -> Unit = {},
 ) {
     val tap = rememberTap()
 
@@ -47,10 +49,16 @@ internal fun HomeScreen(
         title = stringResource(greetingRes()),
         contentSpacing = 10.dp,
         actions = {
-            MochiBarIconButton(onClick = { tap.open() }) {
+            MochiBarIconButton(onClick = {
+                tap.open()
+                onOpenQueue()
+            }) {
                 MochiLucideIcon("clock")
             }
-            MochiBarIconButton(onClick = { tap.open() }) {
+            MochiBarIconButton(onClick = {
+                tap.open()
+                onOpenProfile()
+            }) {
                 MochiLucideIcon("settings")
             }
         },

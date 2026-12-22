@@ -216,6 +216,8 @@ internal fun MusicApp(
                         onOpenAlbum = openAlbum,
                         onRetry = retryAll,
                         bottomInset = bottomInset,
+                        onOpenProfile = { profileSheet.show() },
+                        onOpenQueue = { sheet.show() },
                     )
                     1 -> SearchScreen(
                         query = searchQuery,
