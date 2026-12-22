@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,45 +96,64 @@ internal fun ProfilePageScreen(
     Box(modifier.fillMaxSize()) {
     com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2.55f)) {
-            if (profile.coverUrl != null) {
-                AsyncImage(
-                    model = profile.coverUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(artBrush(7).let { scheme.primary.copy(alpha = 0.55f) }, scheme.background))))
-            }
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(10.dp)
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(scheme.background.copy(alpha = 0.35f))
-                    .clickable { tap.open(); onClose() },
-                contentAlignment = Alignment.Center,
-            ) {
-                MochiLucideIcon("chevron-down", tint = Color.White, size = 18.dp)
-            }
-        }
-
-        // Name sits above the cover's lower edge and grows upward; the handle sits below it.
+        val photoSize = 92.dp
+        val textStart = 16.dp + photoSize + 14.dp
         Box(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.height(46.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.fillMaxWidth().aspectRatio(2.55f)) {
+                if (profile.coverUrl != null) {
+                    AsyncImage(
+                        model = profile.coverUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(artBrush(7).let { scheme.primary.copy(alpha = 0.55f) }, scheme.background))))
+                }
+                // A scrim along the bottom of the cover, so the name is legible whatever the
+                // photograph is and whichever theme is on. Without it a dark name on a dark
+                // cover disappears, which is exactly what the dark render showed.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.42f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.62f),
+                            ),
+                        ),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.28f))
+                        .clickable { tap.open(); onClose() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MochiLucideIcon("chevron-down", tint = Color.White, size = 18.dp)
+                }
+
+                // The name's baseline sits a few pixels above the cover's edge, and it grows
+                // upward when it wraps, so the header reads as part of the artwork.
+                Row(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = textStart, end = 16.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         profile.displayName,
-                        style = BigTitleStyle,
-                        color = scheme.onSurface,
+                        style = BigTitleStyle.copy(
+                            shadow = androidx.compose.ui.graphics.Shadow(
+                                color = Color.Black.copy(alpha = 0.45f),
+                                offset = androidx.compose.ui.geometry.Offset(0f, 1.5f),
+                                blurRadius = 8f,
+                            ),
+                        ),
+                        color = Color.White,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(end = if (profile.verified) 4.dp else 0.dp),
@@ -142,21 +162,18 @@ internal fun ProfilePageScreen(
                         MochiLucideIcon("badge-check", tint = scheme.primary, size = 16.dp)
                     }
                 }
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    com.youssef.mochimusic.bidiHandle(profile.handle),
-                    style = PosterMetaStyle,
-                    color = scheme.onSurfaceVariant,
-                )
             }
-            // The photo, centred on the cover edge: half above, half below.
+
+            // The photo, on the leading side, centred on the edge: half above, half below.
             Box(
                 Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = (-46).dp)
-                    .size(92.dp)
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp)
+                    .offset(y = photoSize / 2)
+                    .size(photoSize)
                     .clip(CircleShape)
                     .background(artBrush(profile.handle.hashCode() and 0x7fffffff))
+                    .border(2.dp, scheme.background, CircleShape)
                     .clickable { tap.open(); onEdit() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -172,6 +189,20 @@ internal fun ProfilePageScreen(
                 }
             }
         }
+
+        // The handle starts just below the edge, on the page colour, beside the photo.
+        Row(
+            Modifier.fillMaxWidth().padding(start = textStart, end = 16.dp, top = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                com.youssef.mochimusic.bidiHandle(profile.handle),
+                style = PosterMetaStyle,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        // Clear the lower half of the photo before the numbers start.
+        Spacer(Modifier.height(photoSize / 2))
 
         Spacer(Modifier.height(14.dp))
         StatsRow(profile)
