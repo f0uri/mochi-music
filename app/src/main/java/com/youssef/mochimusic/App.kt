@@ -43,7 +43,7 @@ import ui.feice.mochi.navigation.MochiTabScaffold
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
 @Composable
-fun MusicApp(
+internal fun MusicApp(
     player: PlayerApi,
     dark: Boolean? = null,
     initialTab: Int = 0,

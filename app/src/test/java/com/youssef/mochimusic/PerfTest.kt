@@ -1,6 +1,10 @@
 package com.youssef.mochimusic
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.youssef.mochimusic.audio.PreviewPlayer
 import java.io.File
@@ -13,10 +17,10 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * JVM composition timings. These are NOT device frame timings: there is no
- * emulator in CI. They measure how long the first composition of each screen
- * takes on the JVM renderer, which is the only thing this pipeline can measure
- * honestly. Written to build/outputs/screenshots/perf.txt so it travels with
- * the renders.
+ * emulator in CI. Each number is the time from swapping the content in to
+ * composition + layout + draw being idle on the JVM renderer, after a warm-up
+ * pass so class loading does not dominate. Written to
+ * build/outputs/screenshots/perf.txt so it travels with the renders.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -34,19 +38,26 @@ class PerfTest {
         File(out, "perf.txt").appendText(line + "\n")
     }
 
+    /** Warms the renderer, then times the first composition of one screen. */
     private fun measure(name: String, content: @Composable () -> Unit) {
-        // Warm up the JVM renderer so the number is not dominated by first-use class loading.
-        rule.setContent { Warmup() }
+        val phase = mutableStateOf(0)
+        rule.setContent {
+            when (phase.value) {
+                0 -> Box(Modifier.fillMaxSize())
+                1 -> content()
+                else -> Box(Modifier.fillMaxSize())
+            }
+        }
+        rule.waitForIdle()
+        phase.value = 1
+        rule.waitForIdle()
+        // Second pass: same composition cost with everything already loaded.
+        phase.value = 2
         rule.waitForIdle()
         val start = System.nanoTime()
-        rule.setContent { content() }
+        phase.value = 1
         rule.waitForIdle()
         report(name, (System.nanoTime() - start) / 1_000_000)
-    }
-
-    @Composable
-    private fun Warmup() {
-        MusicApp(player = PreviewPlayer(), dark = false, checkUpdates = false)
     }
 
     @Test
