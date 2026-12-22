@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -70,7 +71,7 @@ internal fun AlbumScreen(
     val meta = if (page == null) {
         ""
     } else {
-        val songs = stringResource(R.plurals.songs_count, page.tracks.size, page.tracks.size)
+        val songs = pluralStringResource(R.plurals.songs_count, page.tracks.size, page.tracks.size)
         listOf(page.artist, page.year, songs)
             .filter { it.isNotBlank() }
             .joinToString(" · ")

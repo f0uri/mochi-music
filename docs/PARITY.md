@@ -1,0 +1,70 @@
+# Parity sweep: every element against the sheet
+
+Source of truth is `/downloads/spec/mochi-identity-spec/tokens.md` (direction A, the approved
+one) and the matching `screens/A-*.html`. "Verified" means I read the value in this app's code
+today; "unverified" means I have not re-checked it in this pass and am not claiming it.
+
+## What the sheet does not draw at all
+
+| element | sheet | app | verdict |
+| --- | --- | --- | --- |
+| Album page | no html, no render, no token | `screens/AlbumScreen.kt` | Sheet is silent. The page is extrapolated from the artist page's pattern. One for him, not for us to invent. |
+| Genre page | no html, no render, no token | `screens/GenreScreen.kt` | Same: sheet-silent, extrapolated. |
+| Home with nothing playing | every Home sheet carries a mini player ("Let It Happen / Tame Impala"), so the sheet only draws Home with a track playing | falls back to the first Home cover, or a gradient when the catalog is empty | Sheet-silent. Either Home keeps the wash of the last thing played, or it needs a designed empty state. His call. |
+
+## Glass and the wash
+
+| element | sheet | app | verdict |
+| --- | --- | --- | --- |
+| Glass pane, dark | `rgba(26,26,34,.46)` | `Color(0xFF1A1A22)` at .46 | matches |
+| Glass pane, light | `rgba(255,255,255,.72)` | white at .72 | matches |
+| Glass border | 1px `rgba(255,255,255,.17)` dark / `#fff` light | 1dp, same colours | matches |
+| Inner top hairline | `inset 0 1px 0 rgba(255,255,255,.20)` dark / `#fff` light | 1dp line at the top of the pane | matches |
+| Glass shadow | dark `0 14px 34px rgba(0,0,0,.42)`, light `0 12px 26px rgba(30,30,70,.14)` | 18dp dark / 14dp light with those colours | elevation is approximate; colour matches |
+| Glass saturation | 1.7 dark / 1.5 light | 1.6 both | deviation, small: one value where the sheet has two |
+| Glass blur | `backdrop-filter: blur(26px)` | the wash publishes a 40px copy of its artwork and each card samples the part under itself | implemented without a backdrop filter, because Compose has none; the colour inside a card is the colour behind it |
+| Wash veil, dark | `linear-gradient(rgba(8,8,14,.30) 0%, rgba(5,5,10,.52) 40%, rgba(2,2,4,.80) 100%)` | same three stops | matches (it was one flat .78 until today) |
+| Wash veil, light | `rgba(252,252,255,.34) 0%, rgba(249,249,253,.72) 42%, rgba(246,246,250,.90) 100%` | same three stops | matches |
+| Wash image | `blur(24px) saturate(1.95) brightness(1.04) contrast(1.04)`, `inset:-90px`, `scale(1.18)`; light `blur(24px) saturate(1.45) brightness(1.35)` | `blur(70.dp)`, no saturate, no brightness, no scale | **deviation**: the blur radius does not match the sheet's and the colour filters are missing. Needs a decision, not a guess. |
+| Wash source | the playing track's cover | playing track, else a screen's own cover (`WashArtSource`, added today), else the first Home cover | matches the sheet's behaviour, and now covers album and genre pages |
+
+## Cards and controls
+
+| element | sheet | app | verdict |
+| --- | --- | --- | --- |
+| Poster card | `.poster glass`, radius 20, padding 5/5/10, art radius 16 at aspect 1/1.22, title 12/15 600, meta 10/13 | glass, radius 20, padding 5/5/5/10, art radius 16, ratio 0.82 (= 1/1.22) | matches |
+| Category tile | 2 columns, gap 10, ratio 1.62, radius 18, padding 11, 1px `rgba(255,255,255,.22)`, name 13/16 700 white, glyph chip 34 radius 11 | not glass by design; values not re-checked this pass | unverified |
+| Section label | 10/12 600, letter-spacing .9, capsule radius 12, padding 6/11 | micro style, uppercased | unverified on letter-spacing and padding |
+| Recent tile | height 52, radius 16, art 36 radius 10, gap 9, text 12/15 600 | radius 12, art 38, padding 6 | **deviation**: radius 12 vs 16, art 38 vs 36 |
+| Nav bar | 274x62, radius 31, bottom 24; tab 86x50 radius 25; active pill `rgba(10,132,255,.16)` + 1px `.30`; label 10/600 | MochiTabScaffold; not re-checked this pass | unverified |
+| Mini player | 56 high, radius 20, padding 0 8, art 40 radius 10, title 13/17, artist 11/14, button 34 radius 17 | glass, radius 20 | partially verified |
+| Segmented control | height 34, radius 17, padding 3, gap 2, item 11.5/600 radius 14 | not re-checked this pass | unverified |
+| Search field | height 44, radius 22, padding 0 14, gap 8 | not re-checked this pass | unverified |
+| Update banner | `linear-gradient(135deg, rgba(52,199,89,.86), rgba(40,180,80,.74))`, 1px `rgba(255,255,255,.32)`, blur 24 sat 1.7, text 12/15 600, action 28 radius 14 | tinted glass with the sheet's gradient, radius 18 | matches the gradient and the material; height not re-checked |
+| Switch | 44x27 radius 14, knob 21 radius 11, on `#34C759` | not re-checked this pass | unverified |
+
+## Pages
+
+| element | sheet | app | verdict |
+| --- | --- | --- | --- |
+| Artist page back | 36dp glass circle, chevron-**left** 20dp | was chevron-down | **fixed today** (a40367e) |
+| Album page back | no album sheet; artist page draws chevron-left | chevron-left | consistent with the sheet's pattern |
+| Album page title | no album sheet; artist page centres the name under the artwork at 24/28 700, 14dp below | large-title scaffold | sheet-silent; the sheet's pattern says centred |
+| Profile tabs | منشور / أعجبني / أعدت نشرها | same words, harakat removed | matches |
+| Profile stats | قوائم / أعجبني / متابعون / منزّلة | same words | matches |
+| Profile empty state, published | مازال مانشرتي والو + الأغاني والألبومات اللي كتنشر كتبان هنا. | same, Darija kept because the sheet is the spec | matches |
+| Profile empty states, liked and reposted | no Arabic in the sheet | mine, MSA | sheet-silent, mine by necessity |
+
+## A standing constraint on proof
+
+YouTube bot-gates the CI runner's datacenter IP (`problem: BotGate` in the app's own vocabulary),
+so **no playback-dependent screen can be photographed in CI on any commit**. That covers the
+player, the queue sheet, the media notification and Home with a track playing. Those can only be
+proven on his phone. Nothing in this app is designed around that; it only changes what CI can
+claim.
+
+## Not verified in this pass
+
+Category tile, section label spacing, nav bar metrics, segmented control, search field, switch,
+now-playing metrics, sheet metrics. I have not re-read those in code today and will not call them
+matched until I do.
