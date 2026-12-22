@@ -2,7 +2,10 @@ package com.youssef.mochimusic
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.content.Intent
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,8 +30,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RealProfileShotTest {
 
+    /** The real app, told to open signed in so the profile exists to photograph. */
     @get:Rule
-    val rule = createAndroidComposeRule<MainActivity>()
+    val rule = createAndroidComposeRule<MainActivity>(
+        ActivityScenarioRule(
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("previewAccount", true),
+        ),
+    )
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 

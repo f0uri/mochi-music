@@ -55,9 +55,19 @@ class MainActivity : ComponentActivity() {
             val sync = remember { DriveSync(applicationContext) }
             var language by remember { mutableStateOf(LocaleStore.read(this)) }
             SideEffect { activeSync = sync }
+            // Debug builds only: the screenshot test signs in with the preview account so the
+            // real UI can be photographed on a device with no Google account on it.
+            val previewAccount = BuildConfig.DEBUG && intent.getBooleanExtra("previewAccount", false)
             MusicApp(
                 player = player,
                 driveSync = sync,
+                auth = if (previewAccount) {
+                    remember {
+                        com.youssef.mochimusic.auth.PreviewAuthGateway(com.youssef.mochimusic.auth.PreviewAccount)
+                    }
+                } else {
+                    remember { com.youssef.mochimusic.auth.authGateway(BuildConfig.GOOGLE_CLIENT_ID) }
+                },
                 language = language,
                 onLanguageChange = { picked ->
                     if (picked != language) {

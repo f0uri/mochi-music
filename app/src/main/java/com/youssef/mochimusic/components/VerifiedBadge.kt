@@ -78,3 +78,42 @@ internal fun VerifiedBadge(
         )
     }
 }
+
+/** A small lock, drawn: the handle is read-only and the reason has to be visible. */
+@Composable
+internal fun LockMark(
+    modifier: Modifier = Modifier,
+    size: Dp = 14.dp,
+    tint: Color = Color.Unspecified,
+) {
+    val colour = if (tint == Color.Unspecified) Color(0xFF8E8E93) else tint
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.11f, cap = StrokeCap.Round)
+        // shackle
+        drawArc(
+            color = colour,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.26f, h * 0.10f),
+            size = androidx.compose.ui.geometry.Size(w * 0.48f, h * 0.52f),
+            style = stroke,
+        )
+        // body
+        val body = Path().apply {
+            addRoundRect(
+                androidx.compose.ui.geometry.RoundRect(
+                    left = w * 0.14f,
+                    top = h * 0.42f,
+                    right = w * 0.86f,
+                    bottom = h * 0.94f,
+                    radiusX = w * 0.14f,
+                    radiusY = w * 0.14f,
+                ),
+            )
+        }
+        drawPath(body, colour)
+    }
+}

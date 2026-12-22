@@ -156,11 +156,17 @@ internal fun MusicApp(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
+        val editProfile = rememberMochiSheetState(
+            detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+            initial = MochiSheetDetent.Medium,
+        )
         val profileSheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
         val libraryState by library.snapshot.collectAsState()
+        val accountHandle = libraryState.handle
+        val accountName = libraryState.displayName
         val account by auth.account.collectAsState()
         val syncState by driveSync.state.collectAsState()
 
@@ -186,6 +192,28 @@ internal fun MusicApp(
         var likedTracks by remember { mutableStateOf(initialLiked ?: Loadable.Loading) }
 
         // Catalog reads never block a frame: each screen draws its own state.
+        // The handle is generated once, on the first sign-in, and then kept with the account.
+        LaunchedEffect(account?.id) {
+            val signedIn = account ?: return@LaunchedEffect
+            val current = library.snapshot.value
+            if (current.handle == null) {
+                library.updateProfile(
+                    handle = com.youssef.mochimusic.data.generateHandle(signedIn.displayName, signedIn.email),
+                    displayName = current.displayName ?: signedIn.displayName,
+                )
+            }
+        }
+
+        // Anything that saves or edits needs an account. A guest is sent to sign-in instead,
+        // and a cancelled or unavailable sign-in writes nothing.
+        val requireSignIn: (() -> Unit) -> Unit = { action ->
+            if (account == null) {
+                scope.launch { auth.signIn(context) }
+            } else {
+                action()
+            }
+        }
+
         LaunchedEffect(Unit) {
             if (openShareOnStart) shareSheet.show()
             genreCovers = runCatching { repository.genreCovers() }.getOrDefault(emptyMap())
@@ -367,24 +395,25 @@ internal fun MusicApp(
                 )
             }
 
-            if (profilePageOpen && !expanded) {
+            if (profilePageOpen && !expanded && account != null) {
                 ProfilePageScreen(
                     profile = ProfileUi(
-                        displayName = account?.displayName?.ifBlank { "@f0uri" } ?: "@f0uri",
-                        handle = "f0uri",
+                        displayName = accountName?.ifBlank { null } ?: account.displayName,
+                        handle = accountHandle ?: "",
                         coverUrl = profileCoverUrl,
                         photoUrl = profilePhotoUrl,
                         playlists = 0,
                         liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
                         followers = 0,
                         downloaded = 0,
+                        verified = com.youssef.mochimusic.auth.Verification.isVerified(account.email),
                     ),
                     likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
                     onClose = { profilePageOpen = false },
                     onPlay = onPlay,
-                    onToggleLike = { id -> scope.launch { library.toggleLike(id) } },
-                    onShare = { shareSheet.show() },
-                    onEdit = { },
+                    onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
+                    onShare = { requireSignIn { shareSheet.show() } },
+                    onEdit = { requireSignIn { editProfileOpen = true } },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -407,7 +436,7 @@ internal fun MusicApp(
                 NowPlayingScreen(
                     player = player,
                     liked = libraryState.liked,
-                    onToggleLike = { id -> scope.launch { library.toggleLike(id) } },
+                    onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onCollapse = { expanded = false },
                     onOpenQueue = { sheet.show() },
                     modifier = Modifier.fillMaxSize(),
@@ -436,7 +465,7 @@ internal fun MusicApp(
 
         MochiSheet(state = shareSheet, onDismiss = { shareSheet.hide() }) {
             com.youssef.mochimusic.screens.ShareSheet(
-                handle = "f0uri",
+                handle = accountHandle.orEmpty(),
                 link = com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
                 onCopy = {
                     runCatching {
@@ -456,7 +485,7 @@ internal fun MusicApp(
                             type = "text/plain"
                             putExtra(
                                 android.content.Intent.EXTRA_TEXT,
-                                "@f0uri " + com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
+                                "@" + accountHandle.orEmpty() + " " + com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
                             )
                         }
                         context.startActivity(android.content.Intent.createChooser(send, null))
@@ -467,12 +496,32 @@ internal fun MusicApp(
             )
         }
 
+        LaunchedEffect(editProfileOpen) {
+            if (editProfileOpen) {
+                editProfile.show()
+                editProfileOpen = false
+            }
+        }
+
+        MochiSheet(state = editProfile, onDismiss = { editProfile.hide() }) {
+            val signedIn = account
+            if (signedIn != null) {
+                com.youssef.mochimusic.screens.EditProfileSheet(
+                    displayName = accountName?.ifBlank { null } ?: signedIn.displayName,
+                    handle = accountHandle.orEmpty(),
+                    email = signedIn.email,
+                    onSave = { name -> scope.launch { library.updateProfile(displayName = name) } },
+                    onClose = { editProfile.hide() },
+                )
+            }
+        }
+
         MochiSheet(state = profileSheet, onDismiss = { profileSheet.hide() }) {
             ProfileSheet(
                 account = account,
                 onOpenProfile = { profileSheet.hide(); profilePageOpen = true },
-                displayName = account?.displayName.orEmpty(),
-                handle = "f0uri",
+                displayName = accountName?.ifBlank { null } ?: account?.displayName.orEmpty(),
+                handle = accountHandle.orEmpty(),
                 language = language,
                 onOpenLanguage = { languageSheet.show() },
                 syncState = syncState,

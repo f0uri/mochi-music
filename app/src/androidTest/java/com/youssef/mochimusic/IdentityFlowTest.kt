@@ -95,7 +95,7 @@ class IdentityFlowTest {
         waitFor("the account sheet") { exists(text(R.string.account_title)) }
 
         // 4. The account row opens the profile page.
-        rule.onAllNodesWithText("f0uri", substring = true)[0].performTouchInput { click() }
+        rule.onAllNodesWithText("Youssef", substring = true)[0].performTouchInput { click() }
         waitFor("the profile page") { exists(text(R.string.profile_share)) }
 
         // 5. Each of the three tabs draws its own content.

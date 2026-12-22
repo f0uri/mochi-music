@@ -62,9 +62,12 @@ internal data class ProfileUi(
     val liked: Int = 0,
     val followers: Long = 0,
     val downloaded: Int = 0,
-) {
-    val verified: Boolean get() = handle.equals("f0uri", ignoreCase = true)
-}
+    /**
+     * Whether this account is verified. Decided by the signed-in account, never by the handle:
+     * the old `handle == "f0uri"` check verified everyone, because everyone was given that handle.
+     */
+    val verified: Boolean = false,
+)
 
 private enum class ProfileTab { Published, Liked, Reposted }
 

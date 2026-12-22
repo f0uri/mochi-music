@@ -15,8 +15,25 @@ internal data class Account(
     val id: String,
     val email: String,
     val displayName: String,
+    /** The handle this account owns. Generated on first sign-in, then kept. */
+    val handle: String? = null,
 ) {
     val initial: String get() = displayName.trim().take(1).ifBlank { "?" }
+}
+
+/**
+ * Who is verified, and why.
+ *
+ * Verification used to be `handle == "f0uri"`, which verified everyone, because everyone was
+ * given that handle. It is now the signed-in Google account matching the owner's, and nothing
+ * else: no handle, no name and no client-side claim can stand in for it. It is still a local
+ * comparison, so a patched build can fake it; only a server can make it proof.
+ */
+internal object Verification {
+    const val OWNER_EMAIL = "mansouriyoussef070@gmail.com"
+
+    fun isVerified(email: String?): Boolean =
+        email?.trim()?.equals(OWNER_EMAIL, ignoreCase = true) == true
 }
 
 /**
@@ -105,9 +122,13 @@ internal class PreviewAuthGateway(initial: Account? = null) : AuthGateway {
     }
 }
 
+/**
+ * The account the renders and the screenshot test sign in as. It is the owner's own account,
+ * so the verified state is what gets photographed rather than a state nobody has.
+ */
 internal val PreviewAccount = Account(
     id = "preview-user",
-    email = "youssef@example.com",
+    email = Verification.OWNER_EMAIL,
     displayName = "Youssef Mansouri",
 )
 

@@ -141,6 +141,11 @@
     <string name="menu_repost">إعادة نشر</string>
     <string name="menu_save">حفظ</string>
     <string name="profile_reposted_by">أعاد النشر @f0uri</string>
+    <string name="edit_profile_title">تعديل الملف</string>
+    <string name="edit_profile_name_label">الاسم</string>
+    <string name="edit_profile_name_placeholder">اسمك</string>
+    <string name="edit_profile_handle_label">اسم المستخدم</string>
+    <string name="edit_profile_handle_locked">اسم المستخدم كيجي من حساب Google ديالك وما يمكنش يتبدل.</string>
 </resources>
 
 

@@ -137,6 +137,11 @@
     <string name="menu_repost">Repost</string>
     <string name="menu_save">Save</string>
     <string name="profile_reposted_by">Reposted by @f0uri</string>
+    <string name="edit_profile_title">Edit profile</string>
+    <string name="edit_profile_name_label">Name</string>
+    <string name="edit_profile_name_placeholder">Your name</string>
+    <string name="edit_profile_handle_label">Username</string>
+    <string name="edit_profile_handle_locked">Your username comes from your Google account and cannot be changed.</string>
 </resources>
 
 

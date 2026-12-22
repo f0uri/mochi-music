@@ -10,6 +10,12 @@ internal data class LibrarySnapshot(
     val liked: Set<String> = emptySet(),
     val followedArtists: Set<String> = emptySet(),
     val savedPlaylists: Set<String> = emptySet(),
+    /**
+     * The account's profile travels in the same document as the library, so the handle and the
+     * name come back after a reinstall the way the likes do. They are null until first sign-in.
+     */
+    val handle: String? = null,
+    val displayName: String? = null,
 )
 
 /**
@@ -22,6 +28,9 @@ internal interface LibraryRepository {
     suspend fun toggleLike(trackId: String)
     suspend fun toggleFollowArtist(name: String)
     suspend fun savePlaylist(id: String)
+
+    /** Writes the account's profile: the handle once, and the name when it is edited. */
+    suspend fun updateProfile(handle: String? = null, displayName: String? = null)
 
     /** Adds anything a signed-in account has that this device does not. */
     suspend fun merge(other: LibrarySnapshot)
@@ -49,6 +58,8 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
             liked = prefs.getStringSet("liked", emptySet())?.toSet() ?: emptySet(),
             followedArtists = prefs.getStringSet("artists", emptySet())?.toSet() ?: emptySet(),
             savedPlaylists = prefs.getStringSet("playlists", emptySet())?.toSet() ?: emptySet(),
+            handle = prefs.getString("handle", null),
+            displayName = prefs.getString("display_name", null),
         ),
     )
 
@@ -79,12 +90,24 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
         persist()
     }
 
+    override suspend fun updateProfile(handle: String?, displayName: String?) {
+        state.value = state.value.copy(
+            handle = handle ?: state.value.handle,
+            displayName = displayName ?: state.value.displayName,
+        )
+        persist()
+    }
+
     override suspend fun merge(other: LibrarySnapshot) {
         val current = state.value
         state.value = current.copy(
             liked = current.liked + other.liked,
             followedArtists = current.followedArtists + other.followedArtists,
             savedPlaylists = current.savedPlaylists + other.savedPlaylists,
+            // A handle is owned once and never swapped; a name is adopted only if this device
+            // has none, so an old document can never overwrite what was just edited here.
+            handle = current.handle ?: other.handle,
+            displayName = current.displayName ?: other.displayName,
         )
         persist()
     }
@@ -97,6 +120,8 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
             .putStringSet("liked", current.liked)
             .putStringSet("artists", current.followedArtists)
             .putStringSet("playlists", current.savedPlaylists)
+            .putString("handle", current.handle)
+            .putString("display_name", current.displayName)
             .apply()
     }
 }
@@ -125,6 +150,11 @@ internal class SyncedLibraryRepository(
 
     override suspend fun savePlaylist(id: String) {
         local.savePlaylist(id)
+        push()
+    }
+
+    override suspend fun updateProfile(handle: String?, displayName: String?) {
+        local.updateProfile(handle, displayName)
         push()
     }
 

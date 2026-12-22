@@ -50,14 +50,9 @@ internal fun ProfileSheet(
 
     MochiSheetContent {
         MochiListSection {
-            MochiListRow(
-                title = if (displayName.isBlank()) profileTitle else displayName,
-                subtitle = com.youssef.mochimusic.bidiHandle(handle),
-                leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
-                chevron = true,
-                onClick = { tap.tap(); onOpenProfile() },
-            )
             if (account == null) {
+                // A guest has no profile, no handle and no counters. Signing in is the only
+                // way in, so it is the first and only row here.
                 MochiListRow(
                     title = stringResource(R.string.account_sign_in),
                     leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
@@ -65,6 +60,13 @@ internal fun ProfileSheet(
                     onClick = { tap.tap(); onSignIn() },
                 )
             } else {
+                MochiListRow(
+                    title = if (displayName.isBlank()) profileTitle else displayName,
+                    subtitle = com.youssef.mochimusic.bidiHandle(handle),
+                    leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
+                    chevron = true,
+                    onClick = { tap.tap(); onOpenProfile() },
+                )
                 MochiListRow(
                     title = account.displayName,
                     subtitle = account.email,
