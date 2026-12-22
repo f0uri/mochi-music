@@ -46,13 +46,10 @@ class ShadeTest {
     fun theShadeCarriesStopAndSurvivesPause() {
         val tone = toneFile()
         val device = UiDevice.getInstance(instrumentation)
-        val started = runCatching {
-            instrumentation.runOnMainSync {
-                context.startForegroundService(Intent(context, PlaybackService::class.java))
-            }
-        }.onFailure { notes.appendLine("startForegroundService failed: $it") }
-        notes.appendLine("service start ok: ${started.isSuccess}")
         val player = PlaybackHolder.ensure(context)
+        // Order matters. The service is started only once the player is actually playing: a
+        // foreground service that has nothing to post within five seconds is killed by the
+        // system, which is exactly what the first version of this test did.
         instrumentation.runOnMainSync {
             player.exo.setMediaItem(
                 MediaItem.Builder()
@@ -70,6 +67,12 @@ class ShadeTest {
         }
         val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
         notes.appendLine("playing: $playingNow state: ${onMain { player.exo.playbackState }}")
+        val started = runCatching {
+            instrumentation.runOnMainSync {
+                context.startService(Intent(context, PlaybackService::class.java))
+            }
+        }.onFailure { notes.appendLine("service start failed: $it") }
+        notes.appendLine("service start ok: ${started.isSuccess}")
         writeNotes()
         assertTrue("playback never started", playingNow)
 
