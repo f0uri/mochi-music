@@ -33,14 +33,17 @@ internal fun artTop(seed: Int): Color = Color.hsv(
     // Kotlin's mod is always non-negative; a plain % keeps the sign of the seed, and a negative
     // hue is refused by Color.hsv, which is a crash on any item whose seed happens to be negative.
     hue = (seed * 41).mod(360).toFloat(),
-    saturation = 0.46f,
-    value = 0.58f,
+    // A missing cover is a quiet tone, not a colour block: low saturation and low value, so an
+    // item without artwork reads as deliberate and the artwork that is there is the only thing
+    // that looks loud.
+    saturation = 0.16f,
+    value = 0.34f,
 )
 
 internal fun artBottom(seed: Int): Color = Color.hsv(
     hue = ((seed * 41) + 26).mod(360).toFloat(),
-    saturation = 0.62f,
-    value = 0.20f,
+    saturation = 0.20f,
+    value = 0.17f,
 )
 
 internal fun artBrush(seed: Int): Brush = Brush.linearGradient(listOf(artTop(seed), artBottom(seed)))
