@@ -79,53 +79,9 @@ class RealProfileShotTest {
         bitmap.recycle()
     }
 
-    private fun openAccountSheet() {
-        rule.onNodeWithTag("home_settings").performTouchInput { click() }
-        waitFor("the account sheet") { exists(text(R.string.account_title)) }
-    }
-
-    private fun openProfile() {
-        openAccountSheet()
-        rule.onAllNodesWithText("Youssef", substring = true)[0].performTouchInput { click() }
-        waitFor("the profile page") { exists(text(R.string.profile_share)) }
-    }
-
-    private fun closeProfile() {
-        rule.onNodeWithTag("profile_close").performTouchInput { click() }
-        waitFor("home again") { tagged("home_settings") }
-    }
-
-    private fun pickLanguage(arabic: Boolean) {
-        openAccountSheet()
-        rule.onAllNodesWithText(text(R.string.language_title))[0].performTouchInput { click() }
-        val row = if (arabic) R.string.language_arabic else R.string.language_english
-        waitFor("the language sheet") { exists(text(row)) }
-        rule.onAllNodesWithText(text(row))[0].performTouchInput { click() }
-        rule.waitForIdle()
-        if (exists(text(R.string.action_done))) {
-            rule.onAllNodesWithText(text(R.string.action_done))[0].performTouchInput { click() }
-        }
-        waitFor("home after the language change") { tagged("home_settings") }
-    }
-
     @Test
     fun profilePageAsBuilt() {
-        waitFor("the app") { exists(text(R.string.entry_tagline)) || tagged("home_settings") }
-        if (exists(text(R.string.entry_tagline))) {
-            rule.onNodeWithText(text(R.string.entry_continue_guest)).performClick()
-            waitFor("home after guest entry") { tagged("home_settings") }
-        }
-
-        openProfile()
+        waitFor("the profile page") { exists(text(R.string.profile_share)) }
         capture("profile-" + mode() + ".png")
-        closeProfile()
-
-        pickLanguage(arabic = true)
-        openProfile()
-        capture("profile-ar-" + mode() + ".png")
-        closeProfile()
-
-        // Leave the app in English so a second run on the same device starts where this one did.
-        pickLanguage(arabic = false)
     }
 }

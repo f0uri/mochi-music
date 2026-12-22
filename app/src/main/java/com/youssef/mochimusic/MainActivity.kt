@@ -61,6 +61,12 @@ class MainActivity : ComponentActivity() {
             MusicApp(
                 player = player,
                 driveSync = sync,
+                // Debug only, and only when the screenshot test asked for it: the app opens
+                // signed in, past the entry screen, on the profile page, so the page can be
+                // photographed without a tap. A release build cannot reach this: the flag is
+                // only ever set by the instrumentation test.
+                skipEntry = previewAccount,
+                openProfilePageOnStart = previewAccount,
                 auth = if (previewAccount) {
                     remember {
                         com.youssef.mochimusic.auth.PreviewAuthGateway(com.youssef.mochimusic.auth.PreviewAccount)
