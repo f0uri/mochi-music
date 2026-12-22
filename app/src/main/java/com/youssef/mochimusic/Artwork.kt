@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,10 +56,11 @@ internal fun Artwork(
     artUrl: String? = null,
     children: @Composable BoxScope.() -> Unit = {},
 ) {
+    val brush = remember(seed) { artBrush(seed) }
     Box(
         modifier
             .clip(MochiRoundedRectangle(radius))
-            .background(artBrush(seed)),
+            .background(brush),
     ) {
         Box(
             Modifier
@@ -91,7 +93,8 @@ internal fun Artwork(
 
 @Composable
 internal fun ArtThumb(seed: Int, size: Dp = 40.dp, radius: Dp = 10.dp, artUrl: String? = null) {
-    Box(Modifier.size(size).clip(MochiRoundedRectangle(radius)).background(artBrush(seed))) {
+    val brush = remember(seed) { artBrush(seed) }
+    Box(Modifier.size(size).clip(MochiRoundedRectangle(radius)).background(brush)) {
         MochiLucideIcon(
             name = artGlyph(seed),
             modifier = Modifier.align(Alignment.Center),
@@ -111,7 +114,8 @@ internal fun ArtThumb(seed: Int, size: Dp = 40.dp, radius: Dp = 10.dp, artUrl: S
 
 @Composable
 internal fun ArtistCircle(seed: Int, size: Dp = 40.dp, artUrl: String? = null) {
-    Box(Modifier.size(size).clip(CircleShape).background(artBrush(seed))) {
+    val brush = remember(seed) { artBrush(seed) }
+    Box(Modifier.size(size).clip(CircleShape).background(brush)) {
         MochiLucideIcon(
             name = "mic",
             modifier = Modifier.align(Alignment.Center),

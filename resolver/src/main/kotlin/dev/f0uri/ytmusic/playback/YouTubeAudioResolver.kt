@@ -13,6 +13,7 @@ import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.GeographicRestrictionException
 import org.schabi.newpipe.extractor.exceptions.HttpResponseException
 import org.schabi.newpipe.extractor.exceptions.PaidContentException
+import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.exceptions.PrivateContentException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
@@ -265,6 +266,15 @@ class YouTubeAudioResolver(
             is PrivateContentException -> ResolveException.Unavailable(t.message.orEmpty())
             is ContentNotAvailableException -> ResolveException.Unavailable(t.message.orEmpty())
             is ReCaptchaException -> ResolveException.BotGate(t.message.orEmpty())
+            // YouTube sometimes answers a cloud or datacenter IP with an HTML block page
+            // instead of JSON. That is the same wall as the bot check, so it has to land on
+            // the retryable side: a hard error would tell the user to give up when a retry
+            // is what actually works.
+            is ParsingException -> {
+                val detail = t.message.orEmpty()
+                if (detail.contains("Got HTML document", ignoreCase = true)) ResolveException.BotGate(detail)
+                else ResolveException.Network(detail, t)
+            }
             is HttpResponseException -> {
                 val detail = t.message.orEmpty()
                 if (detail.contains("429")) ResolveException.RateLimited(detail)

@@ -61,11 +61,6 @@ internal fun NowPlayingScreen(
     val scheme = MochiTheme.colorScheme
     val track = player.current
     val seed = track?.artSeed ?: 1
-    val progress = if (player.durationMs > 0) {
-        (player.positionMs.toFloat() / player.durationMs.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
 
     Box(
         modifier
@@ -157,19 +152,7 @@ internal fun NowPlayingScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            MochiSlider(
-                value = progress,
-                onValueChange = { player.seekTo((it * player.durationMs).toLong()) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(CatalogMap.fmt(player.positionMs), style = TimeStyle, color = scheme.onSurfaceVariant)
-                Text(
-                    "-" + CatalogMap.fmt((player.durationMs - player.positionMs).coerceAtLeast(0L)),
-                    style = TimeStyle,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
+            ProgressBlock(player)
 
             Spacer(Modifier.height(14.dp))
 
@@ -238,5 +221,31 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
     ) {
         Text(text, style = TrackMetaStyle, color = scheme.onSurface, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.retry), style = TrackMetaStyle, color = scheme.primary)
+    }
+}
+
+/**
+ * The only part of Now Playing that reads the playhead. The position tick fires four times
+ * a second; keeping the read inside this leaf means a tick recomposes a slider and two
+ * labels instead of the artwork, the title and the transport row.
+ */
+@Composable
+private fun ProgressBlock(player: PlayerApi) {
+    val scheme = MochiTheme.colorScheme
+    val duration = player.durationMs
+    val position = player.positionMs
+    val progress = if (duration > 0) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
+    MochiSlider(
+        value = progress,
+        onValueChange = { player.seekTo((it * duration).toLong()) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(CatalogMap.fmt(position), style = TimeStyle, color = scheme.onSurfaceVariant)
+        Text(
+            "-" + CatalogMap.fmt((duration - position).coerceAtLeast(0L)),
+            style = TimeStyle,
+            color = scheme.onSurfaceVariant,
+        )
     }
 }

@@ -113,7 +113,14 @@ class InnertubeClient(
             throw ResolveException.Network("InnerTube HTTP ${res.code} for ${spec.name}")
         }
 
-        val json = JSONObject(res.body)
+        val json = try {
+            JSONObject(res.body)
+        } catch (t: org.json.JSONException) {
+            // A block page, not a player response. Retryable, not fatal.
+            throw ResolveException.BotGate(
+                "${spec.name} got an HTML block page where a JSON player response was expected"
+            )
+        }
         val playability = json.optJSONObject("playabilityStatus") ?: JSONObject()
         val status = playability.optString("status", "UNKNOWN")
         val reason = playability.optString("reason", "")
