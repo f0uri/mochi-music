@@ -53,6 +53,7 @@ internal fun LibraryScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     val likedTracks = (liked as? Loadable.Ready)?.value.orEmpty()
+    val likedLabel = stringResource(R.string.library_liked)
 
     MochiLargeTitleScaffold(
         title = stringResource(R.string.library_title),
@@ -117,7 +118,7 @@ internal fun LibraryScreen(
                                 seed = track.artSeed,
                                 artUrl = track.artUrl,
                                 duration = CatalogMap.fmt(track.durationMs),
-                                onClick = { onPlay(track, liked.value, stringResource(R.string.library_liked)) },
+                                onClick = { onPlay(track, liked.value, likedLabel) },
                             )
                         }
                     }

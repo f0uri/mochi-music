@@ -17,7 +17,7 @@ internal sealed interface Loadable<out T> {
 }
 
 internal data class HomeData(
-    val shortcuts: List<PlaylistUi>,
+    val shortcuts: List<Track>,
     val madeForYou: List<AlbumUi>,
     val topMixes: List<AlbumUi>,
     val newReleases: List<AlbumUi>,
@@ -43,15 +43,7 @@ internal class MusicRepository {
         val chartTracks = catalog.chartTracks(limit = 12)
         val releases = catalog.editorialReleases(limit = 12)
         HomeData(
-            shortcuts = chartTracks.take(6).map {
-                PlaylistUi(
-                    id = it.id,
-                    title = it.title,
-                    subtitle = it.artistName,
-                    artSeed = CatalogMap.seed(it.id),
-                    artUrl = it.artworkUrl,
-                )
-            },
+            shortcuts = chartTracks.take(6).map(CatalogMap::track),
             madeForYou = chartAlbums.take(6).map(CatalogMap::album),
             topMixes = chartAlbums.drop(6).take(6).map(CatalogMap::album),
             newReleases = releases.map(CatalogMap::album),
