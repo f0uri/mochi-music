@@ -99,12 +99,12 @@ internal object Updates {
      * The numeric part of a version, so a suffix cannot skew it: "0.6.4-identity" reads as
      * 0.6.4. A string with no leading number is unreadable and never counts as newer.
      */
-    private fun numeric(version: String): List<Int>? {
+    internal fun numeric(version: String): List<Int>? {
         val head = Regex("^\\d+(\\.\\d+)*").find(version.trim().removePrefix("v"))?.value ?: return null
         return head.split(".").mapNotNull { it.toIntOrNull() }
     }
 
-    private fun isNewer(candidate: String, current: String): Boolean {
+    internal fun isNewer(candidate: String, current: String): Boolean {
         val a = numeric(candidate) ?: return false
         val b = numeric(current) ?: return false
         for (i in 0 until maxOf(a.size, b.size)) {
