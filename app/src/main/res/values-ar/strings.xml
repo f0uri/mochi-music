@@ -123,7 +123,7 @@
     <string name="profile_tab_published">منشور</string>
     <string name="profile_tab_liked">أعجبني</string>
     <string name="profile_tab_reposted">أعدت نشرها</string>
-    <string name="profile_empty_published">لا شيء منشور بعد</string>
+    <string name="profile_empty_published">مازال مانشرتي والو</string>
     <string name="profile_empty_liked">لا شيء مُعجب به بعد</string>
     <string name="profile_empty_reposted">لا شيء مُعاد نشره بعد</string>
     <string name="profile_publish_song">انشر أغنية</string>
