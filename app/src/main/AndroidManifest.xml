@@ -10,6 +10,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MochiMusic">
 
+        <profileable android:shell="true" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|fontScale"

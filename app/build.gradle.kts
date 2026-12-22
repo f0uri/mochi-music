@@ -38,6 +38,14 @@ android {
     }
 
     buildTypes {
+        // Non-debuggable, debug-signed build type that Macrobenchmark measures against.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+        }
+
         release {
             isMinifyEnabled = false
             isShrinkResources = false
