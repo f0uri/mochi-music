@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,11 +57,13 @@ internal fun HomeScreen(
             }) {
                 MochiLucideIcon("clock")
             }
-            MochiBarIconButton(onClick = {
-                tap.open()
-                onOpenProfile()
-            }) {
-                MochiLucideIcon("settings")
+            Box(Modifier.testTag("home_settings")) {
+                MochiBarIconButton(onClick = {
+                    tap.open()
+                    onOpenProfile()
+                }) {
+                    MochiLucideIcon("settings")
+                }
             }
         },
     ) {

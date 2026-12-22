@@ -96,13 +96,15 @@ internal fun MusicApp(
     checkUpdates: Boolean = true,
     // Renders and tests show the app itself, never the first-run entry screen.
     skipEntry: Boolean = false,
+    // The flow test walks the first-run screen on a phone that has already seen it.
+    forceEntry: Boolean = false,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
 
     // First run only: the entry screen. Guest entry is a real choice and never nags again.
     val entryContext = LocalContext.current
     var entered by remember {
-        mutableStateOf(skipEntry || com.youssef.mochimusic.data.EntryGate.seen(entryContext))
+        mutableStateOf(!forceEntry && (skipEntry || com.youssef.mochimusic.data.EntryGate.seen(entryContext)))
     }
     if (!entered) {
         val entryScope = rememberCoroutineScope()

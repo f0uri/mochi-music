@@ -133,6 +133,10 @@
     <string name="share_copy_link">Copy link</string>
     <string name="share_via">Share via</string>
     <string name="share_no_web_profile">There is no web profile yet. The link opens the app release page.</string>
+    <string name="menu_like">Like</string>
+    <string name="menu_repost">Repost</string>
+    <string name="menu_save">Save</string>
+    <string name="profile_reposted_by">Reposted by @f0uri</string>
 </resources>
 
 

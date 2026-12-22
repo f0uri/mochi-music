@@ -137,6 +137,10 @@
     <string name="share_copy_link">انسخ الرابط</string>
     <string name="share_via">شارك عبر</string>
     <string name="share_no_web_profile">لا يوجد ملف على الويب بعد. الرابط يفتح صفحة إصدار التطبيق.</string>
+    <string name="menu_like">إعجاب</string>
+    <string name="menu_repost">إعادة نشر</string>
+    <string name="menu_save">حفظ</string>
+    <string name="profile_reposted_by">أعاد النشر @f0uri</string>
 </resources>
 
 
