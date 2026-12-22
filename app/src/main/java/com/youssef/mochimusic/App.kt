@@ -325,6 +325,7 @@ internal fun MusicApp(
                 when (index) {
                     0 -> HomeScreen(
                         state = home,
+                        washArt = washArt,
                         onPlay = onPlay,
                         onOpenAlbum = openAlbum,
                         onRetry = retryAll,

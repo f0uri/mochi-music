@@ -23,6 +23,7 @@ import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
+import com.youssef.mochimusic.components.WashedPane
 import com.youssef.mochimusic.rememberTap
 import java.time.LocalTime
 import ui.feice.mochi.basic.MochiBarIconButton
@@ -38,6 +39,7 @@ private fun greetingRes(): Int = when (LocalTime.now().hour) {
 @Composable
 internal fun HomeScreen(
     state: Loadable<HomeData>,
+    washArt: String?,
     onPlay: (Track, List<Track>, String) -> Unit,
     onOpenAlbum: (String, String) -> Unit,
     onRetry: () -> Unit,
@@ -47,6 +49,9 @@ internal fun HomeScreen(
 ) {
     val tap = rememberTap()
 
+    // The album page, which the wash works on, wraps its scaffold in a full-size column; Home did
+    // not, and that is the difference between the two call sites.
+    Column(Modifier.fillMaxSize()) {
     MochiLargeTitleScaffold(
         title = stringResource(greetingRes()),
         contentSpacing = 10.dp,
@@ -67,6 +72,7 @@ internal fun HomeScreen(
             }
         },
     ) {
+        WashedPane(washArt) {
         when (state) {
             is Loadable.Loading -> SkeletonGrid(rows = 3)
             is Loadable.Failed -> RetryCard(onRetry = onRetry)
@@ -122,5 +128,7 @@ internal fun HomeScreen(
             }
         }
         Spacer(Modifier.height(bottomInset))
+    }
+    }
     }
 }
