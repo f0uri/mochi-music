@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.components
 
+import com.youssef.mochimusic.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

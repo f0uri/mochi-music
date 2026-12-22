@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.screens
 
+import com.youssef.mochimusic.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
