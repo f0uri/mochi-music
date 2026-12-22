@@ -35,8 +35,10 @@ internal object LocaleStore {
      * configuration, which is exactly what this needs.
      */
     fun systemLanguage(context: Context): String {
-        val locales = context.resources.configuration.locales
-        val tag = if (locales.isEmpty) Locale.getDefault().language else locales[0].language
+        val tag = runCatching {
+            val locales = context.resources.configuration.locales
+            if (locales.isEmpty) null else locales[0].language
+        }.getOrNull() ?: Locale.getDefault().language
         return if (tag.equals(ARABIC, ignoreCase = true)) ARABIC else ENGLISH
     }
 
