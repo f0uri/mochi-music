@@ -102,14 +102,13 @@ internal fun WashArtSource(url: String?) {
  */
 @Composable
 internal fun WashedPane(artUrl: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    // The scaffold's content starts below the status bar; the sheet's wash does not. Shifting the
-    // wash up by the status bar height puts it under the icons without moving any content.
+    // The wash is a background layer and nothing else. It must not size anything: a child that
+    // fills the viewport makes the scaffold think the page is taller than the screen and it
+    // collapses its own title, which is what happened on Home. matchParentSize keeps the wash
+    // out of the size calculation, and the column stays the thing that lays the screen out.
     val topInset = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().offset(y = -topInset)) { ArtworkWash(artUrl = artUrl) }
-        // A scaffold's content is a column, and it must keep laying the screen out: the wrapper
-        // only supplies the background, so the column wraps its content instead of claiming the
-        // whole height (which pushed Home's large title off the screen).
+    Box {
+        Box(Modifier.matchParentSize().offset(y = -topInset)) { ArtworkWash(artUrl = artUrl) }
         androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) { content() }
     }
 }
