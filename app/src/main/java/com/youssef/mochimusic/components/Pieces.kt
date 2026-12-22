@@ -68,7 +68,8 @@ internal data class PosterUi(
 internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        modifier = modifier,
+        // tokens.md section 5: the label sits in a 12dp capsule with 6/11 padding.
+        modifier = modifier.padding(horizontal = 11.dp, vertical = 6.dp),
         style = MicroStyle,
         color = MochiTheme.colorScheme.onSurfaceVariant,
     )
@@ -204,8 +205,10 @@ internal fun CategoryTile(
     Box(
         modifier
             .aspectRatio(1.62f)
-            .clip(MochiRoundedRectangle(14.dp))
+            .clip(MochiRoundedRectangle(18.dp))
             .background(color)
+            // tokens.md section 5: the tile carries a 1px white hairline at .22.
+            .border(1.dp, Color.White.copy(alpha = 0.22f), MochiRoundedRectangle(18.dp))
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 onClick()
@@ -242,9 +245,10 @@ internal fun CategoryTile(
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(8.dp)
-                .size(40.dp)
-                .clip(MochiRoundedRectangle(8.dp))
-                .background(artBrush(seed))
+                .size(34.dp)
+                .clip(MochiRoundedRectangle(11.dp))
+                .background(Color.White.copy(alpha = 0.16f))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), MochiRoundedRectangle(11.dp))
                 .padding(4.dp),
         ) {
             MochiLucideIcon(
