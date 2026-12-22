@@ -29,6 +29,7 @@ import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
+import com.youssef.mochimusic.components.ArtworkWash
 import com.youssef.mochimusic.components.WashArtSource
 import com.youssef.mochimusic.data.AlbumPageData
 import com.youssef.mochimusic.data.Loadable
@@ -78,7 +79,11 @@ internal fun AlbumScreen(
     }
     val lift = if (scheme.isDark) Color.Black.copy(alpha = 0.42f) else Color(0xFF1E1E46).copy(alpha = 0.14f)
 
-    Column(modifier.fillMaxSize()) {
+    // The scaffold paints its own page colour, so a wash drawn outside this page never shows.
+    // The page draws its own, above that colour and behind its glass.
+    Box(modifier.fillMaxSize()) {
+        ArtworkWash(artUrl = page?.artUrl)
+        Column(Modifier.fillMaxSize()) {
         MochiLargeTitleScaffold(
             title = page?.title.orEmpty(),
             subtitle = meta,
@@ -160,5 +165,6 @@ internal fun AlbumScreen(
             }
             Spacer(Modifier.height(bottomInset))
         }
+    }
     }
 }
