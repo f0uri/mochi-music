@@ -63,7 +63,7 @@ internal fun ArtistScreen(
                     tap.open()
                     onBack()
                 }) {
-                    MochiLucideIcon("chevron-down")
+                    MochiLucideIcon("chevron-left")
                 }
             },
         ) {
