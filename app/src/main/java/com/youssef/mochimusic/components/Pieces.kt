@@ -404,14 +404,14 @@ internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
  * pane. That is why it looks like a pane over the artwork instead of a grey rectangle: the
  * colour inside the card is the colour behind it.
  *
- * [veil] replaces the neutral pane with a brush, for the surfaces the design tints (the update
+ * [tint] replaces the neutral pane with a brush, for the surfaces the design tints (the update
  * banner is green glass) while keeping the same frost, hairline and shadow.
  */
 @Composable
 internal fun GlassCard(
     modifier: Modifier = Modifier,
     corner: Dp = 20.dp,
-    veil: Brush? = null,
+    tint: Brush? = null,
     content: @Composable () -> Unit,
 ) {
     val scheme = MochiTheme.colorScheme
@@ -444,7 +444,13 @@ internal fun GlassCard(
                 // goes down first so the sample composites exactly as the wash does.
                 drawRect(page)
                 drawBackdrop(backdrop, at.value)
-                if (veil != null) drawRect(veil) else drawRect(pane)
+                // The same veil the wash put down, sampled at this card's height, so the colour
+                // under the glass is the colour that is actually behind it.
+                if (backdrop != null && backdrop.bounds.height > 0f) {
+                    val t = ((at.value.y + size.height / 2f) - backdrop.bounds.top) / backdrop.bounds.height
+                    drawRect(backdrop.veil.at(t))
+                }
+                if (tint != null) drawRect(tint) else drawRect(pane)
                 // The hairline is what makes it read as a floating pane of glass rather than a
                 // flat card: every capsule in the app carries the same one.
                 drawLine(

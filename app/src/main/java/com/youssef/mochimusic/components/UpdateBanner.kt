@@ -71,7 +71,7 @@ internal fun UpdateBanner(
         is UpdateBannerState.Failed -> stringResource(R.string.update_open_release)
     }
 
-    GlassCard(modifier.fillMaxWidth(), corner = 18.dp, veil = veil) {
+    GlassCard(modifier.fillMaxWidth(), corner = 18.dp, tint = veil) {
     Row(
         Modifier
             .clickable(interactionSource = source, indication = null) {

@@ -50,10 +50,10 @@ internal fun WashArtSource(url: String?) {
 
 /**
  * The wash behind every screen: the artwork of whatever is playing, heavily blurred and then
- * dimmed, so the floating glass capsules have something to sit on.
+ * veiled with the sheet's gradient, so the floating glass capsules have something to sit on.
  *
  * Glass over a flat field reads as a grey box, which is why this exists. Two rules it keeps:
- * the dim is strong enough that small type stays readable on top of it, and when there is no
+ * the veil is strong enough that small type stays readable on top of it, and when there is no
  * artwork at all it degrades to a deliberate gradient from the theme rather than an empty
  * black field.
  *
@@ -64,10 +64,10 @@ internal fun WashArtSource(url: String?) {
 internal fun ArtworkWash(
     artUrl: String?,
     modifier: Modifier = Modifier,
-    dim: Float = 0.78f,
 ) {
     val scheme = MochiTheme.colorScheme
-    val backdrop = remember { Backdrop(null, dim) }
+    val veil = if (scheme.isDark) DarkVeil else LightVeil
+    val backdrop = remember(veil) { Backdrop(null, veil) }
     LaunchedEffect(artUrl) { backdrop.art = loadWashArt(artUrl) }
     DisposableEffect(backdrop) {
         Backdrops.push(backdrop)
@@ -103,8 +103,9 @@ internal fun ArtworkWash(
                     ),
             )
         }
-        // The dim is what keeps the type readable; it is the same colour as the page, so the
-        // wash reads as depth rather than as a coloured overlay.
-        Box(Modifier.fillMaxSize().background(scheme.background.copy(alpha = dim)))
+        // The sheet's veil, graded rather than flat: the artwork is strongest at the top and
+        // fades into the page towards the bottom, so the wash reads as depth and the glass
+        // above it has something to frost.
+        Box(Modifier.fillMaxSize().background(veil.brush))
     }
 }

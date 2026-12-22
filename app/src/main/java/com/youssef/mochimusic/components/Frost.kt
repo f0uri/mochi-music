@@ -11,6 +11,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -40,10 +42,58 @@ import kotlin.math.roundToInt
  * cheap enough to sit under every card: there is no per-frame blur, one small bitmap per
  * artwork, and the sample is a single texture draw.
  */
-internal class Backdrop(art: ImageBitmap?, val dim: Float) {
+internal class Backdrop(art: ImageBitmap?, val veil: Veil) {
     var art: ImageBitmap? by mutableStateOf(art)
     var bounds: Rect by mutableStateOf(Rect.Zero)
 }
+
+/**
+ * The sheet's veil: a gradient, not a flat dim. The artwork stays readable at the top of the
+ * screen and sinks towards the bottom, which is what gives the wash depth and what the glass
+ * has to frost. A single alpha for the whole screen is the bottom of this gradient applied
+ * everywhere, and it flattens the wash to black in dark mode and to white in light mode.
+ */
+internal class Veil(private val stops: List<Pair<Float, Color>>) {
+
+    /** The veil colour at [t], where 0 is the top of the wash and 1 the bottom. */
+    fun at(t: Float): Color {
+        val x = t.coerceIn(0f, 1f)
+        var i = 0
+        while (i < stops.size - 1 && x > stops[i + 1].first) i++
+        val (t0, c0) = stops[i]
+        val next = stops.getOrNull(i + 1) ?: return c0
+        val (t1, c1) = next
+        if (t1 <= t0) return c0
+        val f = ((x - t0) / (t1 - t0)).coerceIn(0f, 1f)
+        return Color(
+            red = c0.red + (c1.red - c0.red) * f,
+            green = c0.green + (c1.green - c0.green) * f,
+            blue = c0.blue + (c1.blue - c0.blue) * f,
+            alpha = c0.alpha + (c1.alpha - c0.alpha) * f,
+        )
+    }
+
+    val brush: Brush
+        get() = Brush.verticalGradient(stops.map { it.second to it.first }.toTypedArray())
+}
+
+/** tokens.md section 3, dark. */
+internal val DarkVeil = Veil(
+    listOf(
+        0f to Color(0xFF08080E).copy(alpha = 0.30f),
+        0.40f to Color(0xFF05050A).copy(alpha = 0.52f),
+        1f to Color(0xFF020204).copy(alpha = 0.80f),
+    ),
+)
+
+/** tokens.md section 3, light. */
+internal val LightVeil = Veil(
+    listOf(
+        0f to Color(0xFFFCFCFF).copy(alpha = 0.34f),
+        0.42f to Color(0xFFF9F9FD).copy(alpha = 0.72f),
+        1f to Color(0xFFF6F6FA).copy(alpha = 0.90f),
+    ),
+)
 
 /** The washes currently on screen, oldest first. The last one is the one on top. */
 internal object Backdrops {
@@ -134,7 +184,7 @@ internal fun DrawScope.drawBackdrop(backdrop: Backdrop?, at: Offset) {
         srcSize = src.size,
         dstOffset = IntOffset(-offset.x.roundToInt(), -offset.y.roundToInt()),
         dstSize = IntSize(bounds.width.roundToInt(), bounds.height.roundToInt()),
-        alpha = 1f - backdrop.dim,
+        alpha = 1f,
         style = androidx.compose.ui.graphics.drawscope.Fill,
         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(WASH_SATURATION) }),
         filterQuality = FilterQuality.Low,
