@@ -35,6 +35,22 @@ internal data class ArtistPageData(
     val albums: List<AlbumUi> = emptyList(),
 )
 
+/** Everything the album page draws, from the catalog's own album record. */
+internal data class AlbumPageData(
+    val title: String = "",
+    val artist: String = "",
+    val year: String = "",
+    val artSeed: Int = 0,
+    val artUrl: String? = null,
+    val tracks: List<Track> = emptyList(),
+)
+
+/** A browse genre's page: the catalog's answer to that genre's own query. */
+internal data class GenrePageData(
+    val tracks: List<Track> = emptyList(),
+    val albums: List<AlbumUi> = emptyList(),
+)
+
 /**
  * Everything the screens read comes from here, and everything here comes from the
  * real catalog. Nothing is invented and there is no demo fallback: if the catalog
@@ -87,6 +103,30 @@ internal class MusicRepository {
 
     suspend fun albumTracks(albumId: String): List<Track> = withContext(Dispatchers.IO) {
         catalog.album(albumId).tracks.map(CatalogMap::track)
+    }
+
+    /**
+     * The album page's payload. One catalog read, so the cover, the name, the year and the
+     * track list all describe the same album instead of three reads that could disagree.
+     */
+    suspend fun albumPage(albumId: String): AlbumPageData = withContext(Dispatchers.IO) {
+        val detail = catalog.album(albumId)
+        AlbumPageData(
+            title = detail.album.title,
+            artist = detail.album.artistName,
+            year = detail.album.releaseDate?.take(4).orEmpty(),
+            artSeed = CatalogMap.seed(detail.album.id),
+            artUrl = detail.album.artworkUrl,
+            tracks = detail.tracks.map(CatalogMap::track),
+        )
+    }
+
+    /** A genre page is the catalog's answer to the genre's own query, nothing else. */
+    suspend fun genrePage(query: String): GenrePageData = withContext(Dispatchers.IO) {
+        GenrePageData(
+            tracks = catalog.searchTracks(query, limit = 10).map(CatalogMap::track),
+            albums = catalog.searchAlbums(query, limit = 12).map(CatalogMap::album),
+        )
     }
 
     suspend fun artistTopTracks(artistName: String): List<Track> = withContext(Dispatchers.IO) {
