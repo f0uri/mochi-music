@@ -163,6 +163,9 @@ internal interface PlayerApi {
 internal class ExoMusicPlayer(
     context: Context,
     private val resolver: TrackResolver,
+    // Injectable so a test can own its own cache folder: media3 allows only one SimpleCache
+    // per directory in a process, and two test players would otherwise collide.
+    cacheDir: java.io.File = java.io.File(context.applicationContext.cacheDir, "ytmusic-media"),
 ) : PlayerApi {
 
     private val appContext = context.applicationContext
@@ -183,7 +186,7 @@ internal class ExoMusicPlayer(
         .setHandleAudioBecomingNoisy(true)
         .build()
     private val audioResolver = YouTubeAudioResolver(UrlConnectionHttp())
-    private val factory = YtMusicPlayerFactory(appContext, audioResolver)
+    private val factory = YtMusicPlayerFactory(appContext, audioResolver, cacheDir = cacheDir)
     private var ticker: Job? = null
     /** Resolved URLs kept per track while they are still valid, so a replay does not re-resolve. */
     private val resolvedByTrack = mutableMapOf<String, ResolvedAudio>()

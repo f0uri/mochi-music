@@ -62,7 +62,7 @@ class PlaybackTimingTest {
 
         // ExoPlayer has to be built on a thread with a looper.
         lateinit var player: ExoMusicPlayer
-        instrumentation.runOnMainSync { player = ExoMusicPlayer(context, slowResolver) }
+        instrumentation.runOnMainSync { player = ExoMusicPlayer(context, slowResolver, java.io.File(context.cacheDir, "timing-cache")) }
         val track = Track("timing-1", "Timing", "Gate", "Gate", 6_000L, 1)
 
         instrumentation.runOnMainSync { player.play(track, listOf(track), "Timing") }

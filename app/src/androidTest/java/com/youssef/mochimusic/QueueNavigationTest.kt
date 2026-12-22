@@ -63,7 +63,7 @@ class QueueNavigationTest {
         val queue = listOf(one, two, three)
 
         lateinit var player: ExoMusicPlayer
-        instrumentation.runOnMainSync { player = ExoMusicPlayer(context, resolver) }
+        instrumentation.runOnMainSync { player = ExoMusicPlayer(context, resolver, java.io.File(context.cacheDir, "queue-cache")) }
 
         instrumentation.runOnMainSync { player.play(one, queue, "Queue test") }
         assertTrue("the first track never started", waitForAudio(player))
