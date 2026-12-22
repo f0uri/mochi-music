@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -48,11 +50,23 @@ internal fun EntryScreen(
             Modifier.fillMaxWidth().padding(horizontal = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.mipmap.ic_launcher),
-                contentDescription = null,
-                modifier = Modifier.size(84.dp),
-            )
+            // The launcher icon is an adaptive-icon XML, which cannot be loaded as a bitmap
+            // (ImageDecoder refuses anything that is not a vector or a raster). So the mark is
+            // composed here from the same pieces the icon is made of: the blue field and the
+            // three-bar foreground vector.
+            Box(
+                Modifier
+                    .size(84.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(19.dp))
+                    .background(MochiTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             Spacer(Modifier.height(18.dp))
             Text(
                 stringResource(R.string.app_name),

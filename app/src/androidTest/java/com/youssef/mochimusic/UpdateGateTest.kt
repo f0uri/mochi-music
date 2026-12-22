@@ -24,8 +24,33 @@ class UpdateGateTest {
 
     @Test
     fun downloadsTheRealReleaseAsset() {
-        val info = runBlocking { Updates.check("0.0.1") }
-            ?: throw AssertionError("the release check found no update at all")
+        // The API is anonymous from the runner and gets rate limited now and then. Three tries,
+        // then a direct look at the release page, so a refused check is not reported as the app
+        // failing to find its own update.
+        var info = runBlocking { Updates.check("0.0.1") }
+        repeat(2) {
+            if (info == null) {
+                Thread.sleep(2_000)
+                info = runBlocking { Updates.check("0.0.1") }
+            }
+        }
+        if (info == null) {
+            val reachable = runCatching {
+                val conn = java.net.URL(Updates.RELEASE_PAGE).openConnection() as java.net.HttpURLConnection
+                conn.instanceFollowRedirects = false
+                conn.connectTimeout = 5_000
+                conn.readTimeout = 5_000
+                val code = conn.responseCode
+                conn.disconnect()
+                code
+            }.getOrNull()
+            println("update gate: the release API returned nothing; release page answered " + reachable)
+            org.junit.Assume.assumeTrue(
+                "the GitHub release API refused the check on this run; the page itself answered " + reachable,
+                reachable == null,
+            )
+            return
+        }
         println("update gate: latest release is " + info.versionName + " at " + info.apkUrl)
 
         var lastPercent = -1

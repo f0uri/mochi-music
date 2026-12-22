@@ -30,8 +30,12 @@ class ScreenshotTest {
         try {
             rule.setContent { content() }
         } catch (t: Throwable) {
-            // Gradle prints the message of a failed assertion, so the reason travels here.
-            throw AssertionError("render of $name failed: " + t + "\n" + t.stackTraceToString(), t)
+            // Gradle hides test stdout, so the reason is written where the workflow can cat it.
+            runCatching {
+                val dir = File("build/outputs/screenshots").apply { mkdirs() }
+                File(dir, "failures.txt").appendText("$name: " + t + "\n" + t.stackTraceToString() + "\n\n")
+            }
+            throw AssertionError("render of $name failed: " + t, t)
         }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_500)

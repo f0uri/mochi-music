@@ -100,7 +100,10 @@ jobs:
 
       - name: List renders
         if: always()
-        run: ls -la app/build/outputs/screenshots || true
+        run: |
+          ls -la app/build/outputs/screenshots || true
+          echo "---- render failures ----"
+          cat app/build/outputs/screenshots/failures.txt || echo "no render failed"
 
       - uses: actions/upload-artifact@v4
         with:
