@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +87,7 @@ internal fun ProfilePageScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     var tab by remember { mutableStateOf(ProfileTab.Liked) }
+    val likedLabel = stringResource(R.string.profile_tab_liked)
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().aspectRatio(2.55f)) {
@@ -229,7 +229,7 @@ internal fun ProfilePageScreen(
                                     ProfileCard(
                                         track = track,
                                         modifier = Modifier.weight(1f),
-                                        onClick = { tap.tap(); onPlay(track, likedTracks, stringResource(R.string.profile_tab_liked)) },
+                                        onClick = { tap.tap(); onPlay(track, likedTracks, likedLabel) },
                                         onLike = { tap.tap(); onToggleLike(track.id) },
                                     )
                                 }
@@ -264,7 +264,6 @@ private fun Stat(value: String, label: String, valueColor: Color, labelColor: Co
             color = valueColor,
             // Tabular figures so 0 and 1.2M take the same width and nothing shifts.
             modifier = Modifier.width(52.dp),
-            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(2.dp))
         Text(label, style = MicroStyle, color = labelColor)

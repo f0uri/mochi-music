@@ -39,6 +39,7 @@ internal fun ProfileSheet(
     onClose: () -> Unit,
 ) {
     val tap = rememberTap()
+    val profileTitle = stringResource(R.string.profile_title)
 
     MochiSheetHeader(
         title = stringResource(R.string.account_title),
@@ -50,7 +51,7 @@ internal fun ProfileSheet(
     MochiSheetContent {
         MochiListSection {
             MochiListRow(
-                title = displayName.ifBlank { stringResource(R.string.profile_title) },
+                title = if (displayName.isBlank()) profileTitle else displayName,
                 subtitle = "@" + handle,
                 leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
                 chevron = true,
