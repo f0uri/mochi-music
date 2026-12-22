@@ -80,6 +80,15 @@ class ShadeTest {
         // The player is posted a moment after playback starts, so wait for the row itself
         // rather than for a fixed sleep: a shade captured too early shows only system notices.
         val stopWhilePlaying = waitUntil(20_000) { findStop(device) }
+        // What the system thinks it is showing, not what the test hopes it shows.
+        notes.appendLine("stop node while playing: $stopWhilePlaying")
+        notes.appendLine(
+            runCatching {
+                device.executeShellCommand("dumpsys notification --noredact | grep -i -A2 mochimusic | head -40")
+            }.getOrElse { "dumpsys failed: $it" },
+        )
+        notes.appendLine("shade nodes: " + device.findObjects(By.pkg("com.android.systemui")).size)
+        writeNotes()
         device.waitForIdle()
         Thread.sleep(600)
         device.takeScreenshot(File(context.filesDir, "shot-notification-shade-playing.png"))
