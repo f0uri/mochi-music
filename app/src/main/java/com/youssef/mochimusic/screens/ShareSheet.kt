@@ -59,7 +59,7 @@ internal fun ShareSheet(
         Spacer(Modifier.height(10.dp))
         GlassCard(Modifier.fillMaxWidth(), corner = 18.dp) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text("@" + handle, style = PosterTitleStyle, color = scheme.onSurface)
+                Text(com.youssef.mochimusic.bidiHandle(handle), style = PosterTitleStyle, color = scheme.onSurface)
                 Spacer(Modifier.height(4.dp))
                 Text(link, style = PosterMetaStyle, color = scheme.onSurfaceVariant)
             }

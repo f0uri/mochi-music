@@ -179,3 +179,6 @@ internal fun ArtistCircle(seed: Int, size: Dp = 40.dp, artUrl: String? = null) {
         }
     }
 }
+
+/** A handle is Latin text inside a possibly right-to-left line: pin its direction. */
+internal fun bidiHandle(handle: String): String = "\u202A@" + handle + "\u202C"

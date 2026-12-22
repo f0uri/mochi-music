@@ -52,7 +52,7 @@ internal fun ProfileSheet(
         MochiListSection {
             MochiListRow(
                 title = if (displayName.isBlank()) profileTitle else displayName,
-                subtitle = "@" + handle,
+                subtitle = com.youssef.mochimusic.bidiHandle(handle),
                 leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
                 chevron = true,
                 onClick = { tap.tap(); onOpenProfile() },

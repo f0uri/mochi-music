@@ -144,7 +144,7 @@ internal fun ProfilePageScreen(
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "@" + profile.handle,
+                    com.youssef.mochimusic.bidiHandle(profile.handle),
                     style = PosterMetaStyle,
                     color = scheme.onSurfaceVariant,
                 )
