@@ -46,6 +46,11 @@ internal object PlaybackTrace {
     private var firstFrameAt = 0L
     private var cacheHit = false
 
+    /** A transport press, logged so a press that never reaches the player is visible. */
+    fun press(label: String) {
+        android.util.Log.i("PlaybackTrace", "press:" + label)
+    }
+
     fun tap() {
         tapAt = android.os.SystemClock.elapsedRealtime()
         resolveStartAt = 0L
@@ -143,6 +148,8 @@ internal interface PlayerApi {
     val repeatMode: RepeatMode
     val sourceName: String
     val problem: PlaybackProblem?
+    /** True from the moment a track starts resolving until there is audio or a failure. */
+    val resolving: Boolean
 
     fun play(track: Track, queue: List<Track> = listOf(track), sourceName: String = "Queue")
     fun toggle()
@@ -209,6 +216,8 @@ internal class ExoMusicPlayer(
         private set
     override var problem by mutableStateOf<PlaybackProblem?>(null)
         private set
+    override var resolving by mutableStateOf(false)
+        private set
 
     init {
         exo.addListener(object : Player.Listener {
@@ -274,6 +283,7 @@ internal class ExoMusicPlayer(
                 return@launch
             }
             PlaybackTrace.resolveStart()
+            resolving = true
             val audio = runCatching { resolver.resolve(track) }
                 .getOrElse { error ->
                     problem = when (error) {
@@ -289,6 +299,7 @@ internal class ExoMusicPlayer(
                     }
                     null
                 }
+            resolving = false
             if (audio == null) return@launch
             PlaybackTrace.resolved(fromCache = false)
             resolvedByTrack[track.id] = audio
@@ -310,6 +321,7 @@ internal class ExoMusicPlayer(
     }
 
     override fun next() {
+        PlaybackTrace.press("next")
         val c = current ?: return
         val i = queue.indexOfFirst { it.id == c.id }
         if (i < 0) return
@@ -322,6 +334,7 @@ internal class ExoMusicPlayer(
     }
 
     override fun previous() {
+        PlaybackTrace.press("previous")
         if (positionMs > 3_000L) {
             seekTo(0L)
             return
@@ -423,6 +436,7 @@ internal class PreviewPlayer(
     override var sourceName: String = initialSource
         private set
     override var problem: PlaybackProblem? = null
+    override val resolving: Boolean = false
         private set
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {

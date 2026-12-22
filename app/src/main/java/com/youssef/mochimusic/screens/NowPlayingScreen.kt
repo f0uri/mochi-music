@@ -169,7 +169,7 @@ internal fun NowPlayingScreen(
                     tint = if (player.shuffle) scheme.primary else scheme.onSurfaceVariant,
                 )
                 RoundIconButton("skip-back", onClick = { player.previous() }, size = 48.dp, iconSize = 26.dp)
-                PlayButton(playing = player.isPlaying, onClick = { player.toggle() }, size = 64.dp)
+                PlayButton(playing = player.isPlaying, onClick = { player.toggle() }, size = 64.dp, loading = player.resolving)
                 RoundIconButton("skip-forward", onClick = { player.next() }, size = 48.dp, iconSize = 26.dp)
                 RoundIconButton(
                     glyph = if (player.repeatMode == RepeatMode.One) "repeat-1" else "repeat",

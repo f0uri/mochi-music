@@ -3,6 +3,8 @@ package com.youssef.mochimusic.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -311,13 +313,22 @@ internal fun PlayButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 64.dp,
+    loading: Boolean = false,
 ) {
     val tap = rememberTap()
     val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
     val scheme = MochiTheme.colorScheme
     Box(
         modifier
             .size(size)
+            .graphicsLayer {
+                // The touch shows immediately, before any work happens.
+                val s = if (pressed) 0.94f else 1f
+                scaleX = s
+                scaleY = s
+                alpha = if (loading) 0.5f else 1f
+            }
             .shadow(14.dp, CircleShape)
             .clip(CircleShape)
             .background(scheme.onSurface)
