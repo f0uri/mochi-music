@@ -208,6 +208,94 @@ class ScreenshotTest {
         )
     }
 
+    /** The first-run screen, exactly as a new install draws it. */
+    @Test
+    fun entryLight() = shoot("28-entry-light") {
+        MusicApp(
+            player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = false,
+            skipEntry = false,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun entryDark() = shoot("29-entry-dark") {
+        MusicApp(
+            player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = true,
+            skipEntry = false,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun profilePageLight() = shoot("30-profile-page-light") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            auth = PreviewAuthGateway(PreviewAccount),
+            dark = false,
+            openProfilePageOnStart = true,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun profilePageDark() = shoot("31-profile-page-dark") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            auth = PreviewAuthGateway(PreviewAccount),
+            dark = true,
+            openProfilePageOnStart = true,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun shareSheetLight() = shoot("32-share-sheet-light") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            auth = PreviewAuthGateway(PreviewAccount),
+            dark = false,
+            openShareOnStart = true,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun profilePageArabicLight() = shoot("33-ar-profile-page-light") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            auth = PreviewAuthGateway(PreviewAccount),
+            dark = false,
+            language = "ar",
+            openProfilePageOnStart = true,
+            checkUpdates = false,
+        )
+    }
+
     /** Scrolled to the end: proves the footer clears the mini player and the tab bar. */
     @Test
     fun libraryScrolledLight() = shoot("18-library-scrolled-light") {

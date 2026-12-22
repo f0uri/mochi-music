@@ -85,6 +85,8 @@ internal fun MusicApp(
     initialLibraryGrid: Boolean = false,
     openQueueOnStart: Boolean = false,
     openProfileOnStart: Boolean = false,
+    openProfilePageOnStart: Boolean = false,
+    openShareOnStart: Boolean = false,
     initialLibraryScroll: Int = 0,
     language: String = LocaleStore.ARABIC,
     onLanguageChange: (String) -> Unit = {},
@@ -164,7 +166,7 @@ internal fun MusicApp(
         var artistToken by remember { mutableIntStateOf(0) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
         var updateBanner by remember { mutableStateOf<UpdateBannerState>(UpdateBannerState.Idle) }
-        var profilePageOpen by remember { mutableStateOf(false) }
+        var profilePageOpen by remember { mutableStateOf(openProfilePageOnStart) }
         var shareOpen by remember { mutableStateOf(false) }
         var genreCovers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
         val context = LocalContext.current
@@ -181,6 +183,7 @@ internal fun MusicApp(
 
         // Catalog reads never block a frame: each screen draws its own state.
         LaunchedEffect(Unit) {
+            if (openShareOnStart) shareSheet.show()
             genreCovers = runCatching { repository.genreCovers() }.getOrDefault(emptyMap())
         }
 
