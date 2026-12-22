@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug only. The emulator gate serves its test tone from 127.0.0.1 over plain
+     HTTP, which Android blocks by default since API 28. Release builds never get
+     this file, so nothing in the shipped app may use cleartext. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/network_security_config_debug" />
+</manifest>
