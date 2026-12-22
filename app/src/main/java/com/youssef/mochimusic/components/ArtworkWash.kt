@@ -29,7 +29,7 @@ internal fun ArtworkWash(
     dim: Float = 0.78f,
 ) {
     val scheme = MochiTheme.colorScheme
-    Box(modifier.fillMaxSize().background(scheme.background).glassSource()) {
+    Box(modifier.fillMaxSize().background(scheme.background)) {
         if (artUrl != null) {
             AsyncImage(
                 model = artUrl,

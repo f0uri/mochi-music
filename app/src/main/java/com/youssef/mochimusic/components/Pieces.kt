@@ -394,8 +394,6 @@ internal fun GlassCard(
         modifier
             .shadow(16.dp, MochiRoundedRectangle(corner))
             .clip(MochiRoundedRectangle(corner))
-            // Real frost: the wash behind is blurred through the capsule, not just tinted.
-            .glassEffect()
             .background(
                 if (scheme.isDark) {
                     scheme.surface.copy(alpha = 0.78f)
