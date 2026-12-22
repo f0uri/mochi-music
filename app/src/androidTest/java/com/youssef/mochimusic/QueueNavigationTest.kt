@@ -67,7 +67,7 @@ class QueueNavigationTest {
 
         instrumentation.runOnMainSync { player.play(one, queue, "Queue test") }
         assertTrue("the first track never started", waitForAudio(player))
-        assertEquals("one", player.current?.id)
+        assertEquals("q1", player.current?.id)
 
         instrumentation.runOnMainSync { player.next() }
         assertTrue("next did not start the second track", waitForTrack(player, "q2"))
