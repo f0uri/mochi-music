@@ -93,9 +93,14 @@
     <string name="library_empty">لا أغاني معجب بها بعد</string>
     <string name="library_recent">شُغِّلت مؤخراً</string>
     <string name="library_liked">الأغاني المعجب بها</string>
-    <string name="playback_botgate">يطلب YouTube مهلة قصيرة. أعد المحاولة بعد دقيقة.</string>
-    <string name="playback_network">لا يوجد اتصال</string>
+    <string name="playback_botgate">يطلب YouTube تأكيد أنك لست روبوتًا. أعد المحاولة بعد دقيقة.</string>
+    <string name="playback_expired">انتهت صلاحية الرابط. تجري إعادة المحاولة.</string>
+    <string name="playback_ratelimited">الطلبات كثيرة الآن. أعد المحاولة بعد قليل.</string>
+    <string name="playback_network">تعذّر الاتصال بالشبكة</string>
     <string name="playback_unavailable">لا يمكن تشغيل هذه الأغنية</string>
+    <string name="playback_region">هذه الأغنية غير متاحة في منطقتك</string>
+    <string name="playback_paid">هذه الأغنية تحتاج اشتراكًا مدفوعًا في YouTube</string>
+    <string name="playback_nomatch">لم نجد الأغنية المطابقة</string>
     <string name="playback_other">تعذّر التشغيل</string>
 </resources>
 

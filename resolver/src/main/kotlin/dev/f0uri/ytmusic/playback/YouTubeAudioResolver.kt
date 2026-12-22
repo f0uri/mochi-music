@@ -281,7 +281,7 @@ class YouTubeAudioResolver(
                 else ResolveException.Network(detail, t)
             }
             is IOException -> ResolveException.Network(t.message.orEmpty(), t)
-            else -> ResolveException.Network(t::class.java.simpleName + ": " + t.message.orEmpty(), t)
+            else -> ResolveException.Unknown(t::class.java.simpleName + ": " + t.message.orEmpty(), t)
         }
     }
 

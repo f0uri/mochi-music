@@ -89,9 +89,14 @@
     <string name="library_empty">Nothing liked yet</string>
     <string name="library_recent">Recently played</string>
     <string name="library_liked">Liked songs</string>
-    <string name="playback_botgate">YouTube is asking for a pause. Try again in a minute.</string>
+    <string name="playback_botgate">YouTube wants to check this is not a bot. Try again in a minute.</string>
+    <string name="playback_expired">The stream link expired. Retrying.</string>
+    <string name="playback_ratelimited">Too many requests right now. Try again shortly.</string>
     <string name="playback_network">No connection</string>
     <string name="playback_unavailable">This track cannot be played</string>
+    <string name="playback_region">This track is not available in your region</string>
+    <string name="playback_paid">This track needs a paid YouTube subscription</string>
+    <string name="playback_nomatch">No matching track found</string>
     <string name="playback_other">Playback failed</string>
 </resources>
 

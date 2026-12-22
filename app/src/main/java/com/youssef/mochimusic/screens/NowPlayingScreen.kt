@@ -206,8 +206,13 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val text = when (problem) {
         PlaybackProblem.BotGate -> stringResource(R.string.playback_botgate)
+        PlaybackProblem.Expired -> stringResource(R.string.playback_expired)
+        PlaybackProblem.RateLimited -> stringResource(R.string.playback_ratelimited)
         PlaybackProblem.Network -> stringResource(R.string.playback_network)
         PlaybackProblem.Unavailable -> stringResource(R.string.playback_unavailable)
+        PlaybackProblem.RegionBlocked -> stringResource(R.string.playback_region)
+        PlaybackProblem.PaidOnly -> stringResource(R.string.playback_paid)
+        PlaybackProblem.NoMatch -> stringResource(R.string.playback_nomatch)
         PlaybackProblem.Other -> stringResource(R.string.playback_other)
     }
     Row(

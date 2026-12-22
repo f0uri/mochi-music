@@ -41,4 +41,12 @@ sealed class ResolveException(message: String, cause: Throwable? = null) : Excep
     class Network(val detail: String, cause: Throwable? = null) : ResolveException(
         "Network failure: $detail", cause
     )
+
+    /**
+     * Something failed that is neither transport nor a playability verdict. It must not be
+     * reported as a connection problem: the phone may be perfectly online.
+     */
+    class Unknown(val detail: String, cause: Throwable? = null) : ResolveException(
+        "Unexpected resolver failure: $detail", cause
+    )
 }

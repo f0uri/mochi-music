@@ -22,14 +22,31 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal enum class RepeatMode { Off, All, One }
 
-/** A playback failure the UI can explain, in the user's language. */
-internal enum class PlaybackProblem { BotGate, Network, Unavailable, Other }
+/**
+ * A playback failure the UI can explain, in the user's language.
+ *
+ * These are separate on purpose. "No connection" is reserved for a real transport failure;
+ * a bot check, an expired stream URL, a rate limit and an unavailable video each say what
+ * they are, so the phone being online never gets blamed for YouTube's answer.
+ */
+internal enum class PlaybackProblem {
+    BotGate,
+    Expired,
+    RateLimited,
+    Network,
+    Unavailable,
+    RegionBlocked,
+    PaidOnly,
+    NoMatch,
+    Other,
+}
 
 /**
  * THE SEAM.
@@ -85,7 +102,21 @@ internal class ExoMusicPlayer(
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val exo: ExoPlayer = ExoPlayer.Builder(appContext).build()
+    /**
+     * The session service wraps this player, so it is exposed. Audio focus is handled by
+     * the player itself and headphones being unplugged pauses playback: both are what make
+     * leaving the app safe.
+     */
+    internal val exo: ExoPlayer = ExoPlayer.Builder(appContext)
+        .setAudioAttributes(
+            androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build(),
+            /* handleAudioFocus = */ true,
+        )
+        .setHandleAudioBecomingNoisy(true)
+        .build()
     private val audioResolver = YouTubeAudioResolver(UrlConnectionHttp())
     private val factory = YtMusicPlayerFactory(appContext, audioResolver)
     private var ticker: Job? = null
@@ -124,19 +155,43 @@ internal class ExoMusicPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                problem = PlaybackProblem.Network
+                val reason = error.cause
+                val code = (reason as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
+                    ?.responseCode
+                problem = when {
+                    code == 403 || code == 410 -> PlaybackProblem.Expired
+                    code == 429 -> PlaybackProblem.RateLimited
+                    code != null && code >= 500 -> PlaybackProblem.Network
+                    reason is java.io.IOException -> PlaybackProblem.Network
+                    else -> PlaybackProblem.Other
+                }
+                // A dead stream URL is the one failure we can fix on the spot: drop the
+                // cached resolution and resolve the same track again, once.
+                if (problem == PlaybackProblem.Expired && !refreshedForCurrent) {
+                    refreshedForCurrent = true
+                    scope.launch {
+                        val track = current ?: return@launch
+                        resolvedByTrack.remove(track.id)
+                        problem = null
+                        play(track, queue, sourceName)
+                    }
+                }
             }
         })
         startTicker()
     }
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
+        // The session service holds the media session and the notification; starting it here
+        // means the notification only ever appears once there is something to play.
+        runCatching { appContext.startService(android.content.Intent(appContext, PlaybackService::class.java)) }
         this.queue = queue.ifEmpty { listOf(track) }
         this.sourceName = sourceName
         current = track
         positionMs = 0L
         durationMs = track.durationMs
         problem = null
+        refreshedForCurrent = false
         scope.launch {
             val cached = resolvedByTrack[track.id]?.takeIf { !it.expiresSoon() }
             if (cached != null) {
@@ -147,11 +202,13 @@ internal class ExoMusicPlayer(
                 .getOrElse { error ->
                     problem = when (error) {
                         is ResolveException.BotGate -> PlaybackProblem.BotGate
-                        is ResolveException.Network -> PlaybackProblem.Network
+                        is ResolveException.RateLimited -> PlaybackProblem.RateLimited
+                        is ResolveException.RegionBlocked -> PlaybackProblem.RegionBlocked
+                        is ResolveException.PaidOnly -> PlaybackProblem.PaidOnly
+                        is ResolveException.LowConfidence -> PlaybackProblem.NoMatch
                         is ResolveException.Unavailable,
-                        is ResolveException.AgeRestricted,
-                        is ResolveException.RegionBlocked,
-                        is ResolveException.PaidOnly -> PlaybackProblem.Unavailable
+                        is ResolveException.AgeRestricted -> PlaybackProblem.Unavailable
+                        is ResolveException.Network -> PlaybackProblem.Network
                         else -> PlaybackProblem.Other
                     }
                     null
@@ -233,6 +290,17 @@ internal class ExoMusicPlayer(
         val track = current ?: return
         play(track, queue, sourceName)
     }
+
+    /** Releases the player and the cache. Called when the service goes away. */
+    fun release() {
+        ticker?.cancel()
+        exo.release()
+        factory.release()
+        scope.cancel()
+    }
+
+    /** True once a dead URL has been re-resolved for the current track. */
+    private var refreshedForCurrent = false
 
     private fun startTicker() {
         ticker?.cancel()

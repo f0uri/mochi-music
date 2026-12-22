@@ -1,6 +1,7 @@
 package com.youssef.mochimusic
 
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,8 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.youssef.mochimusic.audio.ExoMusicPlayer
-import com.youssef.mochimusic.audio.RealTrackResolver
+import com.youssef.mochimusic.audio.PlaybackHolder
 import com.youssef.mochimusic.data.DriveSync
 import ui.feice.mochi.utils.mochiEnableEdgeToEdge
 
@@ -27,6 +27,10 @@ class MainActivity : ComponentActivity() {
 
     // drive.appdata is separate consent: when Google asks, this picks the answer up
     // and the sync continues on its own. No screen waits on it.
+    private val notifPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+
     private val consentLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
@@ -39,8 +43,15 @@ class MainActivity : ComponentActivity() {
         mochiEnableEdgeToEdge()
         super.onCreate(savedInstanceState)
         TapSound.init(this)
+        // Android 13+ drops the media notification without this permission.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
-            val player = remember { ExoMusicPlayer(applicationContext, RealTrackResolver()) }
+            val player = remember { PlaybackHolder.ensure(applicationContext) }
             val sync = remember { DriveSync(applicationContext) }
             var language by remember { mutableStateOf(LocaleStore.read(this)) }
             SideEffect { activeSync = sync }

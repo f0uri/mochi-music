@@ -55,6 +55,13 @@ class YtMusicPlayerFactory(
                 MediaItem.Builder()
                     .setUri(audio.url)
                     .setMimeType(audio.mimeType)
+                    // The media notification and the lock screen read the title from here.
+                    .setMediaMetadata(
+                        androidx.media3.common.MediaMetadata.Builder()
+                            .setTitle(audio.title.ifBlank { null })
+                            .setArtist(audio.uploader.ifBlank { null })
+                            .build()
+                    )
                     .build()
             )
     }
