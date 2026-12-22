@@ -1,15 +1,22 @@
 package com.youssef.mochimusic.audio
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.youssef.mochimusic.Catalog
-import com.youssef.mochimusic.R
+import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
 import com.youssef.mochimusic.Track
+import dev.f0uri.ytmusic.catalog.DeezerCatalog
+import dev.f0uri.ytmusic.exo.YtMusicPlayerFactory
+import dev.f0uri.ytmusic.model.ResolvedAudio
+import dev.f0uri.ytmusic.net.UrlConnectionHttp
+import dev.f0uri.ytmusic.playback.ResolveException
+import dev.f0uri.ytmusic.playback.YouTubeAudioResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,31 +24,31 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal enum class RepeatMode { Off, All, One }
 
-internal data class ResolvedAudio(val uri: String)
+/** A playback failure the UI can explain, in the user's language. */
+internal enum class PlaybackProblem { BotGate, Network, Unavailable, Other }
 
 /**
  * THE SEAM.
  *
- * This is the only place a real audio source plugs in. The app ships with
- * [BundledSampleResolver], which returns one bundled loop for every track so the
- * player, the scrubber and the queue can be exercised end to end. A real
- * resolver (for example a YouTube-backed one) implements this interface and is
- * passed to [SamplePlayer] instead. Nothing above this line knows where audio
- * comes from, and no key, URL or token lives in the app.
+ * The only place audio comes from. The real implementation resolves the track
+ * through the catalog and YouTube; nothing above this interface knows that.
  */
 internal interface TrackResolver {
     suspend fun resolve(track: Track): ResolvedAudio?
 }
 
-internal class BundledSampleResolver(private val context: Context) : TrackResolver {
-    private val sampleUri: String by lazy {
-        "android.resource://${context.packageName}/${R.raw.sample_loop}"
+internal class RealTrackResolver(
+    private val catalog: DeezerCatalog = DeezerCatalog(UrlConnectionHttp()),
+    private val audio: YouTubeAudioResolver = YouTubeAudioResolver(UrlConnectionHttp()),
+) : TrackResolver {
+    override suspend fun resolve(track: Track): ResolvedAudio? = withContext(Dispatchers.IO) {
+        val real = catalog.track(track.id)
+        audio.resolveTrack(real)
     }
-
-    override suspend fun resolve(track: Track): ResolvedAudio = ResolvedAudio(sampleUri)
 }
 
 internal interface PlayerApi {
@@ -53,6 +60,7 @@ internal interface PlayerApi {
     val shuffle: Boolean
     val repeatMode: RepeatMode
     val sourceName: String
+    val problem: PlaybackProblem?
 
     fun play(track: Track, queue: List<Track> = listOf(track), sourceName: String = "Queue")
     fun toggle()
@@ -62,17 +70,26 @@ internal interface PlayerApi {
     fun toggleShuffle()
     fun cycleRepeat()
     fun upNext(): List<Track>
+    fun retry()
 }
 
-/** Real playback of the bundled loop through MediaPlayer. */
-internal class SamplePlayer(
-    private val context: Context,
+/**
+ * Real playback: ExoPlayer reading the resolved YouTube audio through the
+ * module's cache and URL refresh.
+ */
+@OptIn(UnstableApi::class)
+internal class ExoMusicPlayer(
+    context: Context,
     private val resolver: TrackResolver,
 ) : PlayerApi {
 
+    private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var mp: MediaPlayer? = null
+    private val exo: ExoPlayer = ExoPlayer.Builder(appContext).build()
+    private val audioResolver = YouTubeAudioResolver(UrlConnectionHttp())
+    private val factory = YtMusicPlayerFactory(appContext, audioResolver)
     private var ticker: Job? = null
+    private var lastAudio: ResolvedAudio? = null
 
     override var queue by mutableStateOf<List<Track>>(emptyList())
         private set
@@ -88,8 +105,29 @@ internal class SamplePlayer(
         private set
     override var repeatMode by mutableStateOf(RepeatMode.Off)
         private set
-    override var sourceName by mutableStateOf("Queue")
+    override var sourceName by mutableStateOf("")
         private set
+    override var problem by mutableStateOf<PlaybackProblem?>(null)
+        private set
+
+    init {
+        exo.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_READY) {
+                    durationMs = exo.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: durationMs
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                problem = PlaybackProblem.Network
+            }
+        })
+        startTicker()
+    }
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
         this.queue = queue.ifEmpty { listOf(track) }
@@ -97,76 +135,33 @@ internal class SamplePlayer(
         current = track
         positionMs = 0L
         durationMs = track.durationMs
-        startTicker()
+        problem = null
         scope.launch {
-            val audio = runCatching { resolver.resolve(track) }.getOrNull() ?: return@launch
-            load(audio.uri)
-        }
-    }
-
-    private fun load(uri: String) {
-        release()
-        val player = MediaPlayer()
-        mp = player
-        runCatching {
-            player.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build(),
-            )
-            player.setDataSource(context, Uri.parse(uri))
-            player.setOnPreparedListener {
-                durationMs = it.duration.toLong().takeIf { d -> d > 0 } ?: durationMs
-                it.start()
-                isPlaying = true
-            }
-            player.setOnCompletionListener { onEnded() }
-            player.prepareAsync()
-        }.onFailure { isPlaying = false }
-    }
-
-    private fun onEnded() {
-        when (repeatMode) {
-            RepeatMode.One -> current?.let { play(it, queue, sourceName) }
-            else -> {
-                val atEnd = queue.lastOrNull()?.id == current?.id
-                if (atEnd && repeatMode == RepeatMode.Off) {
-                    isPlaying = false
-                    positionMs = durationMs
-                } else {
-                    next()
+            val audio = runCatching { resolver.resolve(track) }
+                .getOrElse { error ->
+                    problem = when (error) {
+                        is ResolveException.BotGate -> PlaybackProblem.BotGate
+                        is ResolveException.Network -> PlaybackProblem.Network
+                        is ResolveException.Unavailable,
+                        is ResolveException.AgeRestricted,
+                        is ResolveException.RegionBlocked,
+                        is ResolveException.PaidOnly -> PlaybackProblem.Unavailable
+                        else -> PlaybackProblem.Other
+                    }
+                    null
                 }
-            }
-        }
-    }
-
-    private fun startTicker() {
-        ticker?.cancel()
-        ticker = scope.launch {
-            while (isActive) {
-                val p = mp
-                if (p != null && isPlaying) {
-                    positionMs = runCatching { p.currentPosition.toLong() }.getOrDefault(positionMs)
-                }
-                delay(250)
-            }
+            if (audio == null) return@launch
+            lastAudio = audio
+            runCatching {
+                exo.setMediaSource(factory.mediaSource(audio))
+                exo.prepare()
+                exo.playWhenReady = true
+            }.onFailure { problem = PlaybackProblem.Other }
         }
     }
 
     override fun toggle() {
-        val p = mp
-        if (p == null) {
-            current?.let { play(it, queue, sourceName) }
-            return
-        }
-        if (isPlaying) {
-            runCatching { p.pause() }
-            isPlaying = false
-        } else {
-            runCatching { p.start() }
-            isPlaying = true
-        }
+        if (exo.isPlaying) exo.pause() else exo.play()
     }
 
     override fun next() {
@@ -197,7 +192,7 @@ internal class SamplePlayer(
 
     override fun seekTo(ms: Long) {
         positionMs = ms.coerceAtLeast(0L)
-        runCatching { mp?.seekTo(positionMs.toInt()) }
+        exo.seekTo(positionMs)
     }
 
     override fun toggleShuffle() {
@@ -210,6 +205,11 @@ internal class SamplePlayer(
             RepeatMode.All -> RepeatMode.One
             RepeatMode.One -> RepeatMode.Off
         }
+        exo.repeatMode = when (repeatMode) {
+            RepeatMode.Off -> Player.REPEAT_MODE_OFF
+            RepeatMode.All -> Player.REPEAT_MODE_ALL
+            RepeatMode.One -> Player.REPEAT_MODE_ONE
+        }
     }
 
     override fun upNext(): List<Track> {
@@ -219,20 +219,30 @@ internal class SamplePlayer(
         return queue.subList(i + 1, queue.size)
     }
 
-    private fun release() {
-        runCatching { mp?.release() }
-        mp = null
-        isPlaying = false
+    override fun retry() {
+        val track = current ?: return
+        play(track, queue, sourceName)
+    }
+
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = scope.launch {
+            while (isActive) {
+                positionMs = exo.currentPosition.coerceAtLeast(0L)
+                val d = exo.duration
+                if (d > 0 && d != C.TIME_UNSET) durationMs = d
+                delay(250)
+            }
+        }
     }
 }
 
 /**
- * Static player used for the JVM screenshot renders: same interface, no
- * MediaPlayer, no device. It renders the paused/playing state exactly as the
- * real player would.
+ * Static player used by the JVM screenshot renders: same interface, no
+ * ExoPlayer, no device.
  */
 internal class PreviewPlayer(
-    initialQueue: List<Track> = Catalog.tracks.take(5),
+    initialQueue: List<Track> = emptyList(),
     index: Int = 0,
     playing: Boolean = true,
     position: Long = 92_000L,
@@ -256,6 +266,8 @@ internal class PreviewPlayer(
         private set
     override var sourceName: String = initialSource
         private set
+    override var problem: PlaybackProblem? = null
+        private set
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
         this.queue = queue
@@ -272,7 +284,7 @@ internal class PreviewPlayer(
 
     override fun next() {
         val i = queue.indexOfFirst { it.id == current?.id }
-        current = queue[(i + 1).coerceIn(0, queue.lastIndex)]
+        current = queue[(i + 1).coerceIn(0, queue.lastIndex.coerceAtLeast(0))]
         positionMs = 0L
     }
 
@@ -301,4 +313,6 @@ internal class PreviewPlayer(
         if (i < 0 || i + 1 >= queue.size) return emptyList()
         return queue.subList(i + 1, queue.size)
     }
+
+    override fun retry() = Unit
 }

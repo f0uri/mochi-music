@@ -36,38 +36,38 @@ class ArabicScreenshotTest {
 
     @Test
     fun homeLight() = shoot("20-ar-home-light") {
-        MusicApp(player = PreviewPlayer(), dark = false, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = false, checkUpdates = false)
     }
 
     @Test
     fun homeDark() = shoot("21-ar-home-dark") {
-        MusicApp(player = PreviewPlayer(), dark = true, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = true, checkUpdates = false)
     }
 
     @Test
     fun libraryLight() = shoot("22-ar-library-light") {
-        MusicApp(player = PreviewPlayer(), dark = false, initialTab = 2, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = false, initialTab = 2, checkUpdates = false)
     }
 
     @Test
     fun libraryDark() = shoot("23-ar-library-dark") {
-        MusicApp(player = PreviewPlayer(), dark = true, initialTab = 2, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = true, initialTab = 2, checkUpdates = false)
     }
 
     @Test
     fun nowPlayingLight() = shoot("24-ar-now-playing-light") {
-        MusicApp(player = PreviewPlayer(), dark = false, startExpanded = true, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = false, startExpanded = true, checkUpdates = false)
     }
 
     @Test
     fun nowPlayingDark() = shoot("25-ar-now-playing-dark") {
-        MusicApp(player = PreviewPlayer(), dark = true, startExpanded = true, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = true, startExpanded = true, checkUpdates = false)
     }
 
     @Test
     fun profileSignedOutLight() = shoot("26-ar-account-light") {
         MusicApp(
-            player = PreviewPlayer(),
+            player = Fixtures.player(),
             dark = false,
             initialTab = 2,
             openProfileOnStart = true,
@@ -78,7 +78,7 @@ class ArabicScreenshotTest {
     @Test
     fun profileSignedOutDark() = shoot("27-ar-account-dark") {
         MusicApp(
-            player = PreviewPlayer(),
+            player = Fixtures.player(),
             dark = true,
             initialTab = 2,
             openProfileOnStart = true,

@@ -1,8 +1,5 @@
 package com.youssef.mochimusic.screens
 
-import com.youssef.mochimusic.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,14 +8,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.youssef.mochimusic.Catalog
+import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.components.RecentTile
+import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.SectionLabel
+import com.youssef.mochimusic.components.SkeletonGrid
+import com.youssef.mochimusic.data.HomeData
+import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
 import java.time.LocalTime
 import ui.feice.mochi.basic.MochiBarIconButton
@@ -33,8 +35,10 @@ private fun greetingRes(): Int = when (LocalTime.now().hour) {
 
 @Composable
 internal fun HomeScreen(
+    state: Loadable<HomeData>,
     onPlay: (Track, List<Track>, String) -> Unit,
-    onOpenPlaylist: (String) -> Unit = {},
+    onOpenAlbum: (String, String) -> Unit,
+    onRetry: () -> Unit,
     bottomInset: Dp = 0.dp,
 ) {
     val tap = rememberTap()
@@ -51,58 +55,60 @@ internal fun HomeScreen(
             }
         },
     ) {
-        // Recently played: compact two-column shortcuts, the way the home screen opens.
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Catalog.recent.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { item ->
-                        val label = item.titleRes?.let { stringResource(it) } ?: item.title
-                        RecentTile(label, item.artSeed, Modifier.weight(1f)) {
-                            onPlay(Catalog.tracks.first(), Catalog.tracks, item.title)
+        when (state) {
+            is Loadable.Loading -> SkeletonGrid(rows = 3)
+            is Loadable.Failed -> RetryCard(onRetry = onRetry)
+            is Loadable.Ready -> {
+                val home = state.value
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    home.shortcuts.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { track ->
+                                RecentTile(
+                                    title = track.title,
+                                    seed = track.artSeed,
+                                    modifier = Modifier.weight(1f),
+                                    artUrl = track.artUrl,
+                                ) {
+                                    onPlay(track, home.shortcuts, track.artist)
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+
+                if (home.madeForYou.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    SectionLabel(stringResource(R.string.section_made_for_you))
+                    Spacer(Modifier.height(10.dp))
+                    PosterGrid(home.madeForYou.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) {
+                        val album = home.madeForYou.firstOrNull { a -> a.title == it.title }
+                        if (album != null) onOpenAlbum(album.id, album.title)
+                    }
+                }
+
+                if (home.topMixes.isNotEmpty()) {
+                    Spacer(Modifier.height(20.dp))
+                    SectionLabel(stringResource(R.string.section_top_mixes))
+                    Spacer(Modifier.height(10.dp))
+                    PosterGrid(home.topMixes.map { PosterUi(it.title, it.artist, it.artSeed + 3, artUrl = it.artUrl) }) {
+                        val album = home.topMixes.firstOrNull { a -> a.title == it.title }
+                        if (album != null) onOpenAlbum(album.id, album.title)
+                    }
+                }
+
+                if (home.newReleases.isNotEmpty()) {
+                    Spacer(Modifier.height(20.dp))
+                    SectionLabel(stringResource(R.string.section_new_releases))
+                    Spacer(Modifier.height(10.dp))
+                    PosterGrid(home.newReleases.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) {
+                        val album = home.newReleases.firstOrNull { a -> a.title == it.title }
+                        if (album != null) onOpenAlbum(album.id, album.title)
+                    }
                 }
             }
         }
-
-        Spacer(Modifier.height(14.dp))
-        SectionLabel(stringResource(R.string.section_made_for_you))
-        Spacer(Modifier.height(10.dp))
-        PosterGrid(
-            Catalog.playlists.take(4).map {
-                PosterUi(it.title, pluralStringResource(R.plurals.songs_count, it.songCount, it.songCount), it.artSeed)
-            },
-            onClick = { onOpenPlaylist(it.title) },
-        )
-
-        Spacer(Modifier.height(20.dp))
-        SectionLabel(stringResource(R.string.section_top_mixes))
-        Spacer(Modifier.height(10.dp))
-        PosterGrid(
-            Catalog.playlists.drop(2).take(4).map {
-                PosterUi(
-                    it.title,
-                    pluralStringResource(R.plurals.songs_count, it.songCount, it.songCount),
-                    it.artSeed + 3,
-                    badge = if (it.artSeed % 2 == 0) stringResource(R.string.badge_new) else null,
-                )
-            },
-            onClick = { onOpenPlaylist(it.title) },
-        )
-
-        Spacer(Modifier.height(20.dp))
-        SectionLabel(stringResource(R.string.section_new_releases))
-        Spacer(Modifier.height(10.dp))
-        PosterGrid(
-            Catalog.albums.map { PosterUi(it.title, it.artist, it.artSeed) },
-            onClick = {
-                val album = Catalog.albums.firstOrNull { a -> a.title == it.title }
-                val list = Catalog.tracks.filter { t -> album != null && t.album == album.title }
-                    .ifEmpty { Catalog.tracks.take(3) }
-                onPlay(list.first(), list, album?.title ?: it.title)
-            },
-        )
         Spacer(Modifier.height(bottomInset))
     }
 }

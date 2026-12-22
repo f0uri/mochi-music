@@ -52,7 +52,7 @@ internal fun MiniPlayer(
                 .padding(horizontal = 9.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ArtThumb(track.artSeed, size = 40.dp, radius = 9.dp)
+            ArtThumb(track.artSeed, size = 40.dp, radius = 9.dp, artUrl = track.artUrl)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(

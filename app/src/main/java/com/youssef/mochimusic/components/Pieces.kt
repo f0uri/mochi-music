@@ -48,6 +48,7 @@ internal data class PosterUi(
     val meta: String,
     val seed: Int,
     val badge: String? = null,
+    val artUrl: String? = null,
 )
 
 @Composable
@@ -79,6 +80,7 @@ internal fun PosterCard(
             modifier = Modifier.fillMaxWidth().aspectRatio(0.82f),
             radius = 16.dp,
             glyphSize = 52.dp,
+            artUrl = poster.artUrl,
         ) {
             if (poster.badge != null) {
                 Box(
@@ -138,6 +140,7 @@ internal fun RecentTile(
     title: String,
     seed: Int,
     modifier: Modifier = Modifier,
+    artUrl: String? = null,
     onClick: () -> Unit = {},
 ) {
     val tap = rememberTap()
@@ -154,7 +157,7 @@ internal fun RecentTile(
             .padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtThumb(seed, size = 38.dp, radius = 8.dp)
+        ArtThumb(seed, size = 38.dp, radius = 8.dp, artUrl = artUrl)
         Spacer(Modifier.width(9.dp))
         Text(
             title,
@@ -219,6 +222,7 @@ internal fun TrackRow(
     artist: String,
     seed: Int,
     modifier: Modifier = Modifier,
+    artUrl: String? = null,
     index: Int? = null,
     duration: String? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -245,7 +249,7 @@ internal fun TrackRow(
                 modifier = Modifier.width(18.dp),
             )
         }
-        ArtThumb(seed, size = 38.dp, radius = 8.dp)
+        ArtThumb(seed, size = 38.dp, radius = 8.dp, artUrl = artUrl)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = TrackTitleStyle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

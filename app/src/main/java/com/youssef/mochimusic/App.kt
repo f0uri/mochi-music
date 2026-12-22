@@ -31,6 +31,10 @@ import com.youssef.mochimusic.auth.authGateway
 import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
 import com.youssef.mochimusic.data.DriveSync
+import com.youssef.mochimusic.data.HomeData
+import com.youssef.mochimusic.data.Loadable
+import com.youssef.mochimusic.data.MusicRepository
+import com.youssef.mochimusic.data.SearchData
 import com.youssef.mochimusic.data.LibraryRepository
 import com.youssef.mochimusic.data.LocalLibraryRepository
 import com.youssef.mochimusic.screens.ProfileSheet
@@ -118,6 +122,46 @@ internal fun MusicApp(
         // Tab state lives here, above the scaffold, so switching tabs never rebuilds a screen
         // and never loses what the user had on it.
         var searchQuery by rememberSaveable { mutableStateOf(initialQuery) }
+        val repository = remember { MusicRepository() }
+        var reloadToken by remember { mutableIntStateOf(0) }
+        var home by remember { mutableStateOf<Loadable<HomeData>>(Loadable.Loading) }
+        var searchState by remember { mutableStateOf<Loadable<SearchData>>(Loadable.Loading) }
+        var likedTracks by remember { mutableStateOf<Loadable<List<Track>>>(Loadable.Loading) }
+
+        // Catalog reads never block a frame: each screen draws its own state.
+        LaunchedEffect(reloadToken) {
+            home = Loadable.Loading
+            home = runCatching { Loadable.Ready(repository.home()) }
+                .getOrElse { Loadable.Failed(retryable = true) }
+        }
+
+        LaunchedEffect(searchQuery, reloadToken) {
+            if (searchQuery.isBlank()) {
+                searchState = Loadable.Ready(SearchData(emptyList(), emptyList(), emptyList()))
+                return@LaunchedEffect
+            }
+            delay(300)
+            searchState = Loadable.Loading
+            searchState = runCatching { Loadable.Ready(repository.search(searchQuery)) }
+                .getOrElse { Loadable.Failed(retryable = true) }
+        }
+
+        LaunchedEffect(libraryState.liked, reloadToken) {
+            likedTracks = Loadable.Loading
+            likedTracks = runCatching { Loadable.Ready(repository.tracksByIds(libraryState.liked.toList())) }
+                .getOrElse { Loadable.Failed(retryable = true) }
+        }
+
+        val openAlbum: (String, String) -> Unit = { id, title ->
+            scope.launch {
+                val tracks = runCatching { repository.albumTracks(id) }.getOrNull().orEmpty()
+                if (tracks.isNotEmpty()) {
+                    player.play(tracks.first(), tracks, title)
+                    expanded = true
+                }
+            }
+        }
+        val retryAll: () -> Unit = { reloadToken++ }
         var librarySegment by rememberSaveable { mutableIntStateOf(initialLibrarySegment) }
         var libraryGrid by rememberSaveable { mutableStateOf(initialLibraryGrid) }
 
@@ -160,11 +204,20 @@ internal fun MusicApp(
                 state = tabState,
             ) { index ->
                 when (index) {
-                    0 -> HomeScreen(onPlay = onPlay, bottomInset = bottomInset)
+                    0 -> HomeScreen(
+                        state = home,
+                        onPlay = onPlay,
+                        onOpenAlbum = openAlbum,
+                        onRetry = retryAll,
+                        bottomInset = bottomInset,
+                    )
                     1 -> SearchScreen(
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
+                        state = searchState,
                         onPlay = onPlay,
+                        onOpenAlbum = openAlbum,
+                        onRetry = retryAll,
                         bottomInset = bottomInset,
                     )
                     else -> LibraryScreen(
@@ -172,9 +225,12 @@ internal fun MusicApp(
                         onSegmentChange = { librarySegment = it },
                         grid = libraryGrid,
                         onGridChange = { libraryGrid = it },
+                        liked = likedTracks,
+                        recent = (home as? Loadable.Ready)?.value?.madeForYou.orEmpty(),
                         onPlay = onPlay,
-                        onNewPlaylist = { sheet.show() },
+                        onOpenAlbum = openAlbum,
                         onOpenProfile = { profileSheet.show() },
+                        onRetry = retryAll,
                         bottomInset = bottomInset,
                         initialScroll = initialLibraryScroll,
                     )

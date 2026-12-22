@@ -84,5 +84,15 @@
     <string name="category_workout">Workout</string>
     <string name="category_focus">Focus</string>
     <string name="category_jazz">Jazz</string>
+<string name="load_failed">Could not reach the catalog</string>
+    <string name="retry">Retry</string>
+    <string name="library_empty">Nothing liked yet</string>
+    <string name="library_recent">Recently played</string>
+    <string name="library_liked">Liked songs</string>
+    <string name="playback_botgate">YouTube is asking for a pause. Try again in a minute.</string>
+    <string name="playback_network">No connection</string>
+    <string name="playback_unavailable">This track cannot be played</string>
+    <string name="playback_other">Playback failed</string>
 </resources>
+
 

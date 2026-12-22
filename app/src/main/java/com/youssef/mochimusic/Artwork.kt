@@ -12,14 +12,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
 /**
- * Cover art is drawn, not photographed: each item carries a seed and the same
- * seed always paints the same gradient. No bitmap assets ship with the app.
+ * Cover art. Real art comes from the catalog and is drawn by Coil at the slot's
+ * own size, so a 40dp thumbnail never decodes a 1000px cover. Underneath sits the
+ * seeded gradient: it is what shows while a cover loads or when there is none, so
+ * a slot never flashes empty.
  */
 internal fun artTop(seed: Int): Color = Color.hsv(
     hue = ((seed * 41) % 360).toFloat(),
@@ -48,6 +52,7 @@ internal fun Artwork(
     radius: Dp = 18.dp,
     glyphSize: Dp = 46.dp,
     glyphAlpha: Float = 0.20f,
+    artUrl: String? = null,
     children: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(
@@ -66,28 +71,26 @@ internal fun Artwork(
                     ),
                 ),
         )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)),
-                    ),
-                ),
-        )
         MochiLucideIcon(
             name = artGlyph(seed),
             modifier = Modifier.align(Alignment.Center),
             tint = Color.White.copy(alpha = glyphAlpha),
             size = glyphSize,
         )
+        if (artUrl != null) {
+            AsyncImage(
+                model = artUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         children()
     }
 }
 
-/** Small circular thumbnail used in rows and the mini player. */
 @Composable
-internal fun ArtThumb(seed: Int, size: Dp = 40.dp, radius: Dp = 10.dp) {
+internal fun ArtThumb(seed: Int, size: Dp = 40.dp, radius: Dp = 10.dp, artUrl: String? = null) {
     Box(Modifier.size(size).clip(MochiRoundedRectangle(radius)).background(artBrush(seed))) {
         MochiLucideIcon(
             name = artGlyph(seed),
@@ -95,11 +98,19 @@ internal fun ArtThumb(seed: Int, size: Dp = 40.dp, radius: Dp = 10.dp) {
             tint = Color.White.copy(alpha = 0.28f),
             size = size * 0.42f,
         )
+        if (artUrl != null) {
+            AsyncImage(
+                model = artUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 
 @Composable
-internal fun ArtistCircle(seed: Int, size: Dp = 40.dp) {
+internal fun ArtistCircle(seed: Int, size: Dp = 40.dp, artUrl: String? = null) {
     Box(Modifier.size(size).clip(CircleShape).background(artBrush(seed))) {
         MochiLucideIcon(
             name = "mic",
@@ -107,5 +118,13 @@ internal fun ArtistCircle(seed: Int, size: Dp = 40.dp) {
             tint = Color.White.copy(alpha = 0.32f),
             size = size * 0.4f,
         )
+        if (artUrl != null) {
+            AsyncImage(
+                model = artUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }

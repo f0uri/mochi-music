@@ -108,6 +108,8 @@ dependencies {
     implementation(project(":resolver"))
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.datasource)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

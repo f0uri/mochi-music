@@ -10,8 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.youssef.mochimusic.audio.BundledSampleResolver
-import com.youssef.mochimusic.audio.SamplePlayer
+import com.youssef.mochimusic.audio.ExoMusicPlayer
+import com.youssef.mochimusic.audio.RealTrackResolver
 import com.youssef.mochimusic.data.DriveSync
 import ui.feice.mochi.utils.mochiEnableEdgeToEdge
 
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         TapSound.init(this)
         setContent {
-            val player = remember { SamplePlayer(applicationContext, BundledSampleResolver(applicationContext)) }
+            val player = remember { ExoMusicPlayer(applicationContext, RealTrackResolver()) }
             val sync = remember { DriveSync(applicationContext) }
             var language by remember { mutableStateOf(LocaleStore.read(this)) }
             SideEffect { activeSync = sync }

@@ -88,5 +88,15 @@
     <string name="category_workout">للتمارين</string>
     <string name="category_focus">للتركيز</string>
     <string name="category_jazz">جاز</string>
+<string name="load_failed">تعذّر الوصول إلى الكتالوج</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="library_empty">لا أغاني معجب بها بعد</string>
+    <string name="library_recent">شُغِّلت مؤخراً</string>
+    <string name="library_liked">الأغاني المعجب بها</string>
+    <string name="playback_botgate">يطلب YouTube مهلة قصيرة. أعد المحاولة بعد دقيقة.</string>
+    <string name="playback_network">لا يوجد اتصال</string>
+    <string name="playback_unavailable">لا يمكن تشغيل هذه الأغنية</string>
+    <string name="playback_other">تعذّر التشغيل</string>
 </resources>
+
 

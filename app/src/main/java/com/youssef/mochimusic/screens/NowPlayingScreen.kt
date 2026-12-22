@@ -1,5 +1,10 @@
 package com.youssef.mochimusic.screens
 
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import com.youssef.mochimusic.audio.PlaybackProblem
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.clickable
 import com.youssef.mochimusic.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -26,7 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.BigTitleStyle
-import com.youssef.mochimusic.Catalog
+import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.MicroStyle
 import com.youssef.mochimusic.TimeStyle
 import com.youssef.mochimusic.TrackMetaStyle
@@ -113,6 +118,7 @@ internal fun NowPlayingScreen(
                 radius = 22.dp,
                 glyphSize = 96.dp,
                 glyphAlpha = 0.16f,
+                artUrl = track?.artUrl,
             )
 
             Spacer(Modifier.weight(1f))
@@ -144,6 +150,11 @@ internal fun NowPlayingScreen(
                 )
             }
 
+            if (player.problem != null) {
+                Spacer(Modifier.height(8.dp))
+                PlaybackProblemCard(problem = player.problem!!, onRetry = { player.retry() })
+            }
+
             Spacer(Modifier.height(10.dp))
 
             MochiSlider(
@@ -152,9 +163,9 @@ internal fun NowPlayingScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(Catalog.fmt(player.positionMs), style = TimeStyle, color = scheme.onSurfaceVariant)
+                Text(CatalogMap.fmt(player.positionMs), style = TimeStyle, color = scheme.onSurfaceVariant)
                 Text(
-                    "-" + Catalog.fmt((player.durationMs - player.positionMs).coerceAtLeast(0L)),
+                    "-" + CatalogMap.fmt((player.durationMs - player.positionMs).coerceAtLeast(0L)),
                     style = TimeStyle,
                     color = scheme.onSurfaceVariant,
                 )
@@ -202,5 +213,30 @@ internal fun NowPlayingScreen(
             }
             Spacer(Modifier.height(12.dp))
         }
+    }
+}
+
+@Composable
+private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
+    val tap = rememberTap()
+    val scheme = MochiTheme.colorScheme
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val text = when (problem) {
+        PlaybackProblem.BotGate -> stringResource(R.string.playback_botgate)
+        PlaybackProblem.Network -> stringResource(R.string.playback_network)
+        PlaybackProblem.Unavailable -> stringResource(R.string.playback_unavailable)
+        PlaybackProblem.Other -> stringResource(R.string.playback_other)
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MochiRoundedRectangle(14.dp))
+            .background(scheme.onSurface.copy(alpha = 0.06f))
+            .clickable(interactionSource = source, indication = null) { tap.tap(); onRetry() }
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = TrackMetaStyle, color = scheme.onSurface, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.retry), style = TrackMetaStyle, color = scheme.primary)
     }
 }

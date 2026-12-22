@@ -1,0 +1,91 @@
+package com.youssef.mochimusic.data
+
+import com.youssef.mochimusic.AlbumUi
+import com.youssef.mochimusic.CatalogMap
+import com.youssef.mochimusic.PlaylistUi
+import com.youssef.mochimusic.Track
+import dev.f0uri.ytmusic.catalog.DeezerCatalog
+import dev.f0uri.ytmusic.model.Album
+import dev.f0uri.ytmusic.net.UrlConnectionHttp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal sealed interface Loadable<out T> {
+    data object Loading : Loadable<Nothing>
+    data class Ready<T>(val value: T) : Loadable<T>
+    data class Failed(val retryable: Boolean) : Loadable<Nothing>
+}
+
+internal data class HomeData(
+    val shortcuts: List<PlaylistUi>,
+    val madeForYou: List<AlbumUi>,
+    val topMixes: List<AlbumUi>,
+    val newReleases: List<AlbumUi>,
+)
+
+internal data class SearchData(
+    val tracks: List<Track>,
+    val albums: List<AlbumUi>,
+    val artists: List<Pair<String, Int>>,
+)
+
+/**
+ * Everything the screens read comes from here, and everything here comes from the
+ * real catalog. Nothing is invented and there is no demo fallback: if the catalog
+ * cannot be reached the screen says so and offers a retry.
+ */
+internal class MusicRepository {
+
+    private val catalog = DeezerCatalog(UrlConnectionHttp())
+
+    suspend fun home(): HomeData = withContext(Dispatchers.IO) {
+        val chartAlbums = catalog.chartAlbums(limit = 24)
+        val chartTracks = catalog.chartTracks(limit = 12)
+        val releases = catalog.editorialReleases(limit = 12)
+        HomeData(
+            shortcuts = chartTracks.take(6).map {
+                PlaylistUi(
+                    id = it.id,
+                    title = it.title,
+                    subtitle = it.artistName,
+                    artSeed = CatalogMap.seed(it.id),
+                    artUrl = it.artworkUrl,
+                )
+            },
+            madeForYou = chartAlbums.take(6).map(CatalogMap::album),
+            topMixes = chartAlbums.drop(6).take(6).map(CatalogMap::album),
+            newReleases = releases.map(CatalogMap::album),
+        )
+    }
+
+    suspend fun search(query: String): SearchData = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext SearchData(emptyList(), emptyList(), emptyList())
+        SearchData(
+            tracks = catalog.searchTracks(query, limit = 30).map(CatalogMap::track),
+            albums = catalog.searchAlbums(query, limit = 12).map(CatalogMap::album),
+            artists = catalog.searchArtists(query, limit = 12).map { it.name to CatalogMap.seed(it.id) },
+        )
+    }
+
+    suspend fun albumTracks(albumId: String): List<Track> = withContext(Dispatchers.IO) {
+        catalog.album(albumId).tracks.map(CatalogMap::track)
+    }
+
+    suspend fun artistTopTracks(artistName: String): List<Track> = withContext(Dispatchers.IO) {
+        val artist = catalog.searchArtists(artistName, limit = 1).firstOrNull()
+            ?: return@withContext emptyList()
+        catalog.artistTopTracks(artist.id, limit = 30).map(CatalogMap::track)
+    }
+
+    suspend fun tracksByIds(ids: List<String>): List<Track> = withContext(Dispatchers.IO) {
+        ids.mapNotNull { id -> runCatching { CatalogMap.track(catalog.track(id)) }.getOrNull() }
+    }
+
+    /** Resolves a real Deezer track for a search phrase; used before playback. */
+    suspend fun firstTrack(query: String): Track? = withContext(Dispatchers.IO) {
+        catalog.searchTracks(query, limit = 1).firstOrNull()?.let(CatalogMap::track)
+    }
+}
+
+/** Convenience for the album row type used by Home and Search. */
+internal fun Album.toUi(): AlbumUi = CatalogMap.album(this)

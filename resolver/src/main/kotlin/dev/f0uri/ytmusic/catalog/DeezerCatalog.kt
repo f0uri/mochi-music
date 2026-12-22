@@ -68,6 +68,23 @@ class DeezerCatalog(
 
     override fun track(trackId: String): Track = parseTrack(getJson("/track/$trackId"))
 
+    /** Deezer's own charts. Used for the Home shelves so nothing is invented. */
+    fun chartAlbums(limit: Int = 24): List<Album> {
+        val json = getJson("/chart/0/albums?limit=$limit")
+        return json.optJSONArray("data").mapAlbums(::parseAlbum)
+    }
+
+    fun chartTracks(limit: Int = 12): List<Track> {
+        val json = getJson("/chart/0/tracks?limit=$limit")
+        return json.optJSONArray("data").mapTracks(::parseTrack)
+    }
+
+    /** Deezer's editorial new releases. */
+    fun editorialReleases(limit: Int = 12): List<Album> {
+        val json = getJson("/editorial/0/releases?limit=$limit")
+        return json.optJSONArray("data").mapAlbums(::parseAlbum)
+    }
+
     // ---------------------------------------------------------------- internals
 
     private fun getJson(path: String): JSONObject {

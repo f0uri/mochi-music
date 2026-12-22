@@ -62,21 +62,21 @@ class PerfTest {
 
     @Test
     fun homeFirstComposition() = measure("home-first-composition") {
-        MusicApp(player = PreviewPlayer(), dark = false, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = false, checkUpdates = false)
     }
 
     @Test
     fun searchFirstComposition() = measure("search-first-composition") {
-        MusicApp(player = PreviewPlayer(), dark = false, initialTab = 1, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = false, initialTab = 1, checkUpdates = false)
     }
 
     @Test
     fun libraryFirstComposition() = measure("library-first-composition") {
-        MusicApp(player = PreviewPlayer(), dark = false, initialTab = 2, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = false, initialTab = 2, checkUpdates = false)
     }
 
     @Test
     fun nowPlayingFirstComposition() = measure("now-playing-first-composition") {
-        MusicApp(player = PreviewPlayer(), dark = false, startExpanded = true, checkUpdates = false)
+        MusicApp(player = Fixtures.player(), dark = false, startExpanded = true, checkUpdates = false)
     }
 }

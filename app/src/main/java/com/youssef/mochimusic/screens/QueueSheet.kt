@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.youssef.mochimusic.Catalog
+import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.audio.PlayerApi
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.TrackRow
@@ -43,7 +43,8 @@ internal fun QueueSheet(
                 title = current.title,
                 artist = current.artist,
                 seed = current.artSeed,
-                duration = Catalog.fmt(current.durationMs),
+                artUrl = current.artUrl,
+                duration = CatalogMap.fmt(current.durationMs),
                 onClick = onClose,
             )
         }
@@ -63,8 +64,9 @@ internal fun QueueSheet(
                     title = track.title,
                     artist = track.artist,
                     seed = track.artSeed,
+                    artUrl = track.artUrl,
                     index = i + 1,
-                    duration = Catalog.fmt(track.durationMs),
+                    duration = CatalogMap.fmt(track.durationMs),
                     trailing = {
                         MochiLucideIcon("grip-vertical", tint = scheme.onSurfaceVariant, size = 15.dp)
                     },
