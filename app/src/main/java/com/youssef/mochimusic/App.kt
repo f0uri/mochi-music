@@ -164,6 +164,9 @@ internal fun MusicApp(
         var artistToken by remember { mutableIntStateOf(0) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
         var updateBanner by remember { mutableStateOf<UpdateBannerState>(UpdateBannerState.Idle) }
+        var profilePageOpen by remember { mutableStateOf(false) }
+        var shareOpen by remember { mutableStateOf(false) }
+        var genreCovers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
 

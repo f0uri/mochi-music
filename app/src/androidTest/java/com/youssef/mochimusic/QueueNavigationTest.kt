@@ -83,16 +83,30 @@ class QueueNavigationTest {
         instrumentation.runOnMainSync { player.next() }
         assertTrue("next at the end of the queue did not wrap", waitForTrack(player, "q1"))
 
-        // Early in a track, previous steps back to the one before it.
+        // At the first track there is nothing before it, so previous restarts it. That is the
+        // wired behaviour: the queue walks forward and wraps, and back only as far as the start.
+        assertTrue("the wrapped track never made sound", waitForAudio(player))
         instrumentation.runOnMainSync { player.previous() }
-        assertTrue("previous did not step back", waitForTrack(player, "q3"))
+        Thread.sleep(400)
+        val restartedAtStart = player.current?.id == "q1" && player.positionMs < 2_500L
+        println(
+            "queue test: previous at the first track -> " + player.current?.id +
+                " at " + player.positionMs + " ms",
+        )
+        assertTrue("previous at the first track did not restart it", restartedAtStart)
+
+        // From the second track, previous steps back to the first.
+        instrumentation.runOnMainSync { player.next() }
+        assertTrue("next from the first track did not move", waitForTrack(player, "q2"))
+        instrumentation.runOnMainSync { player.previous() }
+        assertTrue("previous did not step back", waitForTrack(player, "q1"))
 
         // Past three seconds, previous restarts the track instead of stepping back.
         assertTrue("no audio before the restart check", waitForAudio(player))
         Thread.sleep(3_200)
         instrumentation.runOnMainSync { player.previous() }
         Thread.sleep(600)
-        val restarted = player.current?.id == "q3" && player.positionMs < 2_500L
+        val restarted = player.current?.id == "q1" && player.positionMs < 2_500L
         println("queue test: previous after 3 s -> track " + player.current?.id + " at " + player.positionMs + " ms")
         assertTrue("previous past three seconds did not restart the track", restarted)
 

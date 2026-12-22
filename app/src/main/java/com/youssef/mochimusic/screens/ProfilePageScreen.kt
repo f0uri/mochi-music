@@ -340,7 +340,14 @@ private fun EmptyTab(text: String, action: String?, onAction: () -> Unit) {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text, style = PosterMetaStyle, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Box(Modifier.fillMaxWidth()) {
+            Text(
+                text,
+                style = PosterMetaStyle,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         if (action != null) {
             Spacer(Modifier.height(12.dp))
             GlassCard(corner = 18.dp) {

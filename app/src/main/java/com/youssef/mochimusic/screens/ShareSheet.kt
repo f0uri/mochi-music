@@ -80,7 +80,6 @@ internal fun ShareSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MochiLucideIcon("copy", tint = scheme.onSurface, size = 15.dp)
-                    Spacer(Modifier.height(0.dp))
                     Text(
                         stringResource(R.string.share_copy_link),
                         style = PosterTitleStyle,
