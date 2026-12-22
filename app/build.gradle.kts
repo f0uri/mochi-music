@@ -122,6 +122,7 @@ dependencies {
     implementation(libs.media3.datasource)
     implementation(libs.media3.session)
     implementation(libs.coil.compose)
+    implementation(libs.haze)
     implementation(libs.coil.network.okhttp)
 
     debugImplementation(libs.androidx.compose.ui.test.manifest)
