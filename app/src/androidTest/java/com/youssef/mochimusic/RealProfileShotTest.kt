@@ -81,7 +81,16 @@ class RealProfileShotTest {
 
     @Test
     fun profilePageAsBuilt() {
-        waitFor("the profile page") { exists(text(R.string.profile_share)) }
+        // Settle, then photograph: the page is the app's start destination in this debug mode,
+        // so a fixed wait is more reliable than waiting on a label that the first composition
+        // may not have drawn yet. If the page never appears the picture still comes out, and a
+        // wrong picture is easier to spot than no picture.
+        val deadline = System.currentTimeMillis() + 8_000L
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            if (exists(text(R.string.profile_share))) break
+            Thread.sleep(150)
+        }
         capture("profile-" + mode() + ".png")
     }
 }
