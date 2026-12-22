@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
             SideEffect { activeSync = sync }
             // Debug builds only: the screenshot test signs in with the preview account so the
             // real UI can be photographed on a device with no Google account on it.
-            val previewAccount = BuildConfig.DEBUG && intent.getBooleanExtra("previewAccount", false)
+            val previewAccount = BuildConfig.DEBUG && DebugFlags.previewAccount
             MusicApp(
                 player = player,
                 driveSync = sync,
