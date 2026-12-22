@@ -73,7 +73,7 @@ internal fun HomeScreen(
             }
         },
     ) {
-        WashedPane(washArt) {
+        WashedPane(null) {
         when (state) {
             is Loadable.Loading -> SkeletonGrid(rows = 3)
             is Loadable.Failed -> RetryCard(onRetry = onRetry)
