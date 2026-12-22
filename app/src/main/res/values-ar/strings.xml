@@ -146,6 +146,9 @@
     <string name="edit_profile_name_placeholder">اسمك</string>
     <string name="edit_profile_handle_label">اسم المستخدم</string>
     <string name="edit_profile_handle_locked">اسم المستخدم كيجي من حساب Google ديالك وما يمكنش يتبدل.</string>
+    <string name="profile_empty_published_body">الأغاني اللي كتنشر كتبان هنا فملفك.</string>
+    <string name="profile_empty_liked_body">الأغاني اللي كتعجبك كتبان هنا.</string>
+    <string name="profile_empty_reposted_body">الأغاني اللي كتعاود تنشرها كتبان هنا.</string>
 </resources>
 
 

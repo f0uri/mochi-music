@@ -27,20 +27,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.youssef.mochimusic.BigTitleStyle
-import com.youssef.mochimusic.MicroStyle
-import com.youssef.mochimusic.PosterMetaStyle
-import com.youssef.mochimusic.PosterTitleStyle
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.artBrush
@@ -71,12 +69,24 @@ internal data class ProfileUi(
 
 private enum class ProfileTab { Published, Liked, Reposted }
 
+// Values are the approved sheet's own: tokens.md section 7, and the profile page CSS.
+private val NameStyle = TextStyle(fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
+private val HandleStyle = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal)
+private val StatValueStyle = TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+private val StatLabelStyle = TextStyle(fontSize = 9.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium)
+private val ButtonStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+private val TabStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold)
+private val TileTitleStyle = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
+private val TileMetaStyle = TextStyle(fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium)
+private val CountStyle = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium)
+private val EmptyTitleStyle = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+private val EmptyBodyStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
+
 /**
- * The profile page, reached from the account sheet.
- *
- * Geometry follows the approved direction exactly: a 2.55:1 cover, a 92dp photo centred on its
- * lower edge with half of it over the cover, the display name anchored 6px above that edge and
- * growing upward so a two-line name extends into the cover, and the handle 5px below it.
+ * The profile page, drawn to the approved sheet rather than to taste: a 200px cover with its two
+ * scrims, the 92px photo straddling the cover edge, the display name growing upward from that
+ * edge and the handle just below it, then the numbers, the two buttons, the three tabs and the
+ * 3:4 grid.
  */
 @Composable
 internal fun ProfilePageScreen(
@@ -92,17 +102,16 @@ internal fun ProfilePageScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     var tab by remember { mutableStateOf(ProfileTab.Liked) }
+    var reposted by remember { mutableStateOf(setOf<String>()) }
+    var saved by remember { mutableStateOf(setOf<String>()) }
     val likedLabel = stringResource(R.string.profile_tab_liked)
+    val isDark = scheme.isDark
 
-    // The page owns its own background: it is drawn over whatever was on screen, and a
-    // transparent page over Home reads as two screens at once.
     Box(modifier.fillMaxSize()) {
-    com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        val photoSize = 92.dp
-        val textStart = 16.dp + photoSize + 14.dp
-        Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().aspectRatio(2.55f)) {
+        com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
+
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Box(Modifier.fillMaxWidth().height(200.dp)) {
                 if (profile.coverUrl != null) {
                     AsyncImage(
                         model = profile.coverUrl,
@@ -111,264 +120,302 @@ internal fun ProfilePageScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(artBrush(7).let { scheme.primary.copy(alpha = 0.55f) }, scheme.background))))
-                }
-                // A scrim along the bottom of the cover, so the name is legible whatever the
-                // photograph is and whichever theme is on. Without it a dark name on a dark
-                // cover disappears, which is exactly what the dark render showed.
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.42f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.62f),
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.linearGradient(
+                                listOf(
+                                    scheme.primary.copy(alpha = 0.62f),
+                                    scheme.primary.copy(alpha = 0.22f),
+                                    Color(0xFF7A5CFF).copy(alpha = 0.46f),
+                                ),
                             ),
                         ),
-                )
+                    )
+                }
+                // Top scrim so the controls read on any photograph.
                 Box(
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp)
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .testTag("profile_close")
-                        .clickable { tap.open(); onClose() },
-                    contentAlignment = Alignment.Center,
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.52f),
+                            0.30f to Color.Black.copy(alpha = 0.10f),
+                            0.62f to Color.Transparent,
+                        ),
+                    ),
+                )
+                // Bottom fade into the page, from 52% down.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0.52f to Color.Transparent,
+                            1f to if (isDark) Color(0xFF09090E).copy(alpha = 0.95f) else Color(0xFFF7F7FB).copy(alpha = 0.97f),
+                        ),
+                    ),
+                )
+
+                GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 56.dp, start = 16.dp).testTag("profile_close")) {
+                    MochiLucideIcon("chevron-down", tint = scheme.onSurface, size = 17.dp)
+                }
+                Row(
+                    Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    MochiLucideIcon("chevron-down", tint = Color.White, size = 18.dp)
+                    GlassCircle(onClick = { tap.tap(); onEdit() }) {
+                        MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)
+                    }
+                    GlassCircle(onClick = { tap.tap(); onShare() }) {
+                        MochiLucideIcon("grip-vertical", tint = scheme.onSurface, size = 17.dp)
+                    }
                 }
 
-                // The name's baseline sits a few pixels above the cover's edge, and it grows
-                // upward when it wraps, so the header reads as part of the artwork.
+                // The name's baseline sits 6px above the cover edge and it grows upward.
                 Row(
                     Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = textStart, end = 16.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(start = 120.dp, end = 16.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
                     Text(
                         profile.displayName,
-                        style = BigTitleStyle.copy(
-                            shadow = androidx.compose.ui.graphics.Shadow(
-                                color = Color.Black.copy(alpha = 0.45f),
-                                offset = androidx.compose.ui.geometry.Offset(0f, 1.5f),
-                                blurRadius = 8f,
-                            ),
-                        ),
+                        style = NameStyle,
                         color = Color.White,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(end = if (profile.verified) 4.dp else 0.dp),
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (profile.verified) {
-                        // Instagram's badge, at the size and alignment the check has always had:
-                        // after the name in English, on the other side of it in Arabic.
-                        com.youssef.mochimusic.components.VerifiedBadge(size = 17.dp)
+                        Spacer(Modifier.width(5.dp))
+                        com.youssef.mochimusic.components.VerifiedBadge(
+                            size = 17.dp,
+                            modifier = Modifier.padding(top = 3.dp),
+                        )
+                    }
+                }
+
+                // The photo straddles the edge: half above, half below, on the leading side.
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp)
+                        .offset(y = 46.dp)
+                        .size(92.dp)
+                        .clip(CircleShape)
+                        .background(artBrush(profile.handle.hashCode() and 0x7fffffff))
+                        .border(3.dp, if (isDark) Color(0xFF101016).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.92f), CircleShape)
+                        .clickable { tap.tap(); onEdit() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (profile.photoUrl != null) {
+                        AsyncImage(
+                            model = profile.photoUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        MochiLucideIcon(artGlyph(profile.handle.hashCode()), tint = Color.White.copy(alpha = 0.6f), size = 34.dp)
                     }
                 }
             }
 
-            // The photo, on the leading side, centred on the edge: half above, half below.
-            Box(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp)
-                    .offset(y = photoSize / 2)
-                    .size(photoSize)
-                    .clip(CircleShape)
-                    .background(artBrush(profile.handle.hashCode() and 0x7fffffff))
-                    .border(2.dp, scheme.background, CircleShape)
-                    .clickable { tap.open(); onEdit() },
-                contentAlignment = Alignment.Center,
+            // The handle starts 5px below the edge, on the page colour.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 120.dp, end = 16.dp, top = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (profile.photoUrl != null) {
-                    AsyncImage(
-                        model = profile.photoUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    MochiLucideIcon(artGlyph(profile.handle.hashCode()), tint = Color.White.copy(alpha = 0.5f), size = 34.dp)
-                }
+                Text(
+                    com.youssef.mochimusic.bidiHandle(profile.handle),
+                    style = HandleStyle,
+                    color = scheme.onSurfaceVariant,
+                )
             }
-        }
+            Spacer(Modifier.height(46.dp))
 
-        // The handle starts just below the edge, on the page colour, beside the photo.
-        Row(
-            Modifier.fillMaxWidth().padding(start = textStart, end = 16.dp, top = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                com.youssef.mochimusic.bidiHandle(profile.handle),
-                style = PosterMetaStyle,
-                color = scheme.onSurfaceVariant,
-            )
-        }
-        // Clear the lower half of the photo before the numbers start.
-        Spacer(Modifier.height(photoSize / 2))
+            StatsRow(profile)
+            Spacer(Modifier.height(11.dp))
 
-        Spacer(Modifier.height(14.dp))
-        StatsRow(profile)
-        Spacer(Modifier.height(14.dp))
-
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassCard(Modifier.weight(1f), corner = 20.dp) {
-                Row(
-                    Modifier.fillMaxWidth().clickable { tap.tap(); onEdit() }.padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // Primary: the accent, filled, with its own shadow.
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(MochiRoundedRectangle(19.dp))
+                        .background(scheme.primary)
+                        .clickable { tap.tap(); onEdit() },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    MochiLucideIcon("pencil", tint = scheme.onSurface, size = 15.dp)
-                    Spacer(Modifier.width(7.dp))
-                    Text(stringResource(R.string.profile_edit), style = PosterTitleStyle, color = scheme.onSurface)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MochiLucideIcon("pencil", tint = Color.White, size = 15.dp)
+                        Spacer(Modifier.width(7.dp))
+                        Text(stringResource(R.string.profile_edit), style = ButtonStyle, color = Color.White)
+                    }
+                }
+                // Secondary: glass.
+                GlassCard(Modifier.weight(1f).height(38.dp), corner = 19.dp) {
+                    Row(
+                        Modifier.fillMaxSize().clickable { tap.tap(); onShare() },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MochiLucideIcon("share", tint = scheme.onSurface, size = 15.dp)
+                        Spacer(Modifier.width(7.dp))
+                        Text(stringResource(R.string.profile_share), style = ButtonStyle, color = scheme.onSurface)
+                    }
                 }
             }
-            GlassCard(Modifier.weight(1f), corner = 20.dp) {
-                Row(
-                    Modifier.fillMaxWidth().clickable { tap.tap(); onShare() }.padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    MochiLucideIcon("share", tint = scheme.onSurface, size = 15.dp)
-                    Spacer(Modifier.width(7.dp))
-                    Text(stringResource(R.string.profile_share), style = PosterTitleStyle, color = scheme.onSurface)
+
+            Spacer(Modifier.height(11.dp))
+            GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(40.dp), corner = 20.dp) {
+                Row(Modifier.fillMaxSize().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TabItem(stringResource(R.string.profile_tab_published), "tab_published", tab == ProfileTab.Published, Modifier.weight(1f)) {
+                        tap.tick(); tab = ProfileTab.Published
+                    }
+                    TabItem(stringResource(R.string.profile_tab_liked), "tab_liked", tab == ProfileTab.Liked, Modifier.weight(1f)) {
+                        tap.tick(); tab = ProfileTab.Liked
+                    }
+                    TabItem(stringResource(R.string.profile_tab_reposted), "tab_reposted", tab == ProfileTab.Reposted, Modifier.weight(1f)) {
+                        tap.tick(); tab = ProfileTab.Reposted
+                    }
                 }
             }
-        }
 
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TabChip(stringResource(R.string.profile_tab_published), tab == ProfileTab.Published, "tab_published", Modifier.weight(1f)) {
-                tap.tick(); tab = ProfileTab.Published
-            }
-            TabChip(stringResource(R.string.profile_tab_liked), tab == ProfileTab.Liked, "tab_liked", Modifier.weight(1f)) {
-                tap.tick(); tab = ProfileTab.Liked
-            }
-            TabChip(stringResource(R.string.profile_tab_reposted), tab == ProfileTab.Reposted, "tab_reposted", Modifier.weight(1f)) {
-                tap.tick(); tab = ProfileTab.Reposted
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-        var reposted by remember { mutableStateOf(setOf<String>()) }
-        var saved by remember { mutableStateOf(setOf<String>()) }
-        when (tab) {
-            ProfileTab.Published -> EmptyTab(
-                text = stringResource(R.string.profile_empty_published),
-                action = stringResource(R.string.profile_publish_song),
-                onAction = { tap.tap() },
-            )
-            ProfileTab.Reposted -> EmptyTab(text = stringResource(R.string.profile_empty_reposted), action = null, onAction = {})
-            ProfileTab.Liked -> {
-                if (likedTracks.isEmpty()) {
-                    EmptyTab(text = stringResource(R.string.profile_empty_liked), action = null, onAction = {})
-                } else {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        likedTracks.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                pair.forEach { track ->
-                                    ProfileCard(
-                                        track = track,
-                                        liked = true,
-                                        reposted = track.id in reposted,
-                                        saved = track.id in saved,
-                                        onLike = { tap.tap(); onToggleLike(track.id) },
-                                        onRepost = { tap.tap(); reposted = reposted.toggle(track.id) },
-                                        onSave = { tap.tap(); saved = saved.toggle(track.id) },
-                                        modifier = Modifier.weight(1f),
-                                        onClick = { tap.tap(); onPlay(track, likedTracks, likedLabel) },
-                                    )
+            Spacer(Modifier.height(13.dp))
+            when (tab) {
+                ProfileTab.Published -> EmptyTab(
+                    text = stringResource(R.string.profile_empty_published),
+                    body = stringResource(R.string.profile_empty_published_body),
+                    action = stringResource(R.string.profile_publish_song),
+                    onAction = { tap.tap() },
+                )
+                ProfileTab.Reposted -> EmptyTab(
+                    text = stringResource(R.string.profile_empty_reposted),
+                    body = stringResource(R.string.profile_empty_reposted_body),
+                    action = null,
+                    onAction = {},
+                )
+                ProfileTab.Liked -> {
+                    if (likedTracks.isEmpty()) {
+                        EmptyTab(
+                            text = stringResource(R.string.profile_empty_liked),
+                            body = stringResource(R.string.profile_empty_liked_body),
+                            action = null,
+                            onAction = {},
+                        )
+                    } else {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(13.dp),
+                        ) {
+                            likedTracks.chunked(2).forEach { pair ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                                    pair.forEach { track ->
+                                        ProfileTile(
+                                            track = track,
+                                            liked = true,
+                                            reposted = track.id in reposted,
+                                            saved = track.id in saved,
+                                            onLike = { tap.tap(); onToggleLike(track.id) },
+                                            onRepost = { tap.tap(); reposted = reposted.toggle(track.id) },
+                                            onSave = { tap.tap(); saved = saved.toggle(track.id) },
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { tap.tap(); onPlay(track, likedTracks, likedLabel) },
+                                        )
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                                 }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(40.dp))
         }
-        Spacer(Modifier.height(40.dp))
     }
+}
+
+private fun Set<String>.toggle(id: String): Set<String> = if (id in this) this - id else this + id
+
+/** A 36dp glass circle, the sheet's own control size. */
+@Composable
+private fun GlassCircle(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    GlassCard(modifier.size(36.dp), corner = 18.dp) {
+        Box(Modifier.fillMaxSize().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            content()
+        }
     }
 }
 
 @Composable
 private fun StatsRow(profile: ProfileUi) {
     val scheme = MochiTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        Stat(abbreviate(profile.playlists.toLong()), stringResource(R.string.profile_stat_playlists), scheme.onSurface, scheme.onSurfaceVariant)
-        Stat(abbreviate(profile.liked.toLong()), stringResource(R.string.profile_stat_liked), scheme.onSurface, scheme.onSurfaceVariant)
-        Stat(abbreviate(profile.followers), stringResource(R.string.profile_stat_followers), scheme.onSurface, scheme.onSurfaceVariant)
-        Stat(abbreviate(profile.downloaded.toLong()), stringResource(R.string.profile_stat_downloaded), scheme.onSurface, scheme.onSurfaceVariant)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        Stat(abbreviate(profile.playlists.toLong()), stringResource(R.string.profile_stat_playlists), scheme, Modifier.weight(1f))
+        Stat(abbreviate(profile.liked.toLong()), stringResource(R.string.profile_stat_liked), scheme, Modifier.weight(1f))
+        Stat(abbreviate(profile.followers), stringResource(R.string.profile_stat_followers), scheme, Modifier.weight(1f))
+        Stat(abbreviate(profile.downloaded.toLong()), stringResource(R.string.profile_stat_downloaded), scheme, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun Stat(value: String, label: String, valueColor: Color, labelColor: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            value,
-            style = BigTitleStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-            color = valueColor,
-            // Tabular figures so 0 and 1.2M take the same width and nothing shifts.
-            modifier = Modifier.width(52.dp),
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(label, style = MicroStyle, color = labelColor)
+private fun Stat(value: String, label: String, scheme: ui.feice.mochi.theme.MochiColorScheme, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = StatValueStyle, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(1.dp))
+        Text(label, style = StatLabelStyle, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
-/** 1.2K / 1.2M in English, 1.2 ألف / 1.2 مليون in Arabic. */
+/** 1.2K / 1.2M in English, 1.2 ألف / 1.2 مليون in Arabic, one decimal, no trailing .0. */
 @Composable
-private fun abbreviate(value: Long): String = when {
-    value >= 1_000_000 -> "%.1f".format(value / 1_000_000.0) + "M"
-    value >= 1_000 -> "%.1f".format(value / 1_000.0) + "K"
-    else -> value.toString()
+private fun abbreviate(value: Long): String {
+    val arabic = stringResource(R.string.profile_stat_liked) != "Liked"
+    fun one(x: Double): String {
+        val text = String.format("%.1f", x)
+        return if (text.endsWith(".0")) text.dropLast(2) else text
+    }
+    return when {
+        value >= 1_000_000 -> one(value / 1_000_000.0) + if (arabic) " مليون" else "M"
+        value >= 1_000 -> one(value / 1_000.0) + if (arabic) " ألف" else "K"
+        else -> value.toString()
+    }
 }
 
 @Composable
-private fun TabChip(
-    label: String,
-    selected: Boolean,
-    tag: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
+private fun TabItem(label: String, tag: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val scheme = MochiTheme.colorScheme
-    GlassCard(modifier, corner = 18.dp) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .testTag(tag)
-                .clickable(onClick = onClick)
-                .background(if (selected) scheme.primary.copy(alpha = 0.16f) else Color.Transparent)
-                .padding(vertical = 9.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                label,
-                style = PosterTitleStyle,
-                color = if (selected) scheme.primary else scheme.onSurfaceVariant,
-            )
-        }
+    Box(
+        modifier
+            .fillMaxSize()
+            .clip(MochiRoundedRectangle(16.dp))
+            .background(if (selected) scheme.primary else Color.Transparent)
+            .testTag(tag)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = TabStyle,
+            color = if (selected) Color.White else scheme.onSurfaceVariant,
+        )
     }
 }
-
-private fun Set<String>.toggle(id: String): Set<String> =
-    if (id in this) this - id else this + id
 
 /**
- * One item in the grid: the cover with its two marks, then title and artist, then the menu.
- *
- * The heart sits top-trailing and the repost mark top-leading, both on the cover, both small
- * enough not to cover the artwork. The 24dp capsule opens Like / Repost / Save as one glass
- * card with a check on whatever is already true, and a reposted item says who reposted it
- * underneath, because a mark with no name is a rumour.
+ * One item in the grid: 3:4 art, the heart top-trailing, the repost chip top-leading, the
+ * overflow capsule bottom-trailing, then title, artist and the counts row.
  */
 @Composable
-private fun ProfileCard(
+private fun ProfileTile(
     track: Track,
     liked: Boolean,
     reposted: Boolean,
@@ -382,8 +429,16 @@ private fun ProfileCard(
     val scheme = MochiTheme.colorScheme
     val tap = rememberTap()
     var menuOpen by remember { mutableStateOf(false) }
+
     Column(modifier) {
-        Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(MochiRoundedRectangle(16.dp)).background(artBrush(track.artSeed)).clickable(onClick = onClick)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.75f)
+                .clip(MochiRoundedRectangle(18.dp))
+                .background(artBrush(track.artSeed))
+                .clickable(onClick = onClick),
+        ) {
             if (track.artUrl != null) {
                 AsyncImage(
                     model = track.artUrl,
@@ -394,173 +449,144 @@ private fun ProfileCard(
             }
             Box(
                 Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.18f),
+                            0.34f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.10f),
+                        ),
+                    ),
+            )
+
+            // Heart: 30dp, top 6, end 6, on its own frosted disc.
+            Box(
+                Modifier
                     .align(Alignment.TopEnd)
-                    .padding(4.dp)
+                    .padding(top = 6.dp, end = 6.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.28f)),
+                    .background(Color(0xFF0A0C12).copy(alpha = 0.42f))
+                    .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                    .testTag("poster_like")
+                    .clickable { tap.tap(); onLike() },
+                contentAlignment = Alignment.Center,
             ) {
-                com.youssef.mochimusic.components.LikeButton(liked = liked, onToggle = onLike, size = 15.dp)
+                MochiLucideIcon(
+                    "heart",
+                    tint = if (liked) Color(0xFFFF375F) else Color.White,
+                    size = 15.dp,
+                )
             }
+
             if (reposted) {
                 Box(
                     Modifier
                         .align(Alignment.TopStart)
-                        .padding(4.dp)
+                        .padding(top = 7.dp, start = 7.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .padding(3.dp),
+                        .background(scheme.primary.copy(alpha = 0.92f))
+                        .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    RepostMark(tint = Color.White, size = 12.dp)
+                    com.youssef.mochimusic.components.RepostMark(tint = Color.White, size = 13.dp)
                 }
             }
 
-            // The menu: one 24dp capsule, three rows, a check on whatever is already true.
-            Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
-                Box(
-                    Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .clickable { tap.tap(); menuOpen = !menuOpen }
-                        .testTag("poster_menu"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CapsuleDots(tint = Color.White)
-                }
+            // Overflow: 24dp, bottom 7, end 7.
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 7.dp, end = 7.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF0A0C12).copy(alpha = 0.46f))
+                    .testTag("poster_menu")
+                    .clickable { tap.tap(); menuOpen = !menuOpen },
+                contentAlignment = Alignment.Center,
+            ) {
+                com.youssef.mochimusic.components.CapsuleDots(tint = Color.White)
             }
+
             if (menuOpen) {
-                GlassCard(Modifier.align(Alignment.BottomEnd).padding(bottom = 32.dp, end = 4.dp), corner = 16.dp) {
+                GlassCard(
+                    Modifier.align(Alignment.BottomEnd).padding(bottom = 36.dp, end = 7.dp),
+                    corner = 16.dp,
+                ) {
                     Column(Modifier.padding(vertical = 4.dp)) {
-                        MenuRow(stringResource(R.string.menu_like), checked = liked) { tap.tap(); onLike(); menuOpen = false }
-                        MenuRow(stringResource(R.string.menu_repost), checked = reposted) { tap.tap(); onRepost(); menuOpen = false }
-                        MenuRow(stringResource(R.string.menu_save), checked = saved) { tap.tap(); onSave(); menuOpen = false }
+                        MenuRow(stringResource(R.string.menu_like), liked) { tap.tap(); onLike(); menuOpen = false }
+                        MenuRow(stringResource(R.string.menu_repost), reposted) { tap.tap(); onRepost(); menuOpen = false }
+                        MenuRow(stringResource(R.string.menu_save), saved) { tap.tap(); onSave(); menuOpen = false }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(7.dp))
-        Text(track.title, style = PosterTitleStyle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(track.artist, style = PosterMetaStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+        Spacer(Modifier.height(6.dp))
+        Text(track.title, style = TileTitleStyle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(1.dp))
+        Text(track.artist, style = TileMetaStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (reposted) {
             Spacer(Modifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RepostMark(tint = scheme.primary, size = 11.dp)
-                Text(
-                    stringResource(R.string.profile_reposted_by),
-                    style = MicroStyle,
-                    color = scheme.primary,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
+                com.youssef.mochimusic.components.RepostMark(tint = scheme.primary, size = 10.dp)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.profile_reposted_by), style = CountStyle, color = scheme.primary)
             }
         }
     }
 }
 
-/** One row of the item menu: label, and a check when the item is already in that state. */
 @Composable
 private fun MenuRow(label: String, checked: Boolean, onClick: () -> Unit) {
     val scheme = MochiTheme.colorScheme
     Row(
-        Modifier
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = PosterTitleStyle, color = scheme.onSurface, modifier = Modifier.width(78.dp))
+        Text(label, style = ButtonStyle, color = scheme.onSurface, modifier = Modifier.width(78.dp))
         if (checked) {
-            CheckMark(tint = scheme.primary, size = 13.dp)
+            com.youssef.mochimusic.components.CheckMark(tint = scheme.primary, size = 13.dp)
         }
     }
 }
 
 @Composable
-private fun EmptyTab(text: String, action: String?, onAction: () -> Unit) {
+private fun EmptyTab(text: String, body: String, action: String?, onAction: () -> Unit) {
     val scheme = MochiTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 30.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            Text(
-                text,
-                style = PosterMetaStyle,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
-        if (action != null) {
-            Spacer(Modifier.height(12.dp))
-            GlassCard(corner = 18.dp) {
-                Box(Modifier.clickable(onClick = onAction).padding(horizontal = 16.dp, vertical = 9.dp)) {
-                    Text(action, style = PosterTitleStyle, color = scheme.primary)
-                }
+        GlassCard(Modifier.size(62.dp), corner = 31.dp) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                MochiLucideIcon("library", tint = scheme.onSurfaceVariant, size = 26.dp)
             }
         }
-    }
-}
-
-/**
- * The marks are drawn rather than looked up by name: a name the icon set does not have is a
- * crash on his phone, and a dot, a check and a repost arrow are three shapes.
- */
-@Composable
-private fun CapsuleDots(tint: Color) {
-    androidx.compose.foundation.Canvas(Modifier.size(13.dp)) {
-        val r = size.minDimension / 12f
-        val cy = size.height / 2f
-        listOf(0.24f, 0.5f, 0.76f).forEach { fx ->
-            drawCircle(tint, radius = r, center = androidx.compose.ui.geometry.Offset(size.width * fx, cy))
-        }
-    }
-}
-
-@Composable
-private fun CheckMark(tint: Color, size: androidx.compose.ui.unit.Dp) {
-    androidx.compose.foundation.Canvas(Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * 0.18f, h * 0.54f)
-            lineTo(w * 0.42f, h * 0.78f)
-            lineTo(w * 0.84f, h * 0.24f)
-        }
-        drawPath(
-            path,
-            tint,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(
-                width = w * 0.16f,
-                cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                join = androidx.compose.ui.graphics.StrokeJoin.Round,
-            ),
+        Spacer(Modifier.height(14.dp))
+        Text(text, style = EmptyTitleStyle, color = scheme.onSurface, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            body,
+            style = EmptyBodyStyle,
+            color = scheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(236.dp),
         )
-    }
-}
-
-/** Two arrows chasing each other: the repost mark. */
-@Composable
-private fun RepostMark(tint: Color, size: androidx.compose.ui.unit.Dp) {
-    androidx.compose.foundation.Canvas(Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-            width = w * 0.13f,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-        )
-        drawArc(
-            color = tint,
-            startAngle = 40f,
-            sweepAngle = 250f,
-            useCenter = false,
-            topLeft = androidx.compose.ui.geometry.Offset(w * 0.18f, h * 0.18f),
-            size = androidx.compose.ui.geometry.Size(w * 0.64f, h * 0.64f),
-            style = stroke,
-        )
-        val head = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * 0.58f, h * 0.10f)
-            lineTo(w * 0.86f, h * 0.26f)
-            lineTo(w * 0.56f, h * 0.38f)
-            close()
+        if (action != null) {
+            Spacer(Modifier.height(14.dp))
+            Box(
+                Modifier
+                    .height(36.dp)
+                    .clip(MochiRoundedRectangle(18.dp))
+                    .background(scheme.primary)
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(action, style = TabStyle, color = Color.White)
+            }
         }
-        drawPath(head, tint)
     }
 }
