@@ -82,6 +82,9 @@ internal fun MusicApp(
     initialLibraryScroll: Int = 0,
     language: String = LocaleStore.ARABIC,
     onLanguageChange: (String) -> Unit = {},
+    initialHome: Loadable<HomeData>? = null,
+    initialSearch: Loadable<SearchData>? = null,
+    initialLiked: Loadable<List<Track>>? = null,
     checkUpdates: Boolean = true,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
@@ -124,18 +127,20 @@ internal fun MusicApp(
         var searchQuery by rememberSaveable { mutableStateOf(initialQuery) }
         val repository = remember { MusicRepository() }
         var reloadToken by remember { mutableIntStateOf(0) }
-        var home by remember { mutableStateOf<Loadable<HomeData>>(Loadable.Loading) }
-        var searchState by remember { mutableStateOf<Loadable<SearchData>>(Loadable.Loading) }
-        var likedTracks by remember { mutableStateOf<Loadable<List<Track>>>(Loadable.Loading) }
+        var home by remember { mutableStateOf(initialHome ?: Loadable.Loading) }
+        var searchState by remember { mutableStateOf(initialSearch ?: Loadable.Loading) }
+        var likedTracks by remember { mutableStateOf(initialLiked ?: Loadable.Loading) }
 
         // Catalog reads never block a frame: each screen draws its own state.
         LaunchedEffect(reloadToken) {
+            if (initialHome != null) return@LaunchedEffect
             home = Loadable.Loading
             home = runCatching { Loadable.Ready(repository.home()) }
                 .getOrElse { Loadable.Failed(retryable = true) }
         }
 
         LaunchedEffect(searchQuery, reloadToken) {
+            if (initialSearch != null) return@LaunchedEffect
             if (searchQuery.isBlank()) {
                 searchState = Loadable.Ready(SearchData(emptyList(), emptyList(), emptyList()))
                 return@LaunchedEffect
@@ -147,6 +152,7 @@ internal fun MusicApp(
         }
 
         LaunchedEffect(libraryState.liked, reloadToken) {
+            if (initialLiked != null) return@LaunchedEffect
             likedTracks = Loadable.Loading
             likedTracks = runCatching { Loadable.Ready(repository.tracksByIds(libraryState.liked.toList())) }
                 .getOrElse { Loadable.Failed(retryable = true) }
