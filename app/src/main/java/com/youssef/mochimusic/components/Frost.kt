@@ -11,7 +11,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -73,11 +72,25 @@ internal class Veil(private val stops: List<Pair<Float, Color>>) {
         )
     }
 
-    val brush: Brush
-        get() {
-            val pairs = stops.map { it.second to it.first }.toTypedArray()
-            return Brush.verticalGradient(*pairs)
-        }
+}
+
+/**
+ * Paints the veil over the whole wash.
+ *
+ * Drawn as a stack of thin bands rather than a Brush: this Compose version's gradient builder
+ * takes evenly spaced colours, and the sheet's stops are not even (0, 40%, 100%). Bands let the
+ * stops land where the sheet puts them.
+ */
+internal fun DrawScope.drawVeil(veil: Veil) {
+    val steps = 96
+    val band = size.height / steps
+    for (i in 0 until steps) {
+        drawRect(
+            color = veil.at(i / (steps - 1f)),
+            topLeft = Offset(0f, band * i),
+            size = Size(size.width, band + 1f),
+        )
+    }
 }
 
 /** tokens.md section 3, dark. */
