@@ -90,12 +90,16 @@ internal fun MusicApp(
     initialSearch: Loadable<SearchData>? = null,
     initialLiked: Loadable<List<Track>>? = null,
     checkUpdates: Boolean = true,
+    // Renders and tests show the app itself, never the first-run entry screen.
+    skipEntry: Boolean = false,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
 
     // First run only: the entry screen. Guest entry is a real choice and never nags again.
     val entryContext = LocalContext.current
-    var entered by remember { mutableStateOf(com.youssef.mochimusic.data.EntryGate.seen(entryContext)) }
+    var entered by remember {
+        mutableStateOf(skipEntry || com.youssef.mochimusic.data.EntryGate.seen(entryContext))
+    }
     if (!entered) {
         val entryScope = rememberCoroutineScope()
         MochiIosTheme(isDark = isDark, textStyles = TightTextStyles) {

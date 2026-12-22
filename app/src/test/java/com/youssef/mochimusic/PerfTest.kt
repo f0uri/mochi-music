@@ -62,7 +62,8 @@ class PerfTest {
 
     @Test
     fun homeFirstComposition() = measure("home-first-composition") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, checkUpdates = false)
@@ -70,7 +71,8 @@ class PerfTest {
 
     @Test
     fun searchFirstComposition() = measure("search-first-composition") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, initialTab = 1, checkUpdates = false)
@@ -78,7 +80,8 @@ class PerfTest {
 
     @Test
     fun libraryFirstComposition() = measure("library-first-composition") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, initialTab = 2, checkUpdates = false)
@@ -86,7 +89,8 @@ class PerfTest {
 
     @Test
     fun nowPlayingFirstComposition() = measure("now-playing-first-composition") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, startExpanded = true, checkUpdates = false)

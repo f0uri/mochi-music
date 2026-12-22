@@ -36,7 +36,8 @@ class ArabicScreenshotTest {
 
     @Test
     fun homeLight() = shoot("20-ar-home-light") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, checkUpdates = false)
@@ -44,7 +45,8 @@ class ArabicScreenshotTest {
 
     @Test
     fun homeDark() = shoot("21-ar-home-dark") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = true, checkUpdates = false)
@@ -52,7 +54,8 @@ class ArabicScreenshotTest {
 
     @Test
     fun libraryLight() = shoot("22-ar-library-light") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, initialTab = 2, checkUpdates = false)
@@ -60,7 +63,8 @@ class ArabicScreenshotTest {
 
     @Test
     fun libraryDark() = shoot("23-ar-library-dark") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = true, initialTab = 2, checkUpdates = false)
@@ -68,7 +72,8 @@ class ArabicScreenshotTest {
 
     @Test
     fun nowPlayingLight() = shoot("24-ar-now-playing-light") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, startExpanded = true, checkUpdates = false)
@@ -76,7 +81,8 @@ class ArabicScreenshotTest {
 
     @Test
     fun nowPlayingDark() = shoot("25-ar-now-playing-dark") {
-        MusicApp(player = Fixtures.player(),
+        MusicApp(
+            skipEntry = true,player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
             initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = true, startExpanded = true, checkUpdates = false)
@@ -85,6 +91,7 @@ class ArabicScreenshotTest {
     @Test
     fun profileSignedOutLight() = shoot("26-ar-account-light") {
         MusicApp(
+            skipEntry = true,
             player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
@@ -99,6 +106,7 @@ class ArabicScreenshotTest {
     @Test
     fun profileSignedOutDark() = shoot("27-ar-account-dark") {
         MusicApp(
+            skipEntry = true,
             player = Fixtures.player(),
             initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
             initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
