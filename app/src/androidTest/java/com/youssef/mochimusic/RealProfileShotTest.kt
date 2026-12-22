@@ -83,7 +83,7 @@ class RealProfileShotTest {
 
     private fun openProfile() {
         openAccountSheet()
-        rule.onAllNodesWithText("f0uri", substring = true)[0].performTouchInput { click() }
+        rule.onAllNodesWithText("Youssef", substring = true)[0].performTouchInput { click() }
         waitFor("the profile page") { exists(text(R.string.profile_share)) }
     }
 
