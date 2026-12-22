@@ -20,12 +20,12 @@ today; "unverified" means I have not re-checked it in this pass and am not claim
 | Glass pane, light | `rgba(255,255,255,.72)` | white at .72 | matches |
 | Glass border | 1px `rgba(255,255,255,.17)` dark / `#fff` light | 1dp, same colours | matches |
 | Inner top hairline | `inset 0 1px 0 rgba(255,255,255,.20)` dark / `#fff` light | 1dp line at the top of the pane | matches |
-| Glass shadow | dark `0 14px 34px rgba(0,0,0,.42)`, light `0 12px 26px rgba(30,30,70,.14)` | 18dp dark / 14dp light with those colours | elevation is approximate; colour matches |
-| Glass saturation | 1.7 dark / 1.5 light | 1.6 both | deviation, small: one value where the sheet has two |
+| Glass shadow | dark `0 14px 34px rgba(0,0,0,.42)`, light `0 12px 26px rgba(30,30,70,.14)` | 18dp dark / 14dp light, spot colour the sheet's | **approximate by construction**: Compose elevation is not a CSS box-shadow, so the spread cannot be expressed; 18dp is the closest match for 14px offset + 34px blur |
+| Glass saturation | 1.7 dark / 1.5 light | 1.7 dark, 1.5 light | matches (was 1.6 for both; fixed today) |
 | Glass blur | `backdrop-filter: blur(26px)` | the wash publishes a 40px copy of its artwork and each card samples the part under itself | implemented without a backdrop filter, because Compose has none; the colour inside a card is the colour behind it |
 | Wash veil, dark | `linear-gradient(rgba(8,8,14,.30) 0%, rgba(5,5,10,.52) 40%, rgba(2,2,4,.80) 100%)` | same three stops | matches (it was one flat .78 until today) |
 | Wash veil, light | `rgba(252,252,255,.34) 0%, rgba(249,249,253,.72) 42%, rgba(246,246,250,.90) 100%` | same three stops | matches |
-| Wash image | `blur(24px) saturate(1.95) brightness(1.04) contrast(1.04)`, `inset:-90px`, `scale(1.18)`; light `blur(24px) saturate(1.45) brightness(1.35)` | `blur(70.dp)`, no saturate, no brightness, no scale | **deviation**: the blur radius does not match the sheet's and the colour filters are missing. Needs a decision, not a guess. |
+| Wash image | `blur(24px) saturate(1.95) brightness(1.04) contrast(1.04)`, `inset:-90px`, `scale(1.18)`; light `blur(24px) saturate(1.45) brightness(1.35)` | blur 24dp, saturation 1.95/1.45, brightness 1.04/1.35, contrast 1.04/1.0, as one colour matrix, scale 1.18 | matches, except `inset:-90px`: a Compose child cannot be laid out past its parent, so the 1.18 scale carries that intent instead of the negative inset |
 | Wash source | the playing track's cover | playing track, else a screen's own cover (`WashArtSource`, added today), else the first Home cover | matches the sheet's behaviour, and now covers album and genre pages |
 
 ## Cards and controls
@@ -35,7 +35,7 @@ today; "unverified" means I have not re-checked it in this pass and am not claim
 | Poster card | `.poster glass`, radius 20, padding 5/5/10, art radius 16 at aspect 1/1.22, title 12/15 600, meta 10/13 | glass, radius 20, padding 5/5/5/10, art radius 16, ratio 0.82 (= 1/1.22) | matches |
 | Category tile | 2 columns, gap 10, ratio 1.62, radius 18, padding 11, 1px `rgba(255,255,255,.22)`, name 13/16 700 white, glyph chip 34 radius 11 | not glass by design; values not re-checked this pass | unverified |
 | Section label | 10/12 600, letter-spacing .9, capsule radius 12, padding 6/11 | micro style, uppercased | unverified on letter-spacing and padding |
-| Recent tile | height 52, radius 16, art 36 radius 10, gap 9, text 12/15 600 | radius 12, art 38, padding 6 | **deviation**: radius 12 vs 16, art 38 vs 36 |
+| Recent tile | height 52, radius 16, art 36 radius 10, gap 9, text 12/15 600 | radius 16, art 36 radius 10, gap 9, text 12/15 600 | matches (radius and cover size were 12 and 38; fixed today) |
 | Nav bar | 274x62, radius 31, bottom 24; tab 86x50 radius 25; active pill `rgba(10,132,255,.16)` + 1px `.30`; label 10/600 | MochiTabScaffold; not re-checked this pass | unverified |
 | Mini player | 56 high, radius 20, padding 0 8, art 40 radius 10, title 13/17, artist 11/14, button 34 radius 17 | glass, radius 20 | partially verified |
 | Segmented control | height 34, radius 17, padding 3, gap 2, item 11.5/600 radius 14 | not re-checked this pass | unverified |
