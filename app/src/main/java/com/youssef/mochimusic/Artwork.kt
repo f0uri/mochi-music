@@ -30,13 +30,15 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
  * a slot never flashes empty.
  */
 internal fun artTop(seed: Int): Color = Color.hsv(
-    hue = ((seed * 41) % 360).toFloat(),
+    // Kotlin's mod is always non-negative; a plain % keeps the sign of the seed, and a negative
+    // hue is refused by Color.hsv, which is a crash on any item whose seed happens to be negative.
+    hue = (seed * 41).mod(360).toFloat(),
     saturation = 0.46f,
     value = 0.58f,
 )
 
 internal fun artBottom(seed: Int): Color = Color.hsv(
-    hue = (((seed * 41) + 26) % 360).toFloat(),
+    hue = ((seed * 41) + 26).mod(360).toFloat(),
     saturation = 0.62f,
     value = 0.20f,
 )
