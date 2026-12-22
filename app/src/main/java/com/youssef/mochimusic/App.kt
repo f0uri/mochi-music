@@ -22,7 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
 import com.youssef.mochimusic.audio.PlayerApi
+import com.youssef.mochimusic.auth.AuthGateway
+import com.youssef.mochimusic.auth.authGateway
+import com.youssef.mochimusic.data.LibraryRepository
+import com.youssef.mochimusic.data.LocalLibraryRepository
+import com.youssef.mochimusic.screens.ProfileSheet
 import com.youssef.mochimusic.components.UpdateBanner
 import com.youssef.mochimusic.screens.HomeScreen
 import com.youssef.mochimusic.screens.LibraryScreen
@@ -52,6 +58,8 @@ private val BarMargin = 8.dp
 @Composable
 internal fun MusicApp(
     player: PlayerApi,
+    library: LibraryRepository = rememberLocalLibrary(),
+    auth: AuthGateway = rememberAuthGateway(),
     dark: Boolean? = null,
     initialTab: Int = 0,
     startExpanded: Boolean = false,
@@ -59,6 +67,7 @@ internal fun MusicApp(
     initialLibrarySegment: Int = 0,
     initialLibraryGrid: Boolean = false,
     openQueueOnStart: Boolean = false,
+    openProfileOnStart: Boolean = false,
     checkUpdates: Boolean = true,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
@@ -76,6 +85,13 @@ internal fun MusicApp(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
+        val profileSheet = rememberMochiSheetState(
+            detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+            initial = MochiSheetDetent.Medium,
+        )
+        val libraryState by library.snapshot.collectAsState()
+        val account by auth.account.collectAsState()
+
         var expanded by remember { mutableStateOf(startExpanded) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
         val context = LocalContext.current
@@ -104,6 +120,10 @@ internal fun MusicApp(
 
         LaunchedEffect(openQueueOnStart) {
             if (openQueueOnStart) sheet.show()
+        }
+
+        LaunchedEffect(openProfileOnStart) {
+            if (openProfileOnStart) profileSheet.show()
         }
 
         // The update check waits until the first frame is on screen: nothing runs on launch
@@ -136,6 +156,7 @@ internal fun MusicApp(
                         onGridChange = { libraryGrid = it },
                         onPlay = onPlay,
                         onNewPlaylist = { sheet.show() },
+                        onOpenProfile = { profileSheet.show() },
                         bottomInset = bottomInset,
                     )
                 }
@@ -178,6 +199,8 @@ internal fun MusicApp(
             if (expanded) {
                 NowPlayingScreen(
                     player = player,
+                    liked = libraryState.liked,
+                    onToggleLike = { id -> scope.launch { library.toggleLike(id) } },
                     onCollapse = { expanded = false },
                     onOpenQueue = { sheet.show() },
                     modifier = Modifier.fillMaxSize(),
@@ -192,5 +215,28 @@ internal fun MusicApp(
                 onPlay = { player.play(it, player.queue, player.sourceName) },
             )
         }
+
+        MochiSheet(state = profileSheet, onDismiss = { profileSheet.hide() }) {
+            ProfileSheet(
+                account = account,
+                onSignIn = {
+                    scope.launch {
+                        val result = auth.signIn(context)
+                        if (result.isSuccess) library.refresh()
+                    }
+                },
+                onSignOut = { auth.signOut() },
+                onClose = { profileSheet.hide() },
+            )
+        }
     }
 }
+
+@Composable
+private fun rememberLocalLibrary(): LibraryRepository {
+    val context = LocalContext.current
+    return remember { LocalLibraryRepository(context) }
+}
+
+@Composable
+private fun rememberAuthGateway(): AuthGateway = remember { authGateway(BuildConfig.GOOGLE_CLIENT_ID) }

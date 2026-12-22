@@ -86,6 +86,31 @@ internal class GoogleAuthGateway(private val clientId: String) : AuthGateway {
     }
 }
 
+/**
+ * Static gateway used by the JVM renders so the signed-in state can be drawn
+ * without a device, a Google account or a network.
+ */
+internal class PreviewAuthGateway(initial: Account? = null) : AuthGateway {
+    private val state = MutableStateFlow(initial)
+    override val account: StateFlow<Account?> = state.asStateFlow()
+
+    override suspend fun signIn(context: Context): Result<Account> {
+        val account = PreviewAccount
+        state.value = account
+        return Result.success(account)
+    }
+
+    override fun signOut() {
+        state.value = null
+    }
+}
+
+internal val PreviewAccount = Account(
+    id = "preview-user",
+    email = "youssef@example.com",
+    displayName = "Youssef Mansouri",
+)
+
 /** Picks the real gateway when a client ID is configured, the signed-out one otherwise. */
 internal fun authGateway(clientId: String): AuthGateway =
     if (clientId.isBlank()) SignedOutAuthGateway() else GoogleAuthGateway(clientId)

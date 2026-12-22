@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 env:
-  VERSION_NAME: "0.2.0"
-  TAG: "v0.2.0"
+  VERSION_NAME: "0.3.0"
+  TAG: "v0.3.0"
 
 jobs:
   apk:

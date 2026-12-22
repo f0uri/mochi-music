@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.youssef.mochimusic.audio.PreviewPlayer
+import com.youssef.mochimusic.auth.PreviewAccount
+import com.youssef.mochimusic.auth.PreviewAuthGateway
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
@@ -102,5 +104,39 @@ class ScreenshotTest {
     @Test
     fun queueDark() = shoot("14-queue-dark") {
         MusicApp(player = PreviewPlayer(), dark = true, initialTab = 2, openQueueOnStart = true, checkUpdates = false)
+    }
+
+    @Test
+    fun profileSignedOutLight() = shoot("15-profile-signed-out-light") {
+        MusicApp(
+            player = PreviewPlayer(),
+            dark = false,
+            initialTab = 2,
+            openProfileOnStart = true,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun profileSignedOutDark() = shoot("16-profile-signed-out-dark") {
+        MusicApp(
+            player = PreviewPlayer(),
+            dark = true,
+            initialTab = 2,
+            openProfileOnStart = true,
+            checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun profileSignedInLight() = shoot("17-profile-signed-in-light") {
+        MusicApp(
+            player = PreviewPlayer(),
+            auth = PreviewAuthGateway(PreviewAccount),
+            dark = false,
+            initialTab = 2,
+            openProfileOnStart = true,
+            checkUpdates = false,
+        )
     }
 }

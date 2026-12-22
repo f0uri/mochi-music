@@ -52,7 +52,6 @@ internal interface PlayerApi {
     val durationMs: Long
     val shuffle: Boolean
     val repeatMode: RepeatMode
-    val liked: Set<String>
     val sourceName: String
 
     fun play(track: Track, queue: List<Track> = listOf(track), sourceName: String = "Queue")
@@ -62,7 +61,6 @@ internal interface PlayerApi {
     fun seekTo(ms: Long)
     fun toggleShuffle()
     fun cycleRepeat()
-    fun toggleLike(id: String)
     fun upNext(): List<Track>
 }
 
@@ -89,8 +87,6 @@ internal class SamplePlayer(
     override var shuffle by mutableStateOf(false)
         private set
     override var repeatMode by mutableStateOf(RepeatMode.Off)
-        private set
-    override var liked by mutableStateOf(setOf("t1", "t5"))
         private set
     override var sourceName by mutableStateOf("Queue")
         private set
@@ -216,10 +212,6 @@ internal class SamplePlayer(
         }
     }
 
-    override fun toggleLike(id: String) {
-        liked = if (id in liked) liked - id else liked + id
-    }
-
     override fun upNext(): List<Track> {
         val c = current ?: return queue
         val i = queue.indexOfFirst { it.id == c.id }
@@ -246,7 +238,6 @@ internal class PreviewPlayer(
     position: Long = 92_000L,
     initialShuffle: Boolean = false,
     initialRepeat: RepeatMode = RepeatMode.All,
-    initialLiked: Set<String> = setOf("t1"),
     initialSource: String = "Late Night Drive",
 ) : PlayerApi {
     override var queue: List<Track> = initialQueue
@@ -262,8 +253,6 @@ internal class PreviewPlayer(
     override var shuffle: Boolean = initialShuffle
         private set
     override var repeatMode: RepeatMode = initialRepeat
-        private set
-    override var liked: Set<String> = initialLiked
         private set
     override var sourceName: String = initialSource
         private set
@@ -305,10 +294,6 @@ internal class PreviewPlayer(
             RepeatMode.All -> RepeatMode.One
             RepeatMode.One -> RepeatMode.Off
         }
-    }
-
-    override fun toggleLike(id: String) {
-        liked = if (id in liked) liked - id else liked + id
     }
 
     override fun upNext(): List<Track> {

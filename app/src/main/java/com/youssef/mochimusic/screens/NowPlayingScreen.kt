@@ -44,6 +44,8 @@ import ui.feice.mochi.theme.MochiTheme
 @Composable
 internal fun NowPlayingScreen(
     player: PlayerApi,
+    liked: Set<String>,
+    onToggleLike: (String) -> Unit,
     onCollapse: () -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
@@ -133,10 +135,10 @@ internal fun NowPlayingScreen(
                 }
                 RoundIconButton(
                     glyph = "heart",
-                    onClick = { track?.let { player.toggleLike(it.id) } },
+                    onClick = { track?.let { onToggleLike(it.id) } },
                     size = 36.dp,
                     iconSize = 19.dp,
-                    tint = if (track != null && track.id in player.liked) scheme.primary else scheme.onSurfaceVariant,
+                    tint = if (track != null && track.id in liked) scheme.primary else scheme.onSurfaceVariant,
                 )
             }
 

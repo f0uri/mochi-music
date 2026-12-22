@@ -30,6 +30,7 @@ internal fun LibraryScreen(
     onGridChange: (Boolean) -> Unit,
     onPlay: (Track, List<Track>, String) -> Unit,
     onNewPlaylist: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     bottomInset: Dp = 0.dp,
 ) {
     val tap = rememberTap()
@@ -44,6 +45,9 @@ internal fun LibraryScreen(
             }
             MochiBarIconButton(onClick = { tap.open(); onNewPlaylist() }) {
                 MochiLucideIcon("plus")
+            }
+            MochiBarIconButton(onClick = { tap.open(); onOpenProfile() }) {
+                MochiLucideIcon("user-round")
             }
         },
     ) {
