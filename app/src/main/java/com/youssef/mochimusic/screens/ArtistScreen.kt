@@ -28,7 +28,6 @@ import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
 import com.youssef.mochimusic.data.ArtistPageData
 import com.youssef.mochimusic.data.Loadable
-import com.youssef.mochimusic.components.WashedPane
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.Text
@@ -68,8 +67,7 @@ internal fun ArtistScreen(
                 }
             },
         ) {
-            WashedPane(artist.pictureUrl) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 ArtistCircle(artist.artSeed, size = 64.dp, artUrl = artist.pictureUrl)
                 Spacer(Modifier.height(0.dp))
                 Column(Modifier.padding(start = 12.dp)) {
@@ -84,7 +82,6 @@ internal fun ArtistScreen(
                         color = scheme.onSurfaceVariant,
                     )
                 }
-            }
             }
 
             when (state) {
