@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,6 +42,8 @@ internal fun ProfileSheet(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     val profileTitle = stringResource(R.string.profile_title)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var reportsOn by remember { mutableStateOf(com.youssef.mochimusic.data.ErrorLog.isEnabled(context)) }
 
         GlassListSection {
             if (account == null) {
@@ -90,6 +96,22 @@ internal fun ProfileSheet(
                 ),
                 chevron = true,
                 onClick = { tap.tap(); onOpenLanguage() },
+            )
+            // The switch is his: on by default, off in one tap, and the subtitle says what
+            // leaves the phone rather than leaving him to guess.
+            GlassListRow(
+                title = stringResource(R.string.account_error_reports),
+                subtitle = stringResource(R.string.account_error_reports_footer),
+                trailing = {
+                    MochiSwitch(
+                        checked = reportsOn,
+                        onCheckedChange = {
+                            tap.tap()
+                            reportsOn = it
+                            com.youssef.mochimusic.data.ErrorLog.setEnabled(it)
+                        },
+                    )
+                },
             )
             // No chevron: it promised a page that does not exist. The version is the whole row.
             GlassListRow(

@@ -48,6 +48,8 @@
     <string name="account_sign_in">Sign in with Google</string>
     <string name="account_section_library">Library</string>
     <string name="account_section_playback">Playback</string>
+    <string name="account_error_reports">Send error reports</string>
+    <string name="account_error_reports_footer">Keeps the last 50 errors on this phone and sends them with the app version. No email, no handle, nothing you listened to.</string>
     <string name="account_sync">Library sync</string>
     <string name="account_about">About</string>
 

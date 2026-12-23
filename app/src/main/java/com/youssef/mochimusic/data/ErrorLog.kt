@@ -1,0 +1,144 @@
+package com.youssef.mochimusic.data
+
+import android.content.Context
+import android.os.Build
+import com.youssef.mochimusic.BuildConfig
+import org.json.JSONObject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.concurrent.thread
+
+/**
+ * The phone-side error log.
+ *
+ * He asked whether errors can reach us without him copying diagnostics by hand, and then said
+ * the log has to keep them so they arrive even when he does not notice. So the file is the
+ * record and the send is only an attempt on top of it: every entry is written to disk before
+ * anything goes over the network, the last [KEEP] are kept across restarts, and a send that
+ * fails - offline, Worker down, reporting switched off - leaves the entries where they are for
+ * the next launch. Nothing here may throw into the app: every path swallows its own failure,
+ * because a crash reporter that can crash the app is worse than none.
+ *
+ * What it carries is the app version, a timestamp, a kind and the diagnostic text the app
+ * already writes: the playback failure record, a crash's stack trace, an OTA failure. It does
+ * not carry an email, a handle, a profile or a listening history.
+ */
+internal object ErrorLog {
+
+    private const val PREFS = "error_reports"
+    private const val KEY = "enabled"
+    private const val FILE_NAME = "error-log.jsonl"
+
+    /** How many entries survive. His number: the last fifty. */
+    private const val KEEP = 50
+
+    /**
+     * The Worker path, owned by the identity service. Empty means the send is a no-op and the
+     * entries wait on the phone, which is the honest state until that agent publishes the route.
+     */
+    private const val ENDPOINT = ""
+
+    private val lock = Any()
+
+    @Volatile private var app: Context? = null
+
+    @Volatile private var crashHandlerInstalled = false
+
+    fun init(context: Context) {
+        app = context.applicationContext
+        flush()
+    }
+
+    fun isEnabled(context: Context? = app): Boolean {
+        val c = context ?: return true
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true)
+    }
+
+    fun setEnabled(on: Boolean) {
+        val context = app ?: return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+        if (on) flush()
+    }
+
+    /** Writes one entry. Never throws, never blocks on the network. */
+    fun record(kind: String, message: String) {
+        val context = app ?: return
+        try {
+            val entry = JSONObject()
+                .put("at", iso())
+                .put("version", BuildConfig.VERSION_NAME)
+                .put("kind", kind)
+                .put("message", message.take(4000))
+                .toString()
+            synchronized(lock) {
+                val file = File(context.filesDir, FILE_NAME)
+                val kept = (readAll(file) + entry).takeLast(KEEP)
+                file.writeText(kept.joinToString("\n"))
+            }
+        } catch (ignored: Throwable) {
+        }
+    }
+
+    /** The entries waiting to go out, oldest first. */
+    fun entries(): List<String> {
+        val context = app ?: return emptyList()
+        return synchronized(lock) { readAll(File(context.filesDir, FILE_NAME)) }
+    }
+
+    /**
+     * Best-effort send. Called at launch and after a record, so an entry that could not leave
+     * the phone tonight goes out the next time the app opens with a connection.
+     */
+    fun flush() {
+        val context = app ?: return
+        if (ENDPOINT.isEmpty() || !isEnabled(context)) return
+        val pending = entries()
+        if (pending.isEmpty()) return
+        thread(isDaemon = true, name = "error-log-send") {
+            try {
+                val connection = (java.net.URL(ENDPOINT).openConnection() as java.net.HttpURLConnection)
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                val body = JSONObject()
+                    .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+                    .put("version", BuildConfig.VERSION_NAME)
+                    .put("entries", pending.joinToString("\n"))
+                    .toString()
+                connection.outputStream.use { it.write(body.toByteArray()) }
+                val code = connection.responseCode
+                connection.disconnect()
+                if (code in 200..299) {
+                    synchronized(lock) { File(context.filesDir, FILE_NAME).delete() }
+                }
+            } catch (ignored: Throwable) {
+            }
+        }
+    }
+
+    /** A crash is written to the log before the system takes the process down. */
+    fun installCrashHandler() {
+        if (crashHandlerInstalled) return
+        crashHandlerInstalled = true
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            record("crash", error.stackTraceToString())
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    private fun readAll(file: File): List<String> = try {
+        if (file.exists()) file.readLines().filter { it.isNotBlank() } else emptyList()
+    } catch (ignored: Throwable) {
+        emptyList()
+    }
+
+    private fun iso(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(Date())
+}

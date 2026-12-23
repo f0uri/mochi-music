@@ -43,6 +43,11 @@ class MainActivity : ComponentActivity() {
         mochiEnableEdgeToEdge()
         super.onCreate(savedInstanceState)
         TapSound.init(this)
+        // The error log is on the phone before anything else starts: a crash in the first
+        // screen has to be recorded too, and the launch is also when anything left over from
+        // the last session tries to leave.
+        com.youssef.mochimusic.data.ErrorLog.init(applicationContext)
+        com.youssef.mochimusic.data.ErrorLog.installCrashHandler()
         // Android 13+ drops the media notification without this permission.
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=

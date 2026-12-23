@@ -53,6 +53,8 @@
     <string name="account_sign_in">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="account_section_library">المكتبة</string>
     <string name="account_section_playback">التشغيل</string>
+    <string name="account_error_reports">إرسال تقارير الأخطاء</string>
+    <string name="account_error_reports_footer">يحفظ آخر ٥٠ خطأ على هذا الهاتف ويرسلها مع إصدار التطبيق. بدون بريد، بدون معرّف، وبدون ما استمعت إليه.</string>
     <string name="account_sync">مزامنة المكتبة</string>
     <string name="account_about">حول التطبيق</string>
 

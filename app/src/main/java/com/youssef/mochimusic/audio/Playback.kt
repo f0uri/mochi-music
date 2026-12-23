@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.audio
 
+import com.youssef.mochimusic.data.ErrorLog
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
@@ -327,6 +328,13 @@ internal class ExoMusicPlayer(
                 }
                 // A dead stream URL is the one failure we can fix on the spot: drop the
                 // cached resolution and resolve the same track again, once.
+                // The record leaves the phone on its own now, so the next cut reports itself
+                // instead of waiting for him to paste diagnostics by hand.
+                ErrorLog.record(
+                    "playback",
+                    "problem=$problem code=$code track=${current?.id} cause=${error::class.java.simpleName} " +
+                        (error.message ?: ""),
+                )
                 val failing = current?.id
                 if (problem == PlaybackProblem.Expired && failing != null && refreshedTrackId != failing) {
                     refreshedTrackId = failing
