@@ -44,7 +44,7 @@ class ProgressSeekTest {
         val player = RecordingPlayer(durationMs)
         compose(player)
         val bounds = rule.onNodeWithTag("progress_capsule").getUnclippedBoundsInRoot()
-        assertEquals("capsule height is the sheet's 26dp", 26f, bounds.height.value, 1f)
+        assertEquals("capsule height is the sheet's 26dp", 26f, (bounds.bottom - bounds.top).value, 1f)
     }
 
     @Test
@@ -52,7 +52,7 @@ class ProgressSeekTest {
         val player = RecordingPlayer(durationMs)
         compose(player)
         rule.onNodeWithTag("progress_capsule").performTouchInput {
-            click(Offset(width * 0.75f, height / 2f))
+            click(Offset(size.width * 0.75f, size.height / 2f))
         }
         rule.waitForIdle()
         assertTrue("the capsule never asked the player to seek", player.seeks > 0)
@@ -69,8 +69,8 @@ class ProgressSeekTest {
         compose(player)
         rule.onNodeWithTag("progress_capsule").performTouchInput {
             swipe(
-                start = Offset(width * 0.20f, height / 2f),
-                end = Offset(width * 0.60f, height / 2f),
+                start = Offset(size.width * 0.20f, size.height / 2f),
+                end = Offset(size.width * 0.60f, size.height / 2f),
                 durationMillis = 300,
             )
         }
