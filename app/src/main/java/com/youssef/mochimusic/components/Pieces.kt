@@ -118,19 +118,11 @@ internal fun PosterCard(
     // The design draws a poster as a glass card with the art inset inside it, so the frost ring
     // around the cover is part of the card, not a gap.
     //
-    // His instruction: the cards that carry a cover, its name and its artist are glass and
-    // floating, with a transparent background. The pane is a light tint rather than the 72% white
-    // the default card uses, so the wash reads through the card and the title and the artist sit
-    // on glass instead of on a white tile. The rim, the hairline and the shadow are the card's
-    // own, which is what makes it float.
-    val cardScheme = MochiTheme.colorScheme
-    val posterTint = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (cardScheme.isDark) 0.10f else 0.24f),
-            Color.White.copy(alpha = if (cardScheme.isDark) 0.04f else 0.10f),
-        ),
-    )
-    GlassCard(modifier, corner = 20.dp, tint = posterTint) {
+    // He asked for the 0.9.0 card back, unchanged, and 0.9.0's card was opaque because GlassCard
+    // used to paint the page colour first. That fill is gone for every other surface, so this card
+    // asks for it back by name: same shape, same surface, same text placement as the build in his
+    // hand. Nothing else in the app gets it.
+    GlassCard(modifier, corner = 20.dp, opaque = true) {
         Column(
             Modifier
                 .clickable(interactionSource = source, indication = null) {
@@ -640,6 +632,12 @@ internal fun GlassCard(
     modifier: Modifier = Modifier,
     corner: Dp = 20.dp,
     tint: Brush? = null,
+    /**
+     * Paint the page colour underneath, as every card did before tonight. The album card is the
+     * one surface that keeps it: he asked for that card to stay exactly as it is in 0.9.0, and in
+     * 0.9.0 it was opaque. Every other surface lets what is behind it through.
+     */
+    opaque: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val scheme = MochiTheme.colorScheme
@@ -670,6 +668,7 @@ internal fun GlassCard(
             )
             .clip(shape)
             .drawBehind {
+                if (opaque) drawRect(scheme.background)
                 // No opaque fill first. This used to start with drawRect(page), which meant
                 // nothing behind the card was visible through it, ever: every "glass" surface in
                 // the app was a painted rectangle with a picture of the wash on it. That is the
