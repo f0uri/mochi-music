@@ -61,6 +61,9 @@ jobs:
         if: always()
         run: |
           mkdir -p gate-out
+          # Pictures a test writes into the app's own files go with the results, otherwise a
+          # screenshot test proves nothing because nobody can see the file.
+          adb exec-out run-as com.youssef.mochimusic tar cf - -C files . > gate-out/app-files.tar || true
           find app/build/outputs/androidTest-results -type f -exec cp --parents {} gate-out/ \; || true
           find app/build/reports/androidTests -type f -exec cp --parents {} gate-out/ \; || true
 
