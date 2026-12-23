@@ -48,7 +48,8 @@ import ui.feice.mochi.theme.MochiTheme
 @Composable
 internal fun GlassSheetSurface(
     onDismiss: () -> Unit,
-    title: String,
+    /** Null for a sheet whose rows say what it is: the header then carries only the Done pill. */
+    title: String? = null,
     onDone: (() -> Unit)? = null,
     doneLabel: String = "",
     content: @Composable ColumnScope.() -> Unit,
@@ -81,12 +82,16 @@ internal fun GlassSheetSurface(
                     Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        title,
-                        style = TextStyle(fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
-                        color = scheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (title != null) {
+                        Text(
+                            title,
+                            style = TextStyle(fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
+                            color = scheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
                     if (onDone != null) {
                         // A glass pill with the label, not an icon button: the label is what he
                         // reads, and it is the same surface as everything else in the sheet.

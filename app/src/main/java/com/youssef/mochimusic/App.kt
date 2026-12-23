@@ -62,6 +62,8 @@ import com.youssef.mochimusic.screens.HomeScreen
 import com.youssef.mochimusic.screens.LibraryScreen
 import com.youssef.mochimusic.screens.MiniPlayer
 import com.youssef.mochimusic.components.NavBarBottomGap
+import com.youssef.mochimusic.components.GlassListRow
+import com.youssef.mochimusic.components.GlassListSection
 import com.youssef.mochimusic.components.NavBarHeight
 import com.youssef.mochimusic.screens.MiniPlayerHeight
 import com.youssef.mochimusic.screens.NowPlayingScreen
@@ -220,13 +222,14 @@ internal fun MusicApp(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
-        val profileMenu = rememberMochiSheetState(
-            detents = listOf(MochiSheetDetent.Medium),
-            initial = MochiSheetDetent.Medium,
-        )
         // The account sheet is the app's own glass sheet, not the library's: the library's goes
         // opaque at full height and it has no content-sized size. See components/GlassSheet.kt.
         var accountSheetOpen by remember { mutableStateOf(false) }
+        // The left menu used to be the library's sheet: an opaque near-black panel that opens at a
+        // fixed half-screen detent whatever its two rows need. That is the full-height black panel
+        // with two rows and a large empty area he sent at 10:04pm. It is the app's glass sheet now,
+        // which sizes to its rows.
+        var menuOpen by remember { mutableStateOf(false) }
         val libraryState by library.snapshot.collectAsState()
         val accountHandle = libraryState.handle
         val accountName = libraryState.displayName
@@ -609,7 +612,7 @@ internal fun MusicApp(
                     reposted = libraryState.reposted,
                     onToggleRepost = { id -> requireSignIn { scope.launch { library.toggleRepost(id) } } },
                     onClose = { profilePageOpen = false },
-                    onOpenMenu = { profileMenu.show() },
+                    onOpenMenu = { menuOpen = true },
                     onPlay = onPlay,
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onShare = { requireSignIn { shareSheet.show() } },
@@ -916,22 +919,31 @@ internal fun MusicApp(
             }
         }
 
-        MochiSheet(state = profileMenu, onDismiss = { profileMenu.hide() }) {
-            // The left menu is the account's own: account and settings, then sign out. Edit and
-            // share are not here any more, they are under the pencil.
-            MochiListSection {
-                MochiListRow(
-                    title = stringResource(R.string.account_title),
-                    leading = { MochiLucideIcon("settings", size = 18.dp) },
-                    chevron = true,
-                    onClick = { profileMenu.hide(); accountSheetOpen = true },
-                )
-                if (account != null) {
-                    MochiListRow(
-                        title = stringResource(R.string.account_sign_out),
-                        destructive = true,
-                        onClick = { profileMenu.hide(); signOutEverything() },
+        if (menuOpen) {
+            androidx.activity.compose.BackHandler { menuOpen = false }
+            com.youssef.mochimusic.components.GlassSheetSurface(
+                onDismiss = { menuOpen = false },
+                // No title: the one row says what it is, and a second "Account" heading above an
+                // "Account" row is the duplication the library's sheet already had.
+                onDone = { menuOpen = false },
+                doneLabel = stringResource(R.string.action_done),
+            ) {
+                // The left menu is the account's own: account and settings, then sign out. Edit and
+                // share are not here any more, they are under the pencil.
+                GlassListSection {
+                    GlassListRow(
+                        title = stringResource(R.string.account_title),
+                        leading = { MochiLucideIcon("settings", size = 18.dp) },
+                        chevron = true,
+                        onClick = { menuOpen = false; accountSheetOpen = true },
                     )
+                    if (account != null) {
+                        GlassListRow(
+                            title = stringResource(R.string.account_sign_out),
+                            destructive = true,
+                            onClick = { menuOpen = false; signOutEverything() },
+                        )
+                    }
                 }
             }
         }
