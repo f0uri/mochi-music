@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.youssef.mochimusic.ArtThumb
 import com.youssef.mochimusic.Artwork
-import com.youssef.mochimusic.MicroStyle
+import com.youssef.mochimusic.microStyle
 import com.youssef.mochimusic.PosterMetaStyle
 import com.youssef.mochimusic.PosterTitleStyle
 import com.youssef.mochimusic.TrackMetaStyle
@@ -92,7 +92,7 @@ internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text.uppercase(),
-            style = MicroStyle,
+            style = microStyle(),
             color = scheme.onSurfaceVariant,
         )
     }
@@ -133,7 +133,7 @@ internal fun PosterCard(
                         .background(Color.White.copy(alpha = 0.20f))
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
-                    Text(poster.badge, style = MicroStyle, color = Color.White)
+                    Text(poster.badge, style = microStyle(), color = Color.White)
                 }
             }
         }
@@ -441,7 +441,7 @@ internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text.uppercase(),
-            style = MicroStyle.copy(fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold),
+            style = microStyle().copy(fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold),
             color = scheme.onSurfaceVariant,
         )
     }

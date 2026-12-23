@@ -47,9 +47,16 @@ class ShadeTest {
         val tone = toneFile()
         val device = UiDevice.getInstance(instrumentation)
         val player = PlaybackHolder.ensure(context)
-        // Order matters. The service is started only once the player is actually playing: a
-        // foreground service that has nothing to post within five seconds is killed by the
-        // system, which is exactly what the first version of this test did.
+        // The service first, then playback: media3 posts the notification when the session's
+        // player starts playing, and a transition that happened before the service existed is
+        // never seen. The app starts the service the same way, before it starts audio.
+        val started = runCatching {
+            instrumentation.runOnMainSync {
+                context.startService(Intent(context, PlaybackService::class.java))
+            }
+        }.onFailure { notes.appendLine("service start failed: $it") }
+        notes.appendLine("service start ok: ${started.isSuccess}")
+
         instrumentation.runOnMainSync {
             player.exo.setMediaItem(
                 MediaItem.Builder()
@@ -67,12 +74,6 @@ class ShadeTest {
         }
         val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
         notes.appendLine("playing: $playingNow state: ${onMain { player.exo.playbackState }}")
-        val started = runCatching {
-            instrumentation.runOnMainSync {
-                context.startService(Intent(context, PlaybackService::class.java))
-            }
-        }.onFailure { notes.appendLine("service start failed: $it") }
-        notes.appendLine("service start ok: ${started.isSuccess}")
         writeNotes()
         assertTrue("playback never started", playingNow)
 

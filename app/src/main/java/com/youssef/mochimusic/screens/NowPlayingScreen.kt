@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.BigTitleStyle
 import com.youssef.mochimusic.CatalogMap
-import com.youssef.mochimusic.MicroStyle
+import com.youssef.mochimusic.microStyle
 import com.youssef.mochimusic.TimeStyle
 import com.youssef.mochimusic.TrackMetaStyle
 import com.youssef.mochimusic.artTop
@@ -90,7 +90,7 @@ internal fun NowPlayingScreen(
                 ) {
                     Text(
                         stringResource(R.string.playing_from),
-                        style = MicroStyle,
+                        style = microStyle(),
                         color = scheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(2.dp))

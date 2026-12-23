@@ -19,8 +19,7 @@ EXPECTED = [
     "shot-profile-en-dark.png", "shot-profile-ar-dark.png",
     "shot-home-en-dark.png", "shot-album-en-dark.png",
     "shot-artist-en-dark.png", "shot-genre-en-dark.png",
-    # No shade shots: the app posts no media notification yet, so there is nothing to photograph.
-    # When that changes, these two lines come back with the ShadeTest step in gate.yml.
+    "shot-notification-shade-playing.png", "shot-notification-shade-paused.png",
 ]
 
 # A page carries hundreds of colours; a blank frame or a crash dialog over a flat field
