@@ -214,6 +214,14 @@ class ShadeTest {
 
     /** Whether the system holds a notification for this package, asked of the system itself. */
     private fun hasOurNotification(device: UiDevice): Boolean {
+        // The NotificationManager is the same system state, read directly. The shell route below
+        // runs a full `dumpsys notification --noredact` through grep on every poll, and with the
+        // shade open that dump is slow enough to hit UiDevice's shell timeout; the exception was
+        // swallowed into "0", so a notification that was posted - id 41, channel session-start,
+        // the service reporting isForeground=true - was reported as "no notification while a
+        // track plays". The dump in that run's own notes shows the notification record.
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        if (manager.activeNotifications.any { it.packageName == context.packageName }) return true
         val dump = runCatching {
             device.executeShellCommand("dumpsys notification --noredact | grep -c com.youssef.mochimusic")
         }.getOrElse { "0" }
