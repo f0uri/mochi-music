@@ -204,6 +204,10 @@ internal fun MusicApp(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
+        val profileMenu = rememberMochiSheetState(
+            detents = listOf(MochiSheetDetent.Medium),
+            initial = MochiSheetDetent.Medium,
+        )
         val profileSheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
@@ -340,6 +344,18 @@ internal fun MusicApp(
             openAlbumTitle = title
         }
         val retryAll: () -> Unit = { reloadToken++ }
+
+        // One definition of signing out, so the drawer and the account sheet cannot drift: the
+        // identity, the handle and name, the listening record and the two picked pictures all go.
+        val signOutEverything: () -> Unit = {
+            auth.signOut()
+            profileImages.clear()
+            coverUrl = null
+            photoUrl = null
+            scope.launch { library.forgetAccount() }
+            com.youssef.mochimusic.data.clearPlayLog(context)
+            history = com.youssef.mochimusic.data.Loadable.Ready(emptyList())
+        }
 
         // Home's feed pages in as he scrolls. There is no end state to reach: a page that comes
         // back with nothing new moves the cursor on to the next query rather than stopping, and
@@ -611,6 +627,7 @@ internal fun MusicApp(
                     reposted = libraryState.reposted,
                     onToggleRepost = { id -> requireSignIn { scope.launch { library.toggleRepost(id) } } },
                     onClose = { profilePageOpen = false },
+                    onOpenMenu = { profileMenu.show() },
                     onPlay = onPlay,
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onShare = { requireSignIn { shareSheet.show() } },
@@ -871,6 +888,37 @@ internal fun MusicApp(
             }
         }
 
+        MochiSheet(state = profileMenu, onDismiss = { profileMenu.hide() }) {
+            // Only what exists: no entry here opens anything that is not already in the app.
+            MochiListSection {
+                MochiListRow(
+                    title = stringResource(R.string.profile_edit),
+                    leading = { MochiLucideIcon("pencil", size = 18.dp) },
+                    chevron = true,
+                    onClick = { profileMenu.hide(); editProfile.show() },
+                )
+                MochiListRow(
+                    title = stringResource(R.string.profile_share),
+                    leading = { MochiLucideIcon("share", size = 18.dp) },
+                    chevron = true,
+                    onClick = { profileMenu.hide(); shareSheet.show() },
+                )
+                MochiListRow(
+                    title = stringResource(R.string.account_title),
+                    leading = { MochiLucideIcon("settings", size = 18.dp) },
+                    chevron = true,
+                    onClick = { profileMenu.hide(); profileSheet.show() },
+                )
+                if (account != null) {
+                    MochiListRow(
+                        title = stringResource(R.string.account_sign_out),
+                        destructive = true,
+                        onClick = { profileMenu.hide(); signOutEverything() },
+                    )
+                }
+            }
+        }
+
         MochiSheet(state = profileSheet, onDismiss = { profileSheet.hide() }) {
             ProfileSheet(
                 account = account,
@@ -896,17 +944,7 @@ internal fun MusicApp(
                         if (result.isSuccess) library.refresh()
                     }
                 },
-                onSignOut = {
-                    // Signing out leaves nothing of the last account: the identity, the handle
-                    // and name, the listening record and the two picked pictures.
-                    auth.signOut()
-                    profileImages.clear()
-                    coverUrl = null
-                    photoUrl = null
-                    scope.launch { library.forgetAccount() }
-                    com.youssef.mochimusic.data.clearPlayLog(context)
-                    history = com.youssef.mochimusic.data.Loadable.Ready(emptyList())
-                },
+                onSignOut = { signOutEverything() },
                 onClose = { profileSheet.hide() },
             )
         }

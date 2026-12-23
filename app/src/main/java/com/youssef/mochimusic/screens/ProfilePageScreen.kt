@@ -110,6 +110,7 @@ internal fun ProfilePageScreen(
     reposted: Set<String>,
     onToggleRepost: (String) -> Unit,
     onClose: () -> Unit,
+    onOpenMenu: () -> Unit = {},
     onPlay: (Track, List<Track>, String) -> Unit,
     onToggleLike: (String) -> Unit,
     onShare: () -> Unit,
@@ -217,10 +218,13 @@ internal fun ProfilePageScreen(
                 // Alignment.TopStart in RTL would put this circle on the right, so the cover's
                 // controls are laid out left to right whatever the language.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    GlassCircle(Modifier.align(Alignment.TopStart).padding(top = topInset + 9.dp, start = 7.dp).testTag("profile_close")) {
-                        Box(if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier) {
-                            MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 17.dp)
-                        }
+                    // His choice: this is a menu, not a way out. The way out is still the system
+                    // back gesture, which the page has always answered.
+                    GlassCircle(
+                        Modifier.align(Alignment.TopStart).padding(top = topInset + 9.dp, start = 7.dp).testTag("profile_menu"),
+                        onClick = { tap.tap(); onOpenMenu() },
+                    ) {
+                        MochiLucideIcon("menu", tint = scheme.onSurface, size = 17.dp)
                     }
                     // The two extra circles that used to sit here (a cover-image control and an
                     // ellipsis that opened nothing) are gone: the pencil is the edit action, and
