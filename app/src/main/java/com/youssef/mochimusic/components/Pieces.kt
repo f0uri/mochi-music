@@ -385,6 +385,7 @@ internal fun RoundIconButton(
  * The library's `primary` is generated from a key colour, so it is not this value; anything that
  * has to be the sheet's accent reads it here instead of trusting the theme to be it.
  */
+@Suppress("unused")
 internal fun sheetAccent(isDark: Boolean): Color =
     if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
 
@@ -414,11 +415,15 @@ internal fun PlayButton(
             .shadow(
                 elevation = 10.dp,
                 shape = CircleShape,
-                ambientColor = sheetAccent(scheme.isDark).copy(alpha = 0.45f),
-                spotColor = sheetAccent(scheme.isDark).copy(alpha = 0.45f),
+                ambientColor = scheme.primary.copy(alpha = 0.45f),
+                spotColor = scheme.primary.copy(alpha = 0.45f),
             )
             .clip(CircleShape)
-            .background(sheetAccent(scheme.isDark))
+            // The rendered accent is measured at #0091FF dark / #0088FF light, not the sheet's
+            // #0A84FF / #007AFF, and it is the system-generated primary. Using the sheet constant
+            // here alone would put two blues side by side, so the button stays with the app's one
+            // accent until the accent itself is pinned. See PARITY.md, "The accent".
+            .background(scheme.primary)
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 onClick()

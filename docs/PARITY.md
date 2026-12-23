@@ -56,6 +56,22 @@ today; "unverified" means I have not re-checked it in this pass and am not claim
 | Profile empty state, published | مازال مانشرتي والو + الأغاني والألبومات اللي كتنشر كتبان هنا. | same, Darija kept because the sheet is the spec | matches |
 | Profile empty states, liked and reposted | no Arabic in the sheet | mine, MSA | sheet-silent, mine by necessity |
 
+## The accent
+
+Measured from the rendered profile screenshots, not from the library source: the accent the app
+actually draws is **`#0091FF` dark / `#0088FF` light**. The sheet's accent is `#0A84FF` dark /
+`#007AFF` light (tokens.md section 1). So the app is blue, not teal, but it is not the sheet's blue.
+
+Why: the app never calls `MochiTheme(...)`, so `MochiTheme.colorScheme` is whatever the library
+provides, and the library generates its scheme from a key colour through MD3 TonalSpot, or from the
+system accent on Android (`DynamicColorScheme.android.kt`, `SystemColor.system_primary_light/dark`).
+On a phone whose system accent is not blue, every accent use in the app (tab pill, toggles, links,
+update banner, play button) changes colour with it.
+
+Pinning the accent to the sheet's value is a `Theme.kt` change and a decision, not a value fix, so it
+is open rather than done. The play button stays on the app's single accent so there are not two blues
+in one screen.
+
 ## A standing constraint on proof
 
 YouTube bot-gates the CI runner's datacenter IP (`problem: BotGate` in the app's own vocabulary),
