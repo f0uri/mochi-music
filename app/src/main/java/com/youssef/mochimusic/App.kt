@@ -39,6 +39,7 @@ import com.youssef.mochimusic.data.SearchData
 import com.youssef.mochimusic.data.LibraryRepository
 import com.youssef.mochimusic.data.LocalLibraryRepository
 import com.youssef.mochimusic.screens.AlbumScreen
+import com.youssef.mochimusic.screens.GenreScreen
 import com.youssef.mochimusic.screens.ArtistScreen
 import com.youssef.mochimusic.screens.ProfilePageScreen
 import com.youssef.mochimusic.screens.ProfileUi
@@ -90,6 +91,7 @@ internal fun MusicApp(
     openProfilePageOnStart: Boolean = false,
     openAlbumOnStart: String? = null,
     openArtistOnStart: com.youssef.mochimusic.ArtistUi? = null,
+    openGenreOnStart: com.youssef.mochimusic.Category? = null,
     openShareOnStart: Boolean = false,
     initialLibraryScroll: Int = 0,
     language: String = LocaleStore.ARABIC,
@@ -176,6 +178,9 @@ internal fun MusicApp(
 
         var expanded by remember { mutableStateOf(startExpanded) }
         var openArtist by remember { mutableStateOf(openArtistOnStart) }
+        var openGenre by remember { mutableStateOf<com.youssef.mochimusic.Category?>(openGenreOnStart) }
+        var genrePage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.GenrePageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
+        var genreToken by remember { mutableIntStateOf(0) }
         var artistPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.ArtistPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
         var artistToken by remember { mutableIntStateOf(0) }
         // The album page: which album is open, what the catalog said about it, and a retry token.
@@ -284,6 +289,14 @@ internal fun MusicApp(
             }.getOrElse { com.youssef.mochimusic.data.Loadable.Failed(retryable = true) }
         }
 
+        LaunchedEffect(openGenre?.query, genreToken) {
+            val genre = openGenre ?: return@LaunchedEffect
+            genrePage = com.youssef.mochimusic.data.Loadable.Loading
+            genrePage = runCatching {
+                com.youssef.mochimusic.data.Loadable.Ready(repository.genrePage(genre.query))
+            }.getOrElse { com.youssef.mochimusic.data.Loadable.Failed(retryable = true) }
+        }
+
         LaunchedEffect(openQueueOnStart) {
             if (openQueueOnStart) sheet.show()
         }
@@ -344,6 +357,7 @@ internal fun MusicApp(
                         onPlay = onPlay,
                         onOpenAlbum = openAlbum,
                         onOpenArtist = { artist -> openArtist = artist },
+                        onOpenGenre = { genre -> openGenre = genre },
                         genreCovers = genreCovers,
                         onRetry = retryAll,
                         bottomInset = bottomInset,
@@ -445,6 +459,32 @@ internal fun MusicApp(
                     onOpenAlbum = openAlbum,
                     onRetry = { artistToken++ },
                     onBack = { openArtist = null },
+                    bottomInset = bottomInset,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            val genre = openGenre
+            if (!expanded && genre != null) {
+                GenreScreen(
+                    category = genre,
+                    state = genrePage,
+                    playing = false,
+                    washArtUrl = (genrePage as? com.youssef.mochimusic.data.Loadable.Ready)
+                        ?.value?.tracks?.firstOrNull()?.artUrl,
+                    onPlayAll = { tracks, name ->
+                        if (tracks.isNotEmpty()) {
+                            player.play(tracks.first(), tracks, name)
+                            expanded = true
+                        }
+                    },
+                    onPlay = { track, tracks, name ->
+                        player.play(track, tracks, name)
+                        expanded = true
+                    },
+                    onOpenAlbum = openAlbum,
+                    onRetry = { genreToken++ },
+                    onBack = { openGenre = null },
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )

@@ -19,4 +19,7 @@ internal object DebugFlags {
 
     /** Debug builds only: open this artist page on launch, for the same reason. */
     var openArtist: com.youssef.mochimusic.ArtistUi? = null
+
+    /** Debug builds only: open this genre page on launch, for the same reason. */
+    var openGenre: com.youssef.mochimusic.Category? = null
 }

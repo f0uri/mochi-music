@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
                     DebugFlags.openAlbumId == null && DebugFlags.openArtist == null,
                 openAlbumOnStart = if (BuildConfig.DEBUG) DebugFlags.openAlbumId else null,
                 openArtistOnStart = if (BuildConfig.DEBUG) DebugFlags.openArtist else null,
+                openGenreOnStart = if (BuildConfig.DEBUG) DebugFlags.openGenre else null,
                 forceEntry = BuildConfig.DEBUG && DebugFlags.forceEntry,
                 auth = if (previewAccount) {
                     remember {

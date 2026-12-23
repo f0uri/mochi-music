@@ -41,6 +41,7 @@ class ShotsTest {
             DebugFlags.forceHome = what == "home"
             // The album page opens on launch with a real album from the catalog, so the shot
             // needs no taps and no playback: the page supplies its own cover to the wash.
+            DebugFlags.openGenre = if (what == "genre") BrowseCategories.firstOrNull() else null
             DebugFlags.openArtist = if (what == "artist") {
                 runBlocking {
                     runCatching {
@@ -68,6 +69,7 @@ class ShotsTest {
             DebugFlags.forceHome = false
             DebugFlags.openAlbumId = null
             DebugFlags.openArtist = null
+            DebugFlags.openGenre = null
         }
     }
 
@@ -89,7 +91,7 @@ class ShotsTest {
             // catalog needs a moment after it.
             "home" -> context.getString(R.string.tab_home)
             // These pages cover the tab bar, so wait on nothing and let them settle instead.
-            "album", "artist" -> null
+            "album", "artist", "genre" -> null
             else -> context.getString(R.string.profile_share)
         }
         if (label != null) {
@@ -101,7 +103,7 @@ class ShotsTest {
             }
         }
         rule.waitForIdle()
-        if (what == "album" || what == "artist") {
+        if (what == "album" || what == "artist" || what == "genre") {
             // The catalog read is what the page waits on; give it time and then let it settle.
             Thread.sleep(6_000)
         } else if (what == "home") {
