@@ -200,29 +200,34 @@ internal fun RecentTile(
     val tap = rememberTap()
     val source = remember { MutableInteractionSource() }
     val scheme = MochiTheme.colorScheme
-    Row(
-        modifier
-            // base.py .tile (line 209) draws no background at all: the art and the title sit
-            // straight on the wash. The height and the radius are the sheet's; the fill we used
-            // to paint here was ours, and in light mode it read as eight white boxes on Home.
-            .height(52.dp)
-            .clip(MochiRoundedRectangle(16.dp))
-            .clickable(interactionSource = source, indication = null) {
-                tap.tap()
-                onClick()
-            }
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // Glass, like everything else that sits on the wash. base.py draws no background here, but
+    // his instruction is that the whole app is glass and only a surface with a reason is opaque;
+    // a tile with nothing behind it was the last flat thing on Home.
+    GlassCard(
+        modifier.height(52.dp),
+        corner = 16.dp,
     ) {
-        ArtThumb(seed, size = 36.dp, radius = 10.dp, artUrl = artUrl)
-        Spacer(Modifier.width(9.dp))
-        Text(
-            title,
-            style = PosterTitleStyle,
-            color = scheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            Modifier
+                .fillMaxSize()
+                .clip(MochiRoundedRectangle(16.dp))
+                .clickable(interactionSource = source, indication = null) {
+                    tap.tap()
+                    onClick()
+                }
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArtThumb(seed, size = 36.dp, radius = 10.dp, artUrl = artUrl)
+            Spacer(Modifier.width(9.dp))
+            Text(
+                title,
+                style = PosterTitleStyle,
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
