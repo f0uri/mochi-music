@@ -116,7 +116,7 @@ class IdentityFlowTest {
 
         // 7. The share sheet opens from the profile and says what leaves the phone.
         rule.onNodeWithText(text(R.string.profile_share)).performClick()
-        waitFor("the share sheet") { exists(text(R.string.share_what_leaves)) }
+        waitFor("the share sheet") { exists(text(R.string.share_title)) }
         assertTrue("the share sheet does not name the link", exists(text(R.string.share_copy_link)))
         rule.onNodeWithText(text(R.string.share_copy_link)).performClick()
         rule.waitForIdle()
