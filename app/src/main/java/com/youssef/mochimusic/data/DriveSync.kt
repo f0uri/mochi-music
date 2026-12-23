@@ -239,6 +239,7 @@ internal class DriveLibraryRemoteSource(
 
     private fun encode(snapshot: LibrarySnapshot): JSONObject = JSONObject()
         .put("liked", JSONArray(snapshot.liked.toList()))
+        .put("reposted", JSONArray(snapshot.reposted.toList()))
         .put("artists", JSONArray(snapshot.followedArtists.toList()))
         .put("playlists", JSONArray(snapshot.savedPlaylists.toList()))
         .put("handle", snapshot.handle ?: JSONObject.NULL)
@@ -248,6 +249,7 @@ internal class DriveLibraryRemoteSource(
         val json = JSONObject(body)
         return LibrarySnapshot(
             liked = json.optJSONArray("liked").toStringSet(),
+            reposted = json.optJSONArray("reposted").toStringSet(),
             followedArtists = json.optJSONArray("artists").toStringSet(),
             savedPlaylists = json.optJSONArray("playlists").toStringSet(),
             handle = json.optString("handle").takeIf { it.isNotBlank() && it != "null" },

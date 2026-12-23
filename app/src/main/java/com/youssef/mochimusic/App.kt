@@ -450,6 +450,8 @@ internal fun MusicApp(
                         verified = com.youssef.mochimusic.auth.Verification.isVerified(signedInAccount.email),
                     ),
                     likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
+                    reposted = libraryState.reposted,
+                    onToggleRepost = { id -> requireSignIn { scope.launch { library.toggleRepost(id) } } },
                     onClose = { profilePageOpen = false },
                     onPlay = onPlay,
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },

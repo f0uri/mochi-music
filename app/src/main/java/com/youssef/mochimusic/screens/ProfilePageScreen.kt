@@ -100,6 +100,9 @@ private val EmptyBodyStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 16.sp, f
 internal fun ProfilePageScreen(
     profile: ProfileUi,
     likedTracks: List<Track>,
+    /* The account's reposts, from the library: the same store the likes live in. */
+    reposted: Set<String>,
+    onToggleRepost: (String) -> Unit,
     onClose: () -> Unit,
     onPlay: (Track, List<Track>, String) -> Unit,
     onToggleLike: (String) -> Unit,
@@ -110,7 +113,6 @@ internal fun ProfilePageScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     var tab by remember { mutableStateOf(ProfileTab.Liked) }
-    var reposted by remember { mutableStateOf(setOf<String>()) }
     var saved by remember { mutableStateOf(setOf<String>()) }
     val likedLabel = stringResource(R.string.profile_tab_liked)
     val isDark = scheme.isDark
@@ -359,7 +361,7 @@ internal fun ProfilePageScreen(
                                             profileName = profile.displayName,
                                             profilePhotoUrl = profile.photoUrl,
                                             onLike = { tap.tap(); onToggleLike(track.id) },
-                                            onRepost = { tap.tap(); reposted = reposted.toggle(track.id) },
+                                            onRepost = { tap.tap(); onToggleRepost(track.id) },
                                             onSave = { tap.tap(); saved = saved.toggle(track.id) },
                                             modifier = Modifier.weight(1f),
                                             onClick = { tap.tap(); onPlay(track, likedTracks, likedLabel) },

@@ -5,9 +5,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Everything the user keeps: likes, followed artists, saved playlists. */
+/** Everything the user keeps: likes, reposts, followed artists, saved playlists. */
 internal data class LibrarySnapshot(
     val liked: Set<String> = emptySet(),
+    val reposted: Set<String> = emptySet(),
     val followedArtists: Set<String> = emptySet(),
     val savedPlaylists: Set<String> = emptySet(),
     /**
@@ -26,6 +27,14 @@ internal data class LibrarySnapshot(
 internal interface LibraryRepository {
     val snapshot: StateFlow<LibrarySnapshot>
     suspend fun toggleLike(trackId: String)
+
+    /**
+     * Reposting is the same kind of fact as liking: something this account did to a track, kept
+     * with the account. It lives here for the same reason the likes do, and because a repost that
+     * disappears when the profile page leaves composition is a button that lies.
+     */
+    suspend fun toggleRepost(trackId: String)
+
     suspend fun toggleFollowArtist(name: String)
     suspend fun savePlaylist(id: String)
 
@@ -56,6 +65,7 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
     private val state = MutableStateFlow(
         LibrarySnapshot(
             liked = prefs.getStringSet("liked", emptySet())?.toSet() ?: emptySet(),
+            reposted = prefs.getStringSet("reposted", emptySet())?.toSet() ?: emptySet(),
             followedArtists = prefs.getStringSet("artists", emptySet())?.toSet() ?: emptySet(),
             savedPlaylists = prefs.getStringSet("playlists", emptySet())?.toSet() ?: emptySet(),
             handle = prefs.getString("handle", null),
@@ -68,6 +78,13 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
     override suspend fun toggleLike(trackId: String) {
         state.value = state.value.let {
             it.copy(liked = if (trackId in it.liked) it.liked - trackId else it.liked + trackId)
+        }
+        persist()
+    }
+
+    override suspend fun toggleRepost(trackId: String) {
+        state.value = state.value.let {
+            it.copy(reposted = if (trackId in it.reposted) it.reposted - trackId else it.reposted + trackId)
         }
         persist()
     }
@@ -102,6 +119,7 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
         val current = state.value
         state.value = current.copy(
             liked = current.liked + other.liked,
+            reposted = current.reposted + other.reposted,
             followedArtists = current.followedArtists + other.followedArtists,
             savedPlaylists = current.savedPlaylists + other.savedPlaylists,
             // A handle is owned once and never swapped; a name is adopted only if this device
@@ -118,6 +136,7 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
         val current = state.value
         prefs.edit()
             .putStringSet("liked", current.liked)
+            .putStringSet("reposted", current.reposted)
             .putStringSet("artists", current.followedArtists)
             .putStringSet("playlists", current.savedPlaylists)
             .putString("handle", current.handle)
@@ -140,6 +159,11 @@ internal class SyncedLibraryRepository(
 
     override suspend fun toggleLike(trackId: String) {
         local.toggleLike(trackId)
+        push()
+    }
+
+    override suspend fun toggleRepost(trackId: String) {
+        local.toggleRepost(trackId)
         push()
     }
 
