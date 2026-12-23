@@ -325,19 +325,24 @@ internal fun ProfilePageScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 // Primary: the accent, filled, with its own shadow.
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(38.dp)
-                        .clip(MochiRoundedRectangle(19.dp))
-                        .background(scheme.primary)
-                        .clickable { tap.tap(); onEdit() },
-                    contentAlignment = Alignment.Center,
+                // Glass with the accent carried through it, not a painted blue pill: the bar, the
+                // cards and the mini player are all glass, and a solid pill read as another app.
+                GlassCard(
+                    Modifier.weight(1f).height(38.dp),
+                    corner = 19.dp,
+                    tint = androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(scheme.primary.copy(alpha = 0.42f), scheme.primary.copy(alpha = 0.18f)),
+                    ),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        MochiLucideIcon("pencil", tint = Color.White, size = 15.dp)
-                        Spacer(Modifier.width(7.dp))
-                        Text(stringResource(R.string.profile_edit), style = ButtonStyle, color = Color.White)
+                    Box(
+                        Modifier.fillMaxSize().clickable { tap.tap(); onEdit() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MochiLucideIcon("pencil", tint = scheme.onSurface, size = 15.dp)
+                            Spacer(Modifier.width(7.dp))
+                            Text(stringResource(R.string.profile_edit), style = ButtonStyle, color = scheme.onSurface)
+                        }
                     }
                 }
                 // Secondary: glass.

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -122,12 +123,11 @@ private fun ProfilePictureButton(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MochiTheme.colorScheme
+    // Glass, not a flat dark box: everything else in the app is glass over the wash, and a
+    // painted fill here read as a different app.
+    com.youssef.mochimusic.components.GlassCard(modifier.height(40.dp), corner = 20.dp) {
     Box(
-        modifier
-            .height(40.dp)
-            .clip(ui.feice.mochi.shape.MochiRoundedRectangle(20.dp))
-            .background(scheme.onSurface.copy(alpha = 0.08f))
-            .clickable(onClick = onClick),
+        Modifier.fillMaxSize().clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -135,5 +135,6 @@ private fun ProfilePictureButton(
             Spacer(Modifier.width(6.dp))
             Text(label, style = microStyle(), color = scheme.onSurface)
         }
+    }
     }
 }
