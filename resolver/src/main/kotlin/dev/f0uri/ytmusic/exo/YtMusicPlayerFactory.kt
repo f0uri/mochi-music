@@ -40,6 +40,8 @@ class YtMusicPlayerFactory(
     private val policy: StreamPolicy = StreamPolicy.BALANCED,
     private val userAgent: String = DEFAULT_USER_AGENT
 ) {
+    private val appContext = context.applicationContext
+
     private val cache: SimpleCache = SimpleCache(
         cacheDir,
         LeastRecentlyUsedCacheEvictor(maxCacheBytes),
@@ -81,11 +83,20 @@ class YtMusicPlayerFactory(
      * re-resolves the URL when it is close to expiry. Internal so a JVM test can open it.
      */
     internal fun dataSourceFactory(audio: ResolvedAudio): CacheDataSource.Factory {
-        val upstream = DefaultHttpDataSource.Factory()
+        val http = DefaultHttpDataSource.Factory()
             .setUserAgent(userAgent)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(12_000)
             .setReadTimeoutMs(20_000)
+        // Http only could not open anything else, and said so badly: a file:// URI reached
+        // DefaultHttpDataSource, which casts the connection to HttpURLConnection and threw
+        // ClassCastException, which media3 reported as "Unexpected ClassCastException:
+        // sun.net.www.protocol.file.FileURLConnection cannot be cast to java.net.HttpURLConnection".
+        // That is why playback never started in the instrumented tests, which hand the player a
+        // local file through the seam, and it would have done the same for any downloaded track.
+        // The default source routes file, content and asset URIs to their own sources and leaves
+        // http and https on the factory above, which is the standard media3 arrangement.
+        val upstream = androidx.media3.datasource.DefaultDataSource.Factory(appContext, http)
 
         // Runs on every open, including seeks into a region the cache does not hold yet.
         //
