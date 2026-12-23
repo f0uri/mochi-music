@@ -402,7 +402,9 @@ internal fun MusicApp(
         // The library's bar is what is drawn now, so the space reserved for it is the library's
         // own height rather than the 62 of the bar we used to draw.
         val barBlock = ui.feice.mochi.basic.MochiTabBarDefaults.behavior().height + BarMargin + navBottom
-        val miniPlayerRest = barBlock + BarMargin
+        // A visible gap above the bar. With the library's bar back, the reserved block ends
+        // closer to the capsule than ours did, and the mini player sat on top of it.
+        val miniPlayerRest = barBlock + BarMargin + 10.dp
         val hasPlayer = player.current != null
         val bottomInset = if (hasPlayer) miniPlayerRest + MiniPlayerHeight + 12.dp else barBlock + 14.dp
 

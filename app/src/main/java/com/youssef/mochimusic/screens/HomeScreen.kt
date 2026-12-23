@@ -74,19 +74,21 @@ internal fun HomeScreen(
         contentSpacing = 10.dp,
         scrollState = scrollState,
         actions = {
-            MochiBarIconButton(onClick = {
-                tap.open()
-                onOpenQueue()
-            }) {
-                MochiLucideIcon("clock")
-            }
-            Box(Modifier.testTag("home_settings")) {
-                MochiBarIconButton(onClick = {
+            com.youssef.mochimusic.components.GlassIconButton(
+                glyph = "clock",
+                onClick = {
                     tap.open()
-                    onOpenProfile()
-                }) {
-                    MochiLucideIcon("settings")
-                }
+                    onOpenQueue()
+                },
+            )
+            Box(Modifier.testTag("home_settings")) {
+                com.youssef.mochimusic.components.GlassIconButton(
+                    glyph = "settings",
+                    onClick = {
+                        tap.open()
+                        onOpenProfile()
+                    },
+                )
             }
         },
     ) {

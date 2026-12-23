@@ -556,6 +556,37 @@ internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
+ * A bar icon on glass.
+ *
+ * The library's MochiBarIconButton draws a flat grey disc, which made the two controls at the top
+ * of Home the only non-glass things on the screen. This is the same circle in our shell: pane,
+ * rim, highlight, and the tap that every other control in the app makes.
+ */
+@Composable
+internal fun GlassIconButton(
+    glyph: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    iconSize: Dp = 18.dp,
+    tint: Color? = null,
+) {
+    val tap = rememberTap()
+    val scheme = MochiTheme.colorScheme
+    GlassCard(
+        modifier.size(size).clickable {
+            tap.open()
+            onClick()
+        },
+        corner = size / 2,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            MochiLucideIcon(glyph, tint = tint ?: scheme.onSurface, size = iconSize)
+        }
+    }
+}
+
+/**
  * The sheet's back control: a 36dp glass circle at radius 18 with a 20dp chevron, on the leading
  * edge. Every page that can go back draws this one, so the control never changes sides or size
  * between screens. tokens.md section 10: the chevron mirrors in RTL.

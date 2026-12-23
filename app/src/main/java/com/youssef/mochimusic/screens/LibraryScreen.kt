@@ -72,9 +72,10 @@ internal fun LibraryScreen(
         contentSpacing = 10.dp,
         scrollState = rememberScrollState(initialScroll),
         actions = {
-            MochiBarIconButton(onClick = { tap.open(); onOpenProfile() }) {
-                MochiLucideIcon("user-round")
-            }
+            com.youssef.mochimusic.components.GlassIconButton(
+                glyph = "user-round",
+                onClick = { tap.open(); onOpenProfile() },
+            )
         },
     ) {
         val recentLabel = stringResource(R.string.library_recent)
