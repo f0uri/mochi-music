@@ -140,6 +140,33 @@ class ShotsTest {
                 seeded.forEach { com.youssef.mochimusic.data.PlayLog.record(context, it) }
                 expectedText = seeded.lastOrNull()?.title
             }
+            // A real cover behind the header, because the header's glass is judged against what is
+            // behind it: on a bare wash the white glass controls are nearly invisible and the shot
+            // says nothing about the app he will actually see.
+            if (what == "profile" || what == "profile-grid") {
+                runCatching {
+                    val file = java.io.File(context.cacheDir, "shot-cover.png")
+                    if (!file.exists() || file.length() == 0L) {
+                        val bitmap = android.graphics.Bitmap.createBitmap(1080, 620, android.graphics.Bitmap.Config.ARGB_8888)
+                        val canvas = android.graphics.Canvas(bitmap)
+                        val paint = android.graphics.Paint()
+                        paint.shader = android.graphics.LinearGradient(
+                            0f, 0f, 1080f, 620f,
+                            intArrayOf(
+                                android.graphics.Color.rgb(28, 32, 88),
+                                android.graphics.Color.rgb(120, 40, 140),
+                                android.graphics.Color.rgb(220, 96, 64),
+                            ),
+                            null,
+                            android.graphics.Shader.TileMode.CLAMP,
+                        )
+                        canvas.drawRect(0f, 0f, 1080f, 620f, paint)
+                        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    }
+                    com.youssef.mochimusic.data.ProfileImages(context)
+                        .saveCover(context, android.net.Uri.fromFile(file))
+                }
+            }
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 
