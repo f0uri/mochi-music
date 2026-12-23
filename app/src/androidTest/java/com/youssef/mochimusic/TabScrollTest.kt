@@ -46,7 +46,10 @@ class TabScrollTest {
     // descendant left to match on, which is why the tagged and the merged attempts found nothing.
     private fun homeList() = rule
         .onAllNodes(
-            hasScrollAction() and hasAnyDescendant(hasText(text(R.string.section_made_for_you))),
+            // Section labels are drawn upper-cased, so the text on screen is not the string
+            // resource's own case.
+            hasScrollAction() and
+                hasAnyDescendant(hasText(text(R.string.section_made_for_you), ignoreCase = true)),
             useUnmergedTree = true,
         )
         .onFirst()
