@@ -44,6 +44,31 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        // The record comes first, so a failure anywhere below is readable from his phone instead
+        // of having to be reasoned about from a gate log.
+        PlaybackDiagnostics.attach(this)
+        // The foreground promise is armed before anything that can throw. startForegroundService
+        // leaves the service owing the system a startForeground within about five seconds, and
+        // nothing cancels that debt: not stopping, and not an onCreate that throws half way. The
+        // timer used to be armed at the end of this method, after the player and the session were
+        // built, so a throw in either of them left the debt unpaid and the system threw
+        // ForegroundServiceDidNotStartInTimeException three seconds later. Its body reads the
+        // player null-safely, so it does not care how far the setup got.
+        armForegroundDeadline()
+        try {
+            buildSession()
+        } catch (error: Throwable) {
+            // No session to serve, and the debt is still owed: take the foreground and leave.
+            PlaybackDiagnostics.record(
+                "session service | onCreate failed: " +
+                    "${error.javaClass.simpleName}: ${error.message?.take(160)}",
+            )
+            leaveQuietly()
+        }
+    }
+
+    /** The player and the media session. Split out so a throw in here cannot skip the deadline. */
+    private fun buildSession() {
         val music = PlaybackHolder.ensure(this)
         val stop = SessionCommand(STOP_ACTION, Bundle.EMPTY)
         val built = MediaSession.Builder(this, SessionPlayer(music))
@@ -101,19 +126,25 @@ class PlaybackService : MediaSessionService() {
         }
         music.exo.addListener(watcher)
         endWatcher = watcher
+    }
 
-        // A service started with startForegroundService has five seconds to call startForeground,
-        // and media3 only does that when it has a notification to post, which needs something
-        // playing. Started for a player that never starts, it throws
-        // ForegroundServiceDidNotStartInTimeException in whatever runs next, which is how a scroll
-        // test crashed. If nothing is playing shortly after the start, the service leaves instead
-        // of waiting to be killed.
-        // One rule for both branches, two seconds after the start rather than four: the service
-        // guarantees its own foreground state whichever way it is going. Playing, or resolving and
-        // about to play, it takes the foreground itself and keeps it until media3 replaces the
-        // placeholder with the real notification; with nothing on the way it leaves. Four seconds
-        // was too late: the system's deadline is about five, and ShadeTest showed media3 can still
-        // not have posted by then even with audio running.
+    /**
+     * The deadline, two seconds out: the one thing that must happen on every path.
+     *
+     * A service started with startForegroundService has five seconds to call startForeground, and
+     * media3 only does that when it has a notification to post, which needs something playing.
+     * Started for a player that never starts, it throws ForegroundServiceDidNotStartInTimeException
+     * in whatever runs next, which is how a scroll test crashed. If nothing is playing shortly
+     * after the start, the service leaves instead of waiting to be killed.
+     *
+     * One rule for both branches, two seconds after the start rather than four: the service
+     * guarantees its own foreground state whichever way it is going. Playing, or resolving and
+     * about to play, it takes the foreground itself and keeps it until media3 replaces the
+     * placeholder with the real notification; with nothing on the way it leaves. Four seconds was
+     * too late: the system's deadline is about five, and ShadeTest showed media3 can still not
+     * have posted by then even with audio running.
+     */
+    private fun armForegroundDeadline() {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             val player = PlaybackHolder.music
             if (player?.isPlaying == true || player?.resolving == true) {
@@ -132,7 +163,7 @@ class PlaybackService : MediaSessionService() {
      * track it was standing in for.
      */
     private fun takeForegroundPlaceholder() {
-        runCatching {
+        try {
             val manager = getSystemService(android.app.NotificationManager::class.java)
             val channelId = PLACEHOLDER_CHANNEL
             if (manager.getNotificationChannel(channelId) == null) {
@@ -153,6 +184,17 @@ class PlaybackService : MediaSessionService() {
                 .build()
             startForeground(PLACEHOLDER_NOTIFICATION_ID, placeholder)
             placeholderShown = true
+        } catch (error: Throwable) {
+            // startForeground itself refused: the start did not come while the app was visible
+            // (ForegroundServiceStartNotAllowedException), or the system would not take the
+            // notification. Swallowing this was the original bug, because "started" and "never
+            // took the foreground" then looked identical from outside. It is recorded, and the
+            // service leaves rather than staying up owing the system the call.
+            PlaybackDiagnostics.record(
+                "session service | startForeground refused: " +
+                    "${error.javaClass.simpleName}: ${error.message?.take(160)}",
+            )
+            stopSelf()
         }
     }
 
@@ -179,7 +221,7 @@ class PlaybackService : MediaSessionService() {
      * and removes it in the same breath. Nothing is left in the shade.
      */
     private fun leaveQuietly() {
-        runCatching {
+        try {
             val channelId = PLACEHOLDER_CHANNEL
             val manager = getSystemService(android.app.NotificationManager::class.java)
             if (manager.getNotificationChannel(channelId) == null) {
@@ -197,6 +239,13 @@ class PlaybackService : MediaSessionService() {
                 .build()
             startForeground(PLACEHOLDER_NOTIFICATION_ID, placeholder)
             stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (error: Throwable) {
+            // Nothing left to do about the debt here, but it is not silent: the reason reaches
+            // the diagnostics file, which is what makes it readable off his phone.
+            PlaybackDiagnostics.record(
+                "session service | startForeground refused on the way out: " +
+                    "${error.javaClass.simpleName}: ${error.message?.take(160)}",
+            )
         }
         stopSelf()
     }
