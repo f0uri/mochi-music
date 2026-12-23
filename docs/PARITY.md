@@ -179,3 +179,41 @@ The media item now carries the catalog's cover (Playback.playAudio passes the tr
 YtMusicPlayerFactory.mediaSource). Nothing has yet driven that path on a device: ShadeTest builds
 its own MediaItem, so its artwork assertion could not fail and was removed rather than left as a
 green light nobody can trust. The skip actions in the notification are asserted and real.
+
+## The profile header, rebuilt from his own screenshot
+
+He sent a profile page from another app and said to measure it rather than read it. Every number
+below is a pixel measurement from that image (1080 wide), carried to dp at 393dp:
+
+| element | his screenshot | ours |
+| --- | --- | --- |
+| cover | reaches y=0, ends at 281px (0.26 of the width) | `aspectRatio(1f / 0.26f)` from the top of the window |
+| avatar | 205px across (0.19 of the width), top edge 76px above the cover's end, on the left | 75dp, 8dp from the edge, hanging 27dp below the cover |
+| name and handle | beside the avatar, stacked, top-aligned with it | the same, in both directions: the avatar stays left in RTL and only the text inside mirrors |
+| stats | one row, right-aligned, value above its label | one row, right-aligned, 18dp between stats |
+| tabs | five icons in a floating glass strip, the active one underlined | three icons in a glass strip with the same underline |
+
+Two differences are deliberate and named here rather than fixed by guessing:
+
+- **Five tabs became three.** His row is heart, save, repost, lock, grid. The app has a section
+  behind like, repost and published, and none behind save or lock. Drawing them would put two
+  tabs in the row that open nothing, which is the dead control he has complained about. They go
+  in when there is a screen behind them.
+- **The leading button is the page's close, not a menu.** He asked for a menu on the left. A
+  hamburger with no menu behind it would be the same dead control, so the control that is there
+  is the chevron that leaves the page, mirrored in RTL.
+- **There is no bio line.** The profile model has no bio field and no way to edit one. Adding a
+  bio row means adding a field, an editor and a place to store it, which is a feature and not a
+  layout change.
+
+## The queue advances at the end of a track
+
+The player hands ExoPlayer one media source at a time, so the player itself never has a next
+item, and the only end handler in the app read that as the queue running out and stopped the
+service: every track ended in silence and took the session with it. With repeat off the next
+track in queue order now starts, and the player records when playback really reached the end of
+the queue; the service stops on that record. Repeat stays ExoPlayer's own loop.
+
+The end state is the queue living in the player through `setMediaItems`, which makes gapless
+playback and the notification's skip buttons one thing instead of two workarounds. That is a
+structural change and it is not in this release.
