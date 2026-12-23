@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -363,6 +364,7 @@ internal fun RoundIconButton(
     iconSize: Dp = 20.dp,
     tint: Color = MochiTheme.colorScheme.onSurface,
     background: Color = Color.Transparent,
+    loading: Boolean = false,
 ) {
     val tap = rememberTap()
     val source = remember { MutableInteractionSource() }
@@ -377,7 +379,17 @@ internal fun RoundIconButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        MochiLucideIcon(name = glyph, tint = tint, size = iconSize)
+        if (loading) {
+            // The tap registered and work is happening: show that instead of a glyph that would
+            // look as if nothing was pressed.
+            CircularProgressIndicator(
+                modifier = Modifier.size(iconSize),
+                color = tint,
+                strokeWidth = 2.dp,
+            )
+        } else {
+            MochiLucideIcon(name = glyph, tint = tint, size = iconSize)
+        }
     }
 }
 
@@ -423,6 +435,15 @@ internal fun PlayButton(
             },
         contentAlignment = Alignment.Center,
     ) {
+        if (loading) {
+            // Dimming alone read as a disabled button rather than a working one. The ring says
+            // the tap landed and something is happening.
+            CircularProgressIndicator(
+                modifier = Modifier.size(size * 0.78f),
+                color = Color.White.copy(alpha = 0.9f),
+                strokeWidth = 2.dp,
+            )
+        }
         MochiLucideIcon(
             name = if (playing) "pause" else "play",
             tint = Color.White,

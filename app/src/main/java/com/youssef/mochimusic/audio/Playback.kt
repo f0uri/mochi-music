@@ -17,6 +17,7 @@ import dev.f0uri.ytmusic.model.ResolvedAudio
 import dev.f0uri.ytmusic.net.UrlConnectionHttp
 import dev.f0uri.ytmusic.playback.ResolveException
 import dev.f0uri.ytmusic.playback.YouTubeAudioResolver
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -201,6 +202,8 @@ internal class ExoMusicPlayer(
     private val audioResolver = YouTubeAudioResolver(UrlConnectionHttp())
     private val factory = YtMusicPlayerFactory(appContext, audioResolver, cacheDir = cacheDir)
     private var ticker: Job? = null
+    /** The resolve in flight, so a newer tap can cancel it rather than race it. */
+    private var resolveJob: Job? = null
     /** Resolved URLs kept per track while they are still valid, so a replay does not re-resolve. */
     private val resolvedByTrack = mutableMapOf<String, ResolvedAudio>()
 
@@ -272,9 +275,12 @@ internal class ExoMusicPlayer(
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
         PlaybackTrace.tap()
-        // The session service holds the media session and the notification; starting it here
-        // means the notification only ever appears once there is something to play.
-        runCatching { appContext.startService(android.content.Intent(appContext, PlaybackService::class.java)) }
+        // The session service is started off the tap path. Its onCreate builds the media session
+        // on the main thread, and doing that before the state changed meant the first frame of
+        // the new screen waited for it: the tap looked dead for as long as it took.
+        scope.launch(Dispatchers.IO) {
+            runCatching { appContext.startService(android.content.Intent(appContext, PlaybackService::class.java)) }
+        }
         this.queue = queue.ifEmpty { listOf(track) }
         this.sourceName = sourceName
         current = track
@@ -282,37 +288,63 @@ internal class ExoMusicPlayer(
         durationMs = track.durationMs
         problem = null
         refreshedForCurrent = false
-        scope.launch {
-            val cached = resolvedByTrack[track.id]?.takeIf { !it.expiresSoon() }
-            if (cached != null) {
-                PlaybackTrace.resolved(fromCache = true)
-                playAudio(cached)
-                return@launch
-            }
-            PlaybackTrace.resolveStart()
-            resolving = true
-            val audio = runCatching { resolver.resolve(track) }
-                .getOrElse { error ->
-                    problem = when (error) {
-                        is ResolveException.BotGate -> PlaybackProblem.BotGate
-                        is ResolveException.RateLimited -> PlaybackProblem.RateLimited
-                        is ResolveException.RegionBlocked -> PlaybackProblem.RegionBlocked
-                        is ResolveException.PaidOnly -> PlaybackProblem.PaidOnly
-                        is ResolveException.LowConfidence -> PlaybackProblem.NoMatch
-                        is ResolveException.Unavailable,
-                        is ResolveException.AgeRestricted -> PlaybackProblem.Unavailable
-                        is ResolveException.Http -> PlaybackProblem.Refused
-                        is ResolveException.Network -> PlaybackProblem.Network
-                        else -> PlaybackProblem.Other
-                    }
+
+        // A tap supersedes whatever was resolving. Without this, a second tap's audio could land
+        // after the first one's and the player would end up on the track nobody asked for last,
+        // which is what made next and previous look unresponsive.
+        resolveJob?.cancel()
+
+        val cached = resolvedByTrack[track.id]?.takeIf { !it.expiresSoon() }
+        if (cached != null) {
+            resolving = false
+            PlaybackTrace.resolved(fromCache = true)
+            playAudio(cached)
+            return
+        }
+
+        // Set before anything suspends, so the button reads as working on the very next frame
+        // rather than five seconds later when the resolve returns.
+        resolving = true
+        resolveJob = scope.launch {
+            try {
+                PlaybackTrace.resolveStart()
+                var failure: Throwable? = null
+                val audio = try {
+                    resolver.resolve(track)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    failure = error
                     null
                 }
-            resolving = false
-            if (audio == null) return@launch
-            PlaybackTrace.resolved(fromCache = false)
-            resolvedByTrack[track.id] = audio
-            playAudio(audio)
+                // A newer tap owns the player now: neither its audio nor its failure may land
+                // here. This is what kept a cancelled resolve from painting an error over a
+                // track that was playing fine.
+                if (current?.id != track.id) return@launch
+                if (audio == null) {
+                    problem = problemFor(failure)
+                    return@launch
+                }
+                PlaybackTrace.resolved(fromCache = false)
+                resolvedByTrack[track.id] = audio
+                playAudio(audio)
+            } finally {
+                if (current?.id == track.id) resolving = false
+            }
         }
+    }
+
+    /** One place that decides which failure the screen shows. */
+    private fun problemFor(error: Throwable?): PlaybackProblem = when (error) {
+        is ResolveException.BotGate -> PlaybackProblem.BotGate
+        is ResolveException.RateLimited -> PlaybackProblem.RateLimited
+        is ResolveException.RegionBlocked -> PlaybackProblem.RegionBlocked
+        is ResolveException.PaidOnly -> PlaybackProblem.PaidOnly
+        is ResolveException.LowConfidence -> PlaybackProblem.NoMatch
+        is ResolveException.Unavailable, is ResolveException.AgeRestricted -> PlaybackProblem.Unavailable
+        is ResolveException.Http -> PlaybackProblem.Refused
+        is ResolveException.Network -> PlaybackProblem.Network
+        else -> PlaybackProblem.Other
     }
 
     private fun playAudio(audio: ResolvedAudio) {
@@ -325,6 +357,13 @@ internal class ExoMusicPlayer(
     }
 
     override fun toggle() {
+        // After a failure, or while a resolve is still in flight, there is no media in the
+        // player: exo.play() would be a no-op and the button would look dead. Ask again instead.
+        if (exo.playbackState == Player.STATE_IDLE) {
+            val track = current
+            if (track != null && !resolving) play(track, queue, sourceName)
+            return
+        }
         if (exo.isPlaying) exo.pause() else exo.play()
     }
 
@@ -332,7 +371,12 @@ internal class ExoMusicPlayer(
         PlaybackTrace.press("next")
         val c = current ?: return
         val i = queue.indexOfFirst { it.id == c.id }
-        if (i < 0) return
+        if (i < 0) {
+            // The queue does not know the current track (it was replaced under us). Starting the
+            // queue is better than a button that does nothing.
+            queue.firstOrNull()?.let { play(it, queue, sourceName) }
+            return
+        }
         val target = if (shuffle) {
             queue.indices.filter { it != i }.randomOrNull() ?: i
         } else {

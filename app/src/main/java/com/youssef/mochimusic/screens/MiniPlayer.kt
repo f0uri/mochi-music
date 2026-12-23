@@ -77,6 +77,7 @@ internal fun MiniPlayer(
                 onClick = { player.toggle() },
                 size = 34.dp,
                 iconSize = 17.dp,
+                loading = player.resolving,
             )
             Spacer(Modifier.width(2.dp))
             RoundIconButton("skip-forward", onClick = { player.next() }, size = 34.dp, iconSize = 17.dp)
