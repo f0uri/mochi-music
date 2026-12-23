@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
@@ -88,8 +88,19 @@ internal fun GlassSheetSurface(
                         modifier = Modifier.weight(1f),
                     )
                     if (onDone != null) {
-                        GlassCircle(onClick = { onDone() }) {
-                            MochiLucideIcon("check", tint = scheme.onSurface, size = 17.dp)
+                        // A glass pill with the label, not an icon button: the label is what he
+                        // reads, and it is the same surface as everything else in the sheet.
+                        GlassCard(Modifier.height(32.dp), corner = 16.dp) {
+                            Row(
+                                Modifier.clickable { onDone() }.padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    doneLabel,
+                                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                                    color = scheme.onSurface,
+                                )
+                            }
                         }
                     }
                 }
@@ -171,7 +182,6 @@ internal fun GlassListRow(
                 title,
                 style = TextStyle(fontSize = 15.sp, lineHeight = 19.sp),
                 color = if (destructive) Color(0xFFE5484D) else scheme.onSurface,
-                textAlign = TextAlign.Start,
             )
             if (subtitle != null) {
                 Text(
