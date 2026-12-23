@@ -126,6 +126,7 @@ not.
 
 | element | sheet | app | verdict |
 | --- | --- | --- | --- |
+| Poster badge | a `CLOUD` chip on the top-trailing corner of the Home cards | `PosterUi.badge` exists, drawn at 10/12 in `microStyle()`, and every call site leaves it null | **sheet-drawn, no data**: the catalog carries no badge label, and inventing one ("NEW", "CLOUD") would be a claim about the release that nobody made. The slot is wired and waiting for a real source. |
 | Profile tile counts row | heart + likes and repeat + reposts under every tile, gap 11, margin-top 3, 10/12, icons 10 at 2.4, `CountStyle` | not drawn | **sheet-drawn, no data**: the app has no likes store beyond this device's own set, reposts are now persisted but are one person's, and `ProfileUi.followers` is 0 in `App.kt`. Deezer carries artist `nb_fan` and an album's `nb_tracks`, nothing per track. A popularity number printed under a heart would be invented, so the row waits for a real social store; `CountStyle` stays in the file for it. |
 
 Reposts are persisted as of this pass (`LibrarySnapshot.reposted`, written with the likes, pushed
