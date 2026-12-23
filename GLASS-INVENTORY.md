@@ -11,6 +11,16 @@ genuinely see-through surfaces was **zero**, and every one of them was a painted
 picture of the wash on it. That fill is gone. A surface that becomes unreadable without it gets a
 stronger pane or a stronger veil, never the fill back.
 
+**Words over a variable background carry their own protection.** His third standing rule of the
+night, in his words: *"some words are not visible, so make the type adapt so it stays readable over
+any background."* A text block that sits over artwork, a wash or a glass surface gets a halo or a
+scrim of its own, through one shared style (`components/Legibility.kt`, `legibleOverBackground`),
+not per screen, so a new screen cannot forget it. It works both ways: in the dark theme the type is
+light and the halo is dark; in the light theme the type is dark and the halo is light, because a
+dark halo under dark type smears over a pale cover. Text on a surface with no artwork behind it
+inherits that surface's contrast and does not get a halo: the rule is for variable backgrounds, not
+a licence to shadow everything.
+
 **The bar is the reference.** He picked it on screen and then said "apply it to every button". Every
 button gets the same family - glass shell with pane, rim, highlight and lift - and the same press
 and travel response, defined once and reused, not per button. Where a button cannot carry it, the

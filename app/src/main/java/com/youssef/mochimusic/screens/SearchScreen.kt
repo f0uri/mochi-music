@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -49,6 +50,8 @@ internal fun SearchScreen(
     val scheme = MochiTheme.colorScheme
 
     MochiLargeTitleScaffold(
+        // Same as Home and the Library: a transparent scaffold so the wash behind it shows.
+        background = Color.Transparent,
         title = stringResource(R.string.tab_search),
         contentSpacing = 10.dp,
         searchBar = {

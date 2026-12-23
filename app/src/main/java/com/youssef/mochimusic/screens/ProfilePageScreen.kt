@@ -305,12 +305,7 @@ internal fun ProfilePageScreen(
                         // carries a soft shadow: his own point, that the fade is there so the name
                         // shows. No cover, no shadow, exactly as before.
                         style = if (profile.coverUrl != null) {
-                            NameStyle.copy(
-                                shadow = androidx.compose.ui.graphics.Shadow(
-                                    color = Color.Black.copy(alpha = 0.45f),
-                                    blurRadius = 10f,
-                                ),
-                            )
+                            com.youssef.mochimusic.components.legibleOverBackground(NameStyle)
                         } else {
                             NameStyle
                         },
@@ -333,18 +328,13 @@ internal fun ProfilePageScreen(
                 Text(
                     com.youssef.mochimusic.bidiHandle(profile.handle),
                     style = if (profile.coverUrl != null) {
-                        HandleStyle.copy(
-                            shadow = androidx.compose.ui.graphics.Shadow(
-                                color = Color.Black.copy(alpha = 0.40f),
-                                blurRadius = 8f,
-                            ),
-                        )
+                        com.youssef.mochimusic.components.legibleOverBackground(HandleStyle)
                     } else {
                         HandleStyle
                     },
                     // Over a cover the handle was onSurfaceVariant, which is a grey that loses
                     // itself on a pale photograph. It takes the name's own weight of colour.
-                    color = if (profile.coverUrl != null) scheme.onBackground else scheme.onSurfaceVariant,
+                    color = if (overCover) scheme.onBackground else scheme.onSurfaceVariant,
                 )
                 }
                 }
@@ -693,20 +683,24 @@ private fun Stat(
     // artwork. They carry the same soft shadow the name and handle carry over a cover, and the
     // label takes the body colour instead of the grey, so all four read against whatever cover he
     // picked. No cover, no shadow, exactly as the name does it.
-    val shadow = if (profile.coverUrl != null) {
-        androidx.compose.ui.graphics.Shadow(color = Color.Black.copy(alpha = 0.45f), blurRadius = 9f)
+    val overCover = profile.coverUrl != null
+    val valueStyle = if (overCover) {
+        com.youssef.mochimusic.components.legibleOverBackground(StatValueStyle)
     } else {
-        null
+        StatValueStyle
     }
-    val valueStyle = if (shadow != null) StatValueStyle.copy(shadow = shadow) else StatValueStyle
-    val labelStyle = if (shadow != null) StatLabelStyle.copy(shadow = shadow) else StatLabelStyle
+    val labelStyle = if (overCover) {
+        com.youssef.mochimusic.components.legibleOverBackground(StatLabelStyle)
+    } else {
+        StatLabelStyle
+    }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = valueStyle, color = scheme.onBackground)
         Spacer(Modifier.height(1.dp))
         Text(
             label,
             style = labelStyle,
-            color = if (profile.coverUrl != null) scheme.onBackground else scheme.onSurfaceVariant,
+            color = if (overCover) scheme.onBackground else scheme.onSurfaceVariant,
         )
     }
 }

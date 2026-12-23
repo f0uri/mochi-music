@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -63,6 +64,11 @@ internal fun LibraryScreen(
     val likedLabel = stringResource(R.string.library_liked)
 
     MochiLargeTitleScaffold(
+        // The library's scaffold paints its own near-black background, which is what made this
+        // page flat black once the cards stopped painting the page colour. Home already passes a
+        // transparent one so the artwork wash shows; this page and Search had not, so the wash was
+        // drawn behind them and never seen.
+        background = Color.Transparent,
         title = stringResource(R.string.library_title),
         // A real count of this screen's own source, not three numbers borrowed from elsewhere.
         subtitle = stringResource(
