@@ -199,10 +199,16 @@ Two differences are deliberate and named here rather than fixed by guessing:
   Arabic screenshot has the menu on the left and the pencil on the right, the same sides as the
   English one, so the whole cover is laid out left to right whatever the language and only the
   text inside the name block follows the app's direction. Nothing at the top of the page mirrors.
-- **The leading button is his menu.** He chose the menu over the close. It opens a drawer with
-  edit profile, share profile, the account and settings sheet, and sign out when there is an
-  account. The page is still left by the system back gesture, so the drawer is not the only way
-  out.
+- **The leading button is his menu, and the sheet's chevron is not.** He asked for a menu there,
+  so it is a menu: it opens the account and settings sheet, and sign out when there is an account.
+  The page is left by the system back gesture, which the page has always answered, so the menu is
+  not the way out. Edit profile and share profile were in this drawer for part of a day and are
+  not any more: he moved both under the pencil (below).
+- **The design sheet's profile page is not the reference for this page any more, he is.** Three
+  things on A-profile-empty-light disagree with the app on purpose, and none of them is drift to
+  be "fixed" back to the sheet: the leading chevron became his menu, the sheet's two trailing
+  circles became one pencil, and the body's Edit profile / Share row moved under that pencil.
+  All three are his instruction, given against the sheet, and he has seen the page since.
 - **There is no bio line.** The profile model has no bio field and no way to edit one. Adding a
   bio row means adding a field, an editor and a place to store it, which is a feature and not a
   layout change.
@@ -224,5 +230,6 @@ structural change and it is not in this release.
 base.py draws the recent tile with no background at all: the art and the title sit straight on the
 wash. The tiles are glass capsules now. That is a deliberate departure from the sheet made on his
 instruction that the whole app is glass and only a surface with a reason is opaque, not a parity
-match. The two surfaces that stay solid are the accent ones, the album's play control and the
-accent Edit profile button, because they are the actions those pages exist for.
+match. The surfaces that stay solid are the accent ones, such as the album's play control, because they
+are the action that page exists for. The accent Edit profile button named here used to be the
+other one; it left the profile body with the button row, and its action is the pencil's sheet now.
