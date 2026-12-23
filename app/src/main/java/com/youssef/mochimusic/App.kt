@@ -561,7 +561,20 @@ internal fun MusicApp(
                 ) { index ->
                     // Our own tab index follows what the scaffold shows, so pages and the mini
                     // player keep reading the same state they always did.
-                    androidx.compose.runtime.LaunchedEffect(index) { if (tab != index) tab = index }
+                    androidx.compose.runtime.LaunchedEffect(index) {
+                        if (tab != index) {
+                            tab = index
+                            // The bar is drawn over the pages, so a tab tap has to leave the page
+                            // as well: before this, a tap changed a tab nothing could see and the
+                            // buttons read as dead, and the back gesture then closed the app
+                            // instead of the page.
+                            profilePageOpen = false
+                            openArtist = null
+                            openGenre = null
+                            openAlbumPage = null
+                            expanded = false
+                        }
+                    }
                     // Each tab's saveable state, scroll included, is kept across a switch: the
                     // screens are torn down when another tab is drawn, and rememberSaveable only
                     // survives while something holds its saved values.
