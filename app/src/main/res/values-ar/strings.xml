@@ -27,9 +27,9 @@
     <string name="search_no_results">لا توجد نتائج</string>
 
     <string name="library_title">مكتبتك</string>
-    <string name="library_subtitle">%1$d قوائم تشغيل · %2$d ألبومات · %3$d فنانين</string>
+    <string name="library_subtitle">%1$s قوائم تشغيل · %2$s ألبومات · %3$s فنانين</string>
     <string name="library_liked_songs">الأغاني المعجب بها</string>
-    <string name="library_liked_subtitle">قائمة تشغيل · %1$d أغنية</string>
+    <string name="library_liked_subtitle">قائمة تشغيل · %1$s أغنية</string>
     <string name="library_new_playlist">قائمة تشغيل جديدة</string>
     <string name="library_footer">مرتبة حسب الأحدث</string>
     <string name="library_artist">فنان</string>
@@ -74,9 +74,9 @@
         <item quantity="zero">لا أغاني</item>
         <item quantity="one">أغنية واحدة</item>
         <item quantity="two">أغنيتان</item>
-        <item quantity="few">%1$d أغانٍ</item>
-        <item quantity="many">%1$d أغنية</item>
-        <item quantity="other">%1$d أغنية</item>
+        <item quantity="few">%1$s أغانٍ</item>
+        <item quantity="many">%1$s أغنية</item>
+        <item quantity="other">%1$s أغنية</item>
     </plurals>
 <string name="nothing_playing">لا شيء قيد التشغيل</string>
     <string name="category_made_for_you">مختارة لك</string>
@@ -108,7 +108,7 @@
     <string name="artist_albums">الألبومات</string>
     <string name="artist_no_tracks">لا توجد أغانٍ لهذا الفنان</string>
     <string name="genre_no_tracks">لا توجد أغانٍ لهذا النوع</string>
-    <string name="update_downloading_percent">جارٍ التنزيل %1$d%%</string>
+    <string name="update_downloading_percent">جارٍ التنزيل %1$s%%</string>
     <string name="update_downloading_bytes">جارٍ التنزيل %1$s ميغابايت</string>
     <string name="update_failed_http">تعذّر التنزيل: استجاب الخادم بـ %1$s</string>
     <string name="update_failed_unreachable">تعذّر التنزيل: لم نصل إلى الخادم</string>
@@ -116,7 +116,7 @@
     <string name="update_failed_corrupt">تعذّر التنزيل: وصل الملف تالفًا (%1$s)</string>
     <string name="update_failed_other">تعذّر التنزيل: %1$s</string>
     <string name="update_open_release">افتح صفحة الإصدار</string>
-    <string name="covers_diagnostic">الأغلفة: %1$d ناجحة، %2$d فاشلة %3$s</string>
+    <string name="covers_diagnostic">الأغلفة: %1$s ناجحة، %2$s فاشلة %3$s</string>
     <string name="entry_tagline">مكتبتك، على كل أجهزتك.</string>
     <string name="entry_sign_in_google">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="entry_continue_guest">المتابعة كضيف</string>

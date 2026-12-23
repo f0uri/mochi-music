@@ -41,6 +41,7 @@ import coil3.compose.AsyncImage
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.artBrush
+import com.youssef.mochimusic.isArabicUi
 import com.youssef.mochimusic.artGlyph
 import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.rememberTap
@@ -377,12 +378,19 @@ private fun Stat(value: String, label: String, scheme: ui.feice.mochi.theme.Moch
     }
 }
 
-/** 1.2K / 1.2M in English, 1.2 ألف / 1.2 مليون in Arabic, one decimal, no trailing .0. */
+/**
+ * 1.2K / 1.2M in English, 1.2 ألف / 1.2 مليون in Arabic, one decimal, no trailing .0.
+ *
+ * The digits stay Western in both languages, so the decimal is formatted with Locale.US: the
+ * app's own locale is Arabic, and there %.1f prints Arabic-Indic digits and an Arabic separator.
+ * Which scale word to use comes from the language the UI is actually in, not from comparing a
+ * translated string to its English text.
+ */
 @Composable
 private fun abbreviate(value: Long): String {
-    val arabic = stringResource(R.string.profile_stat_liked) != "Liked"
+    val arabic = isArabicUi()
     fun one(x: Double): String {
-        val text = String.format("%.1f", x)
+        val text = String.format(java.util.Locale.US, "%.1f", x)
         return if (text.endsWith(".0")) text.dropLast(2) else text
     }
     return when {

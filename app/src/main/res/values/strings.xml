@@ -26,9 +26,9 @@
     <string name="search_no_results">No results</string>
 
     <string name="library_title">Your Library</string>
-    <string name="library_subtitle">%1$d playlists · %2$d albums · %3$d artists</string>
+    <string name="library_subtitle">%1$s playlists · %2$s albums · %3$s artists</string>
     <string name="library_liked_songs">Liked Songs</string>
-    <string name="library_liked_subtitle">Playlist · %1$d songs</string>
+    <string name="library_liked_subtitle">Playlist · %1$s songs</string>
     <string name="library_new_playlist">New playlist</string>
     <string name="library_footer">Sorted by recently added</string>
     <string name="library_artist">Artist</string>
@@ -70,8 +70,8 @@
     <string name="language_english">English</string>
 
     <plurals name="songs_count">
-        <item quantity="one">%1$d song</item>
-        <item quantity="other">%1$d songs</item>
+        <item quantity="one">%1$s song</item>
+        <item quantity="other">%1$s songs</item>
     </plurals>
 <string name="nothing_playing">Nothing playing</string>
     <string name="category_made_for_you">Made For You</string>
@@ -103,7 +103,7 @@
     <string name="artist_albums">Albums</string>
     <string name="artist_no_tracks">No tracks found for this artist</string>
     <string name="genre_no_tracks">No tracks found in this genre</string>
-    <string name="update_downloading_percent">Downloading %1$d%%</string>
+    <string name="update_downloading_percent">Downloading %1$s%%</string>
     <string name="update_downloading_bytes">Downloading %1$s MB</string>
     <string name="update_failed_http">Download failed: server answered %1$s</string>
     <string name="update_failed_unreachable">Download failed: could not reach the server</string>
@@ -111,7 +111,7 @@
     <string name="update_failed_corrupt">Download failed: the file arrived damaged (%1$s)</string>
     <string name="update_failed_other">Download failed: %1$s</string>
     <string name="update_open_release">Open release page</string>
-    <string name="covers_diagnostic">Covers: %1$d loaded, %2$d failed %3$s</string>
+    <string name="covers_diagnostic">Covers: %1$s loaded, %2$s failed %3$s</string>
     <string name="entry_tagline">Your library, on every device.</string>
     <string name="entry_sign_in_google">Sign in with Google</string>
     <string name="entry_continue_guest">Continue as guest</string>
