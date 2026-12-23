@@ -566,23 +566,22 @@ internal fun MusicApp(
                     state = tabState,
                     // Its own background is opaque and would hide the wash behind the tab area.
                     background = Color.Transparent,
+                    // The bar's contract, and his words for it: "when I go into some place and
+                    // then press again to go to Library, Search or Home, it stays in the same
+                    // place." A tap on a tab lands on that tab's root - the tab you are on as well
+                    // as another one - so the page that is open above the tab closes here. The
+                    // scaffold calls this on every tab tap, including a tap on the current tab,
+                    // which is the case that was still broken: the index does not change, so an
+                    // effect keyed on it never ran.
+                    onSelect = { picked ->
+                        tab = picked
+                        profilePageOpen = false
+                        openArtist = null
+                        openGenre = null
+                        openAlbumPage = null
+                        expanded = false
+                    },
                 ) { index ->
-                    // Our own tab index follows what the scaffold shows, so pages and the mini
-                    // player keep reading the same state they always did.
-                    androidx.compose.runtime.LaunchedEffect(index) {
-                        if (tab != index) {
-                            tab = index
-                            // The bar is drawn over the pages, so a tab tap has to leave the page
-                            // as well: before this, a tap changed a tab nothing could see and the
-                            // buttons read as dead, and the back gesture then closed the app
-                            // instead of the page.
-                            profilePageOpen = false
-                            openArtist = null
-                            openGenre = null
-                            openAlbumPage = null
-                            expanded = false
-                        }
-                    }
                     // Each tab's saveable state, scroll included, is kept across a switch: the
                     // screens are torn down when another tab is drawn, and rememberSaveable only
                     // survives while something holds its saved values.
