@@ -45,15 +45,16 @@ internal fun MiniPlayer(
         Row(
             Modifier
                 .fillMaxWidth()
+                .height(56.dp)
                 .clickable(interactionSource = source, indication = null) {
                     tap.open()
                     onExpand()
                 }
-                .padding(horizontal = 9.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ArtThumb(track.artSeed, size = 40.dp, radius = 9.dp, artUrl = track.artUrl)
-            Spacer(Modifier.width(10.dp))
+            ArtThumb(track.artSeed, size = 40.dp, radius = 10.dp, artUrl = track.artUrl)
+            Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     track.title,
@@ -74,11 +75,11 @@ internal fun MiniPlayer(
             RoundIconButton(
                 glyph = if (player.isPlaying) "pause" else "play",
                 onClick = { player.toggle() },
-                size = 38.dp,
-                iconSize = 19.dp,
+                size = 34.dp,
+                iconSize = 17.dp,
             )
             Spacer(Modifier.width(2.dp))
-            RoundIconButton("skip-forward", onClick = { player.next() }, size = 38.dp, iconSize = 18.dp)
+            RoundIconButton("skip-forward", onClick = { player.next() }, size = 34.dp, iconSize = 17.dp)
         }
     }
 }

@@ -33,11 +33,12 @@ today; "unverified" means I have not re-checked it in this pass and am not claim
 | element | sheet | app | verdict |
 | --- | --- | --- | --- |
 | Poster card | `.poster glass`, radius 20, padding 5/5/10, art radius 16 at aspect 1/1.22, title 12/15 600, meta 10/13 | glass, radius 20, padding 5/5/5/10, art radius 16, ratio 0.82 (= 1/1.22) | matches |
-| Category tile | 2 columns, gap 10, ratio 1.62, radius 18, padding 11, 1px `rgba(255,255,255,.22)`, name 13/16 700 white, glyph chip 34 radius 11 | ratio 1.62, padding 11, radius 18, 1dp `.22` hairline, chip 34 radius 11 with the sheet's fill and hairline | matches (radius was 14 and the chip 40; fixed today) |
-| Section label | 10/12 600, letter-spacing .9, capsule radius 12, padding 6/11 | 10/12 SemiBold, letter-spacing 0.9sp, 11/6 padding | matches (padding was missing; fixed today) |
-| Recent tile | height 52, radius 16, art 36 radius 10, gap 9, text 12/15 600 | radius 16, art 36 radius 10, gap 9, text 12/15 600 | matches (radius and cover size were 12 and 38; fixed today) |
+| Category tile | 2 columns, gap 10, ratio 1.62, radius 18, padding 11, 1px `rgba(255,255,255,.22)`, name 13/16 700 white max-width 70%, glyph chip 34 radius 11 | ratio 1.62, padding 11, radius 18, 1dp `.22` hairline, name 13/16 Bold at 70%, chip 34 radius 11 | matches (name was PosterTitleStyle scaled 1.15, so 13.8/17.25 at 600, and 68% wide; radius was 14 and the chip 40) |
+| Section label | `base.py` `.seclabel`: 10/12 600, letter-spacing .9, radius 12, padding 6/11, light pane `rgba(255,255,255,.72)` + 1px #fff + `0 6px 14px rgba(30,30,70,.08)`, dark pane `rgba(26,26,34,.46)` + 1px `rgba(255,255,255,.16)` | 10/12 SemiBold at .9, 12dp pill, 6/11 padding, the sheet's pane, edge and drop in both modes | matches (it was bare text with the padding only; fixed today) |
+| Mini player | height 56, radius 20, padding 0/8, gap 9, art 40 radius 10, buttons 34 radius 17, title 13/17 600, meta 11/14 | height 56, radius 20, padding 0/8, gap 9, art 40 radius 10, buttons 34 radius 17 | matches (padding was 9/8, art radius 9, gap 10, buttons 38; fixed today) |
+| Now playing | art 353 square radius 26, side buttons 44, play 48 radius 24 in the accent with a `0 10px 24px rgba(10,132,255,.45)` drop, footer chip 24 high radius 12 at 9/600 letter-spacing .9 with no fill | art radius 26, side buttons 44, play 48 radius 24 accent with the accent drop, chip 24 radius 12 at 9/600 .9 with no fill | matches (art was 22, play was 64 in `onSurface`, side buttons 48 and 42, chip 6 radius at 10/12 with a fill; fixed today) |
+| Recent tile | height 52, padding 0/8, radius 16, art 36 radius 10, gap 9, text 12/15 600 | height 52, padding 0/8, radius 16, art 36 radius 10, gap 9, text 12/15 600 | matches (the height was left to the contents, so 48 at 6dp padding; fixed today) |
 | Nav bar | 274x62, radius 31, bottom 24; tab 86x50 radius 25; active pill `rgba(10,132,255,.16)` + 1px `.30`; label 10/600 | drawn by `MochiTabScaffold` from the Mochi library | **not app-controlled**: the metrics come from the library, so matching them is a library question, not a value I can set here |
-| Mini player | 56 high, radius 20, padding 0 8, art 40 radius 10, title 13/17, artist 11/14, button 34 radius 17 | glass, radius 20 | partially verified |
 | Segmented control | height 34, radius 17, padding 3, gap 2, item 11.5/600 radius 14 | not re-checked this pass | unverified |
 | Search field | height 44, radius 22, padding 0 14, gap 8 | not re-checked this pass | unverified |
 | Update banner | `linear-gradient(135deg, rgba(52,199,89,.86), rgba(40,180,80,.74))`, 1px `rgba(255,255,255,.32)`, blur 24 sat 1.7, text 12/15 600, action 28 radius 14 | tinted glass with the sheet's gradient, radius 18 | matches the gradient and the material; height not re-checked |
@@ -62,6 +63,12 @@ so **no playback-dependent screen can be photographed in CI on any commit**. Tha
 player, the queue sheet, the media notification and Home with a track playing. Those can only be
 proven on his phone. Nothing in this app is designed around that; it only changes what CI can
 claim.
+
+The shade test does open the notification shade in CI and photograph it, which is not the same
+thing: no notification of ours appears in that shot. On his phone, with a track playing and the
+playback service started, `dumpsys notification` listed no Mochi Music notification at all, so the
+shade shot is a picture of an empty shade and proves nothing about the notification. The media
+notification stays unproven until it exists.
 
 ## Not verified yet
 

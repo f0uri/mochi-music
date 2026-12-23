@@ -109,7 +109,8 @@ internal fun NowPlayingScreen(
             Artwork(
                 seed = seed,
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                radius = 22.dp,
+                // tokens.md section 5: art 353 square, radius 26.
+                radius = 26.dp,
                 glyphSize = 96.dp,
                 glyphAlpha = 0.16f,
                 artUrl = track?.artUrl,
@@ -161,17 +162,17 @@ internal fun NowPlayingScreen(
                 RoundIconButton(
                     glyph = "shuffle",
                     onClick = { player.toggleShuffle() },
-                    size = 42.dp,
+                    size = 44.dp,
                     iconSize = 19.dp,
                     tint = if (player.shuffle) scheme.primary else scheme.onSurfaceVariant,
                 )
-                RoundIconButton("skip-back", onClick = { player.previous() }, size = 48.dp, iconSize = 26.dp)
-                PlayButton(playing = player.isPlaying, onClick = { player.toggle() }, size = 64.dp, loading = player.resolving)
-                RoundIconButton("skip-forward", onClick = { player.next() }, size = 48.dp, iconSize = 26.dp)
+                RoundIconButton("skip-back", onClick = { player.previous() }, size = 44.dp, iconSize = 24.dp)
+                PlayButton(playing = player.isPlaying, onClick = { player.toggle() }, size = 48.dp, loading = player.resolving)
+                RoundIconButton("skip-forward", onClick = { player.next() }, size = 44.dp, iconSize = 24.dp)
                 RoundIconButton(
                     glyph = if (player.repeatMode == RepeatMode.One) "repeat-1" else "repeat",
                     onClick = { player.cycleRepeat() },
-                    size = 42.dp,
+                    size = 44.dp,
                     iconSize = 19.dp,
                     tint = if (player.repeatMode == RepeatMode.Off) scheme.onSurfaceVariant else scheme.primary,
                 )

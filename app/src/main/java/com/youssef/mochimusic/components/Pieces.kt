@@ -37,9 +37,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.youssef.mochimusic.ArtThumb
 import com.youssef.mochimusic.Artwork
@@ -66,13 +68,34 @@ internal data class PosterUi(
 
 @Composable
 internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text.uppercase(),
-        // tokens.md section 5: the label sits in a 12dp capsule with 6/11 padding.
-        modifier = modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-        style = MicroStyle,
-        color = MochiTheme.colorScheme.onSurfaceVariant,
-    )
+    val scheme = MochiTheme.colorScheme
+    val shape = MochiRoundedRectangle(12.dp)
+    // base.py .seclabel: a 12dp pill, 6/11 padding, on a tinted pane with a 1px edge. Light is a
+    // white pane with a white edge and a soft drop; dark is a near-black pane with a faint edge.
+    val fill = if (scheme.isDark) Color(0xFF1A1A22).copy(alpha = 0.46f) else Color.White.copy(alpha = 0.72f)
+    val edge = if (scheme.isDark) Color.White.copy(alpha = 0.16f) else Color.White
+    Box(
+        modifier
+            .then(
+                if (scheme.isDark) Modifier
+                else Modifier.shadow(
+                    elevation = 6.dp,
+                    shape = shape,
+                    ambientColor = Color(0xFF1E1E46).copy(alpha = 0.08f),
+                    spotColor = Color(0xFF1E1E46).copy(alpha = 0.08f),
+                ),
+            )
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, edge, shape)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text.uppercase(),
+            style = MicroStyle,
+            color = scheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -170,13 +193,16 @@ internal fun RecentTile(
     val scheme = MochiTheme.colorScheme
     Row(
         modifier
+            // base.py .tile: 52 high, 0/8 padding, radius 16, gap 9. The height is the sheet's,
+            // not the sum of the contents, so the row stays 52 whatever the art does.
+            .height(52.dp)
             .clip(MochiRoundedRectangle(16.dp))
             .background(scheme.surface.copy(alpha = if (scheme.isDark) 0.10f else 0.75f))
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 onClick()
             }
-            .padding(6.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ArtThumb(seed, size = 36.dp, radius = 10.dp, artUrl = artUrl)
@@ -235,11 +261,16 @@ internal fun CategoryTile(
         }
         Text(
             name,
-            style = PosterTitleStyle.copy(fontSize = PosterTitleStyle.fontSize * 1.15f),
+            // tokens.md section 5: name 13/16 weight 700 white, max-width 70%.
+            style = PosterTitleStyle.copy(
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Bold,
+            ),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.TopStart).padding(11.dp).fillMaxWidth(0.68f),
+            modifier = Modifier.align(Alignment.TopStart).padding(11.dp).fillMaxWidth(0.70f),
         )
         Box(
             Modifier
@@ -353,7 +384,7 @@ internal fun PlayButton(
     playing: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 64.dp,
+    size: Dp = 48.dp,
     loading: Boolean = false,
 ) {
     val tap = rememberTap()
@@ -370,9 +401,15 @@ internal fun PlayButton(
                 scaleY = s
                 alpha = if (loading) 0.5f else 1f
             }
-            .shadow(14.dp, CircleShape)
+            // base.py .play: accent fill with a 0/10/24 accent shadow.
+            .shadow(
+                elevation = 10.dp,
+                shape = CircleShape,
+                ambientColor = scheme.primary.copy(alpha = 0.45f),
+                spotColor = scheme.primary.copy(alpha = 0.45f),
+            )
             .clip(CircleShape)
-            .background(scheme.onSurface)
+            .background(scheme.primary)
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 onClick()
@@ -381,7 +418,7 @@ internal fun PlayButton(
     ) {
         MochiLucideIcon(
             name = if (playing) "pause" else "play",
-            tint = scheme.background,
+            tint = Color.White,
             size = size * 0.42f,
         )
     }
@@ -390,13 +427,19 @@ internal fun PlayButton(
 @Composable
 internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
     val scheme = MochiTheme.colorScheme
+    // base.py .chip: 24 high, radius 12, 0/10 padding, 9/600 at .9 letter-spacing, no fill.
     Box(
         modifier
-            .clip(MochiRoundedRectangle(6.dp))
-            .background(scheme.onSurface.copy(alpha = 0.08f))
-            .padding(horizontal = 6.dp, vertical = 3.dp),
+            .height(24.dp)
+            .clip(MochiRoundedRectangle(12.dp))
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MicroStyle, color = scheme.onSurfaceVariant)
+        Text(
+            text.uppercase(),
+            style = MicroStyle.copy(fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold),
+            color = scheme.onSurfaceVariant,
+        )
     }
 }
 
