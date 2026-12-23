@@ -222,6 +222,7 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
         PlaybackProblem.BotGate -> stringResource(R.string.playback_botgate)
         PlaybackProblem.Expired -> stringResource(R.string.playback_expired)
         PlaybackProblem.RateLimited -> stringResource(R.string.playback_ratelimited)
+        PlaybackProblem.Refused -> stringResource(R.string.playback_refused)
         PlaybackProblem.Network -> stringResource(R.string.playback_network)
         PlaybackProblem.Unavailable -> stringResource(R.string.playback_unavailable)
         PlaybackProblem.RegionBlocked -> stringResource(R.string.playback_region)

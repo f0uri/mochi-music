@@ -43,6 +43,13 @@ sealed class ResolveException(message: String, cause: Throwable? = null) : Excep
     )
 
     /**
+     * YouTube answered, and the answer was a refusal: a 400 "Precondition check failed", a 403,
+     * a 5xx. The transport worked, so this must never be shown as a connection problem. It was
+     * the reason songs said "no connection" on a perfectly good network.
+     */
+    class Http(val code: Int, val detail: String) : ResolveException("HTTP $code from YouTube: $detail")
+
+    /**
      * Something failed that is neither transport nor a playability verdict. It must not be
      * reported as a connection problem: the phone may be perfectly online.
      */

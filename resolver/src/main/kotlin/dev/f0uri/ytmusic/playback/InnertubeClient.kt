@@ -107,10 +107,13 @@ class InnertubeClient(
 
         if (res.code == 429) throw ResolveException.RateLimited("HTTP 429 from InnerTube player")
         if (res.code == 400) {
-            throw ResolveException.Network("InnerTube rejected the ${spec.name} request (HTTP 400)")
+            // The request was refused, not lost. Measured from a datacenter IP: this endpoint
+            // answers 400 "Precondition check failed" for the ANDROID client. Calling that a
+            // network failure is what told the user his connection was broken when it was not.
+            throw ResolveException.Http(400, "InnerTube rejected the ${spec.name} request")
         }
         if (res.code !in 200..299) {
-            throw ResolveException.Network("InnerTube HTTP ${res.code} for ${spec.name}")
+            throw ResolveException.Http(res.code, "InnerTube refused the ${spec.name} request")
         }
 
         val json = try {
@@ -204,7 +207,7 @@ class InnertubeClient(
                 "Accept-Language" to "en-US,en;q=0.9"
             )
         )
-        if (res.code !in 200..299) throw ResolveException.Network("InnerTube search HTTP ${res.code}")
+        if (res.code !in 200..299) throw ResolveException.Http(res.code, "InnerTube refused the search request")
 
         val root = JSONObject(res.body)
         val renderers = ArrayList<JSONObject>()

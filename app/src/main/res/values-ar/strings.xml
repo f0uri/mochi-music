@@ -109,6 +109,7 @@
     <string name="playback_expired">انتهت صلاحية الرابط. تجري إعادة المحاولة.</string>
     <string name="playback_ratelimited">الطلبات كثيرة الآن. أعد المحاولة بعد قليل.</string>
     <string name="playback_network">تعذّر الاتصال بالشبكة</string>
+    <string name="playback_refused">رفض &#x2066;YouTube&#x2069; تشغيل هذه الأغنية. اتصالك سليم.</string>
     <string name="playback_unavailable">لا يمكن تشغيل هذه الأغنية</string>
     <string name="playback_region">هذه الأغنية غير متاحة في منطقتك</string>
     <string name="playback_paid">هذه الأغنية تحتاج اشتراكًا مدفوعًا في &#x2066;YouTube&#x2069;</string>

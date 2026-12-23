@@ -272,13 +272,19 @@ class YouTubeAudioResolver(
             // is what actually works.
             is ParsingException -> {
                 val detail = t.message.orEmpty()
+                // An HTML page where JSON was expected is the block wall. Anything else is an
+                // extraction failure: the phone is online, so it is not a connection problem.
                 if (detail.contains("Got HTML document", ignoreCase = true)) ResolveException.BotGate(detail)
-                else ResolveException.Network(detail, t)
+                else ResolveException.Unknown("could not parse YouTube's answer: $detail", t)
             }
             is HttpResponseException -> {
                 val detail = t.message.orEmpty()
-                if (detail.contains("429")) ResolveException.RateLimited(detail)
-                else ResolveException.Network(detail, t)
+                if (detail.contains("429")) {
+                    ResolveException.RateLimited(detail)
+                } else {
+                    val code = Regex("""\b(\d{3})\b""").find(detail)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: -1
+                    ResolveException.Http(code, detail)
+                }
             }
             is IOException -> ResolveException.Network(t.message.orEmpty(), t)
             else -> ResolveException.Unknown(t::class.java.simpleName + ": " + t.message.orEmpty(), t)

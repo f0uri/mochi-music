@@ -100,6 +100,8 @@
     <string name="playback_expired">The stream link expired. Retrying.</string>
     <string name="playback_ratelimited">Too many requests right now. Try again shortly.</string>
     <string name="playback_network">No connection</string>
+    <!-- YouTube answered and refused. The phone is online, so this must not say "no connection". -->
+    <string name="playback_refused">YouTube refused to play this. Your connection is fine.</string>
     <string name="playback_unavailable">This track cannot be played</string>
     <string name="playback_region">This track is not available in your region</string>
     <string name="playback_paid">This track needs a paid YouTube subscription</string>

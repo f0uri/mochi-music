@@ -110,6 +110,12 @@ internal enum class PlaybackProblem {
     BotGate,
     Expired,
     RateLimited,
+    /**
+     * YouTube answered and refused the request: a 400 "Precondition check failed", a 403, a 5xx.
+     * The transport worked. This is separate from [Network] because telling someone his
+     * connection is broken when the server simply refused is a lie he can check in a second.
+     */
+    Refused,
     Network,
     Unavailable,
     RegionBlocked,
@@ -243,7 +249,8 @@ internal class ExoMusicPlayer(
                 problem = when {
                     code == 403 || code == 410 -> PlaybackProblem.Expired
                     code == 429 -> PlaybackProblem.RateLimited
-                    code != null && code >= 500 -> PlaybackProblem.Network
+                    // A 5xx is the server failing, not the phone's connection.
+                    code != null && code >= 500 -> PlaybackProblem.Refused
                     reason is java.io.IOException -> PlaybackProblem.Network
                     else -> PlaybackProblem.Other
                 }
@@ -294,6 +301,7 @@ internal class ExoMusicPlayer(
                         is ResolveException.LowConfidence -> PlaybackProblem.NoMatch
                         is ResolveException.Unavailable,
                         is ResolveException.AgeRestricted -> PlaybackProblem.Unavailable
+                        is ResolveException.Http -> PlaybackProblem.Refused
                         is ResolveException.Network -> PlaybackProblem.Network
                         else -> PlaybackProblem.Other
                     }
