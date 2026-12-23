@@ -27,8 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,8 +48,8 @@ import coil3.compose.AsyncImage
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.artBrush
+import com.youssef.mochimusic.initialsOf
 import com.youssef.mochimusic.isArabicUi
-import com.youssef.mochimusic.artGlyph
 import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.Text
@@ -125,6 +129,10 @@ internal fun ProfilePageScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
+                    // The sheet's empty cover (A-profile-empty-light-ar.html): the accent gradient,
+                    // a faint image glyph, and the "Add a cover" pill centred over it. Production
+                    // passes no cover, so this is the state the page is actually in, not a corner
+                    // case. The pill has nothing behind it yet: there is no cover picker in the app.
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.linearGradient(
@@ -135,7 +143,11 @@ internal fun ProfilePageScreen(
                                 ),
                             ),
                         ),
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MochiLucideIcon("image", tint = Color.White.copy(alpha = 0.30f), size = 76.dp)
+                        AddCoverPill()
+                    }
                 }
                 // Top scrim so the controls read on any photograph.
                 Box(
@@ -218,7 +230,14 @@ internal fun ProfilePageScreen(
                         .offset(y = 46.dp)
                         .size(92.dp)
                         .clip(CircleShape)
-                        .background(artBrush(profile.handle.hashCode() and 0x7fffffff))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    scheme.primary.copy(alpha = 0.70f),
+                                    scheme.primary.copy(alpha = 0.34f),
+                                ),
+                            ),
+                        )
                         .border(3.dp, if (isDark) Color(0xFF101016).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.92f), CircleShape)
                         .clickable { tap.tap(); onEdit() },
                     contentAlignment = Alignment.Center,
@@ -231,7 +250,13 @@ internal fun ProfilePageScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        MochiLucideIcon(artGlyph(profile.handle.hashCode()), tint = Color.White.copy(alpha = 0.6f), size = 34.dp)
+                        // The sheet's fallback avatar: the initials, 30/30 700 in white on the
+                        // accent gradient ("YM" for a Latin name, "ي" for an Arabic one).
+                        Text(
+                            initialsOf(profile.displayName),
+                            style = TextStyle(fontSize = 30.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
                     }
                 }
             }
@@ -358,6 +383,39 @@ internal fun ProfilePageScreen(
 }
 
 private fun Set<String>.toggle(id: String): Set<String> = if (id in this) this - id else this + id
+
+private val PillStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
+
+/**
+ * The sheet's "Add a cover" pill: 32 high, radius 16, 0/14 padding, 6 between the plus and the
+ * label, white at .62 behind it and a 1px dashed accent border around it.
+ */
+@Composable
+private fun AddCoverPill() {
+    val scheme = MochiTheme.colorScheme
+    Row(
+        Modifier
+            .height(32.dp)
+            .clip(MochiRoundedRectangle(16.dp))
+            .background(Color.White.copy(alpha = 0.62f))
+            .drawBehind {
+                drawRoundRect(
+                    color = scheme.primary.copy(alpha = 0.65f),
+                    cornerRadius = CornerRadius(16.dp.toPx()),
+                    style = Stroke(
+                        width = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+                    ),
+                )
+            }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MochiLucideIcon("plus", tint = scheme.primary, size = 13.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.profile_add_cover), style = PillStyle, color = scheme.primary)
+    }
+}
 
 /** A 36dp glass circle, the sheet's own control size. */
 @Composable

@@ -120,6 +120,7 @@
     <string name="entry_tagline">مكتبتك، على كل أجهزتك.</string>
     <string name="entry_sign_in_google">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="entry_continue_guest">المتابعة كضيف</string>
+    <string name="profile_add_cover">أضف غلافاً</string>
     <string name="profile_edit">تعديل الملف</string>
     <string name="profile_share">مشاركة</string>
     <string name="profile_tab_published">منشور</string>

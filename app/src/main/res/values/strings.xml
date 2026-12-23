@@ -115,6 +115,7 @@
     <string name="entry_tagline">Your library, on every device.</string>
     <string name="entry_sign_in_google">Sign in with Google</string>
     <string name="entry_continue_guest">Continue as guest</string>
+    <string name="profile_add_cover">Add a cover</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_share">Share</string>
     <string name="profile_tab_published">Published</string>
