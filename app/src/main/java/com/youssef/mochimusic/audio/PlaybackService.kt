@@ -147,7 +147,9 @@ class PlaybackService : MediaSessionService() {
             val placeholder = android.app.Notification.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle("Mochi")
-                .setSilent(true)
+                // Silent by channel: it is created at IMPORTANCE_LOW. setSilent is on the compat
+                // builder, not on the platform one this uses.
+                .setOnlyAlertOnce(true)
                 .build()
             startForeground(PLACEHOLDER_NOTIFICATION_ID, placeholder)
             placeholderShown = true
