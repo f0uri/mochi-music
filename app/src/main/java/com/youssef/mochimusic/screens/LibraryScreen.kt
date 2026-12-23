@@ -89,7 +89,16 @@ internal fun LibraryScreen(
             is Loadable.Ready -> if (history.value.isEmpty()) {
                 LibraryEmpty(R.string.library_history_empty)
             } else {
-                MochiListSection(header = recentLabel) {
+                // A plain column of capsules, not a list section: the section draws one container
+                // and clips its children, which is why two rows read as one block with a line
+                // through it. Each row is its own rounded card with a real gap between them.
+                Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        recentLabel,
+                        style = MochiTheme.textStyles.subhead,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                    )
                     history.value.forEachIndexed { index, track ->
                         // Glass, like the bar, the cards and the mini player: a bare row on the
                         // wash was the one flat thing left on this screen.
@@ -106,6 +115,7 @@ internal fun LibraryScreen(
                                 onClick = { onPlay(track, history.value, recentLabel) },
                             )
                         }
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }

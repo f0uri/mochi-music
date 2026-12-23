@@ -328,7 +328,9 @@ internal fun TrackRow(
                 tap.tap()
                 onClick()
             }
-            .padding(vertical = 7.dp),
+            // Horizontal padding, because the row is drawn inside a card: without it the track
+            // number sits on the card's own edge and, in Arabic, past it.
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (index != null) {
