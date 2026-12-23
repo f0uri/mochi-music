@@ -664,8 +664,15 @@ internal fun MusicApp(
                 // fade only covered from the bar up, so everything between the mini player and the
                 // bar was still the grid. It also means the mini player's own glass has the fade
                 // behind it instead of artwork, which is why cards read faintly through it.
+                // The ramp has to finish above the mini player's top edge, not below its bottom:
+                // the block's top is the mini player's top, so a solid stop inside the block put
+                // the whole 56dp capsule inside the ramp (alpha 0 at its top, 0.94 near its
+                // bottom) and the grid still read through it. The ramp gets its own space above
+                // the capsule instead.
+                val ramp = if (hasPlayer) 44.dp else 0.dp
                 val fadeBlock = NavBarHeight + NavBarBottomGap + navBottom +
-                    if (hasPlayer) MiniPlayerHeight + BarMargin else 0.dp
+                    (if (hasPlayer) MiniPlayerHeight + BarMargin else 0.dp) + ramp
+                val solidAt = if (fadeBlock.value > 0f) (ramp.value / fadeBlock.value) else 0f
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -677,9 +684,9 @@ internal fun MusicApp(
                             // rather than a slab.
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.18f to barScheme.background.copy(alpha = 0.55f),
-                                0.34f to barScheme.background.copy(alpha = 0.94f),
-                                0.44f to barScheme.background,
+                                solidAt * 0.6f to barScheme.background.copy(alpha = 0.55f),
+                                solidAt * 0.85f to barScheme.background.copy(alpha = 0.94f),
+                                solidAt to barScheme.background,
                                 1f to barScheme.background,
                             ),
                         ),
