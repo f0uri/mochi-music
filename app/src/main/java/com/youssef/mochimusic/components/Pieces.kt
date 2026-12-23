@@ -1,5 +1,9 @@
 package com.youssef.mochimusic.components
 
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeMaterials
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -596,6 +600,13 @@ internal fun GlassCard(
     modifier: Modifier = Modifier,
     corner: Dp = 20.dp,
     tint: Brush? = null,
+    /**
+     * When the caller has a Haze state, the pane samples the real composition under it instead of
+     * the wash artwork: whatever scrolls beneath the card is blurred by the card. Null keeps the
+     * old wash sample, so every existing surface behaves exactly as before until it is converted.
+     */
+    haze: HazeState? = null,
+    hazeStyle: HazeStyle = HazeMaterials.ultraThin(),
     content: @Composable () -> Unit,
 ) {
     val scheme = MochiTheme.colorScheme
@@ -618,6 +629,15 @@ internal fun GlassCard(
     Box(
         modifier
             .onGloballyPositioned { at.value = it.positionInRoot() }
+            // The real backdrop, when the caller brought one. It draws first so the pane, the
+            // hairline and the rim above it stay on top of the blur.
+            .then(
+                if (haze != null) {
+                    Modifier.hazeEffect(haze, hazeStyle)
+                } else {
+                    Modifier
+                },
+            )
             .shadow(
                 elevation = if (scheme.isDark) 18.dp else 14.dp,
                 shape = shape,

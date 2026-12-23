@@ -58,6 +58,8 @@ internal fun MochiNavBar(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** The composition's Haze state: the capsule blurs what scrolls under it. */
+    haze: dev.chrisbanes.haze.HazeState? = null,
 ) {
     val scheme = MochiTheme.colorScheme
     val tap = rememberTap()
@@ -69,6 +71,7 @@ internal fun MochiNavBar(
     GlassCard(
         modifier.fillMaxWidth().height(NavBarHeight),
         corner = 31.dp,
+        haze = haze,
     ) {
         Box(Modifier.fillMaxSize()) {
         // The drop of water, under the items: it moves to the selected tab with a short spring,
