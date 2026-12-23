@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.screens
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -31,10 +32,10 @@ import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.TrackMetaStyle
+import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.components.RetryCard
-import com.youssef.mochimusic.components.RoundIconButton
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
@@ -42,6 +43,7 @@ import com.youssef.mochimusic.data.ArtistPageData
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiLargeTitleScaffold
 import ui.feice.mochi.theme.MochiTheme
 
@@ -85,15 +87,24 @@ internal fun ArtistScreen(
                 // The back control sits at the leading edge, as the sheet draws it, not in the
                 // scaffold's trailing actions. tokens.md section 10: the glyph mirrors in RTL.
                 Box(Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f)) {
-                    RoundIconButton(
-                        glyph = "chevron-left",
-                        onClick = {
-                            tap.open()
-                            onBack()
-                        },
-                        size = 36.dp,
-                        iconSize = 20.dp,
-                    )
+                    // The sheet draws a 36dp glass circle at radius 18, not a bare chevron: the
+                    // target has to be visible on the wash.
+                    GlassCard(
+                        Modifier
+                            .size(36.dp)
+                            .clickable {
+                                tap.open()
+                                onBack()
+                            },
+                        corner = 18.dp,
+                    ) {
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) {
+                            MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 20.dp)
+                        }
+                    }
                 }
             }
             // tokens.md section 8, the artist page as drawn: a centred column, the 112dp circle

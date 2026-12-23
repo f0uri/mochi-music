@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -169,5 +171,27 @@ internal fun ArtworkWash(
         // fades into the page towards the bottom, so the wash reads as depth and the glass
         // above it has something to frost.
         Box(Modifier.fillMaxSize().drawBehind { drawVeil(veil) })
+        // tokens.md section 3, the bloom: base.py's `.bloom`, a radial white glow drawn over the
+        // veil on every page (left/right -40, top -120, 460 high, 60% x 60% at 50%/40%, white at
+        // .16 dark and .55 light, transparent at 70%). Without it the wash reads flat next to
+        // the sheet's renders, which is why our pages looked slightly dead beside them.
+        val bloomAlpha = if (scheme.isDark) 0.16f else 0.55f
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(460.dp)
+                .offset(y = (-120).dp)
+                .drawBehind {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            0f to Color.White.copy(alpha = bloomAlpha),
+                            0.7f to Color.Transparent,
+                            1f to Color.Transparent,
+                            center = Offset(size.width / 2f, size.height * 0.40f),
+                            radius = size.height * 0.60f,
+                        ),
+                    )
+                },
+        )
     }
 }
