@@ -334,11 +334,16 @@ internal class ExoMusicPlayer(
                 // own text: for a data-source failure that text can contain the signed stream URL,
                 // which is a working link to the track. The problem, the HTTP code, the track and
                 // the cause are what made the cut diagnosable, and none of them is a URL.
+                val failing = current?.id
+                // Which attempt this is. A second failure on the same track reads as a retry
+                // rather than as a duplicate of the first, which is what the log showed: two
+                // identical lines five seconds apart with no way to tell them apart.
+                val attempt = if (failing != null && refreshedTrackId == failing) 2 else 1
                 ErrorLog.record(
                     "playback",
-                    "problem=$problem code=$code track=${current?.id} cause=${error::class.java.simpleName}",
+                    "problem=$problem code=$code track=$failing attempt=$attempt " +
+                        "cause=${error::class.java.simpleName}",
                 )
-                val failing = current?.id
                 if (problem == PlaybackProblem.Expired && failing != null && refreshedTrackId != failing) {
                     refreshedTrackId = failing
                     scope.launch {
@@ -347,7 +352,14 @@ internal class ExoMusicPlayer(
                         // start it at zero, so a stream that hiccuped halfway felt like the song
                         // died and restarted. The retry resumes where it stopped.
                         val resumeAt = positionMs
-                        resolvedByTrack.remove(track.id)
+                        // The resolver keeps its own cache, keyed by video id, and play() below
+                        // goes through it: without this the "retry" handed back the very URL that
+                        // had just been refused, which is why the second entry five seconds later
+                        // was the same 403 on the same track. A retry after Expired is a fresh
+                        // resolution or it is nothing.
+                        resolvedByTrack.remove(track.id)?.let { dead ->
+                            audioResolver.invalidate(dead.videoId)
+                        }
                         problem = null
                         play(track, queue, sourceName, startAtMs = resumeAt)
                     }

@@ -126,6 +126,10 @@ class YouTubeAudioResolver(
         return resolveVideo(videoId, policy)
     }
 
+    override fun invalidate(videoId: String) {
+        cache.invalidate(videoId)
+    }
+
     override fun candidates(track: Track, limit: Int): List<MatchCandidate> {
         val query = buildQuery(track)
         val raw = try {

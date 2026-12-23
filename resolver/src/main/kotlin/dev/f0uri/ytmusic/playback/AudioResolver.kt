@@ -12,6 +12,13 @@ interface AudioResolver {
     /** Already-known video id -> playable audio (search results, shared links). */
     fun resolveVideo(videoId: String, policy: StreamPolicy = StreamPolicy.BALANCED): ResolvedAudio
 
+    /**
+     * Drops what is known about this video, so the next resolve mints a new URL instead of
+     * handing back the one that just failed. Separate from [refresh] because a caller that is
+     * about to resolve anyway must not resolve twice.
+     */
+    fun invalidate(videoId: String)
+
     /** Ranked YouTube candidates for a track, so the UI can offer "not this one". */
     fun candidates(track: Track, limit: Int = 8): List<MatchCandidate>
 
