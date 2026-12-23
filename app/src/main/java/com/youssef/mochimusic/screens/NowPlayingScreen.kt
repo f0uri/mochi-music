@@ -64,6 +64,9 @@ internal fun NowPlayingScreen(
     player: PlayerApi,
     liked: Set<String>,
     onToggleLike: (String) -> Unit,
+    /* The saved store's ids, and the one control that writes to it besides the tile menu. */
+    saved: Set<String> = emptySet(),
+    onToggleSave: (Track) -> Unit = {},
     onCollapse: () -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
@@ -146,6 +149,15 @@ internal fun NowPlayingScreen(
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (track != null) {
+                    RoundIconButton(
+                        glyph = "bookmark",
+                        onClick = { tap.tap(); onToggleSave(track) },
+                        size = 34.dp,
+                        iconSize = 18.dp,
+                        tint = if (track.id in saved) scheme.primary else scheme.onSurfaceVariant,
                     )
                 }
                 com.youssef.mochimusic.components.LikeButton(

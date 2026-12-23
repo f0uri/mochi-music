@@ -1,0 +1,76 @@
+package com.youssef.mochimusic
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.youssef.mochimusic.audio.PreviewPlayer
+import com.youssef.mochimusic.data.HomeData
+import com.youssef.mochimusic.data.Loadable
+import com.youssef.mochimusic.data.SavedStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Saving a track, seeing it in the profile's Saved tab, and taking it out again.
+ *
+ * The store half is the record; the screen half is the tab he asked for. Both are needed: a tab
+ * that reads a store nobody writes, or a store nothing shows, is the same dead control.
+ */
+@RunWith(AndroidJUnit4::class)
+class SavedStoreTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val tracks = (1..4).map { i -> Track("s$i", "Saved $i", "Artist $i", "Album", 180_000L, i) }
+
+    @Test
+    fun theStoreSavesAndRemoves() {
+        val track = tracks.first()
+        SavedStore.toggle(context, track)
+        assertTrue("the track was not saved", track.id in SavedStore.ids(context))
+        val afterAdd = SavedStore.saved(context).first { it.id == track.id }
+        assertEquals("the saved track lost its title", track.title, afterAdd.title)
+
+        SavedStore.toggle(context, track)
+        assertTrue("saving twice did not remove it", track.id !in SavedStore.ids(context))
+    }
+
+    @Test
+    fun theSavedTabDrawsWhatTheStoreHolds() {
+        val track = tracks.first()
+        if (track.id !in SavedStore.ids(context)) SavedStore.toggle(context, track)
+        rule.setContent {
+            MusicApp(
+                player = PreviewPlayer(initialQueue = tracks),
+                initialHome = Loadable.Ready(
+                    HomeData(shortcuts = tracks, madeForYou = emptyList(), topMixes = emptyList(), newReleases = emptyList()),
+                ),
+                initialLiked = Loadable.Ready(tracks),
+                dark = true,
+                skipEntry = true,
+                checkUpdates = false,
+                openProfilePageOnStart = true,
+            )
+        }
+        rule.waitForIdle()
+        Thread.sleep(1_500)
+        val empty = rule.activity.getString(R.string.profile_empty_saved)
+        rule.onNodeWithTag("tab_saved").performClick()
+        rule.waitForIdle()
+        Thread.sleep(500)
+        val emptyShown = rule.onAllNodesWithText(empty).fetchSemanticsNodes().isNotEmpty()
+        val trackShown = rule.onAllNodesWithText(track.title).fetchSemanticsNodes().isNotEmpty()
+        println("saved test: empty=$emptyShown track=$trackShown")
+        assertTrue("the Saved tab showed its empty state while the store held a track", trackShown && !emptyShown)
+        SavedStore.toggle(context, track)
+    }
+}

@@ -399,6 +399,13 @@ internal fun MusicApp(
             )
         }
 
+        // The saved list, read once and kept in step with the store: the player's bookmark, a
+        // tile's menu and the profile's Saved tab all go through this one piece of state.
+        var savedTracks by remember { mutableStateOf(com.youssef.mochimusic.data.SavedStore.saved(context)) }
+        val toggleSave: (Track) -> Unit = { track ->
+            savedTracks = com.youssef.mochimusic.data.SavedStore.toggle(context, track)
+        }
+
         // One definition of signing out, so the drawer and the account sheet cannot drift: the
         // identity, the handle and name, the listening record and the two picked pictures all go.
         val signOutEverything: () -> Unit = {
@@ -626,6 +633,8 @@ internal fun MusicApp(
                         verified = com.youssef.mochimusic.auth.Verification.isVerified(signedInAccount),
                     ),
                     likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
+                    savedTracks = savedTracks,
+                    onToggleSave = toggleSave,
                     reposted = libraryState.reposted,
                     onToggleRepost = { id -> requireSignIn { scope.launch { library.toggleRepost(id) } } },
                     onClose = { profilePageOpen = false },
@@ -805,6 +814,8 @@ internal fun MusicApp(
                     player = player,
                     liked = libraryState.liked,
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
+                    saved = savedTracks.map { it.id }.toSet(),
+                    onToggleSave = toggleSave,
                     onCollapse = { expanded = false },
                     onOpenQueue = { sheet.show() },
                     modifier = Modifier.fillMaxSize(),

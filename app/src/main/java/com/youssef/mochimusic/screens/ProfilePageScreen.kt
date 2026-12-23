@@ -106,6 +106,9 @@ private val EmptyBodyStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 16.sp, f
 internal fun ProfilePageScreen(
     profile: ProfileUi,
     likedTracks: List<Track>,
+    /* What he saved, from the saved store: the profile's second tab draws this and nothing else. */
+    savedTracks: List<Track> = emptyList(),
+    onToggleSave: (Track) -> Unit = {},
     /* The account's reposts, from the library: the same store the likes live in. */
     reposted: Set<String>,
     onToggleRepost: (String) -> Unit,
@@ -124,7 +127,7 @@ internal fun ProfilePageScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     var tab by remember { mutableStateOf(ProfileTab.Liked) }
-    var saved by remember { mutableStateOf(setOf<String>()) }
+    val saved = savedTracks.map { it.id }.toSet()
     val likedLabel = stringResource(R.string.profile_tab_liked)
     val isDark = scheme.isDark
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -437,16 +440,43 @@ internal fun ProfilePageScreen(
                     action = null,
                     onAction = {},
                 )
-                // Saved is a real screen with a real empty state. It is empty because the app has
-                // no save action yet: nothing anywhere writes a saved item, so nothing can appear
-                // here. The tab is drawn because he asked for it; the store behind it is the next
-                // piece of work, and until it exists this says so rather than showing a second
-                // copy of liked.
-                ProfileTab.Saved -> EmptyTab(
-                    text = stringResource(R.string.profile_empty_saved),
-                    action = null,
-                    onAction = {},
-                )
+                // Saved reads the saved store: the bookmark on the player and the one in a
+                // tile's menu both write it, and this tab is the only place that shows it.
+                ProfileTab.Saved -> {
+                    if (savedTracks.isEmpty()) {
+                        EmptyTab(
+                            text = stringResource(R.string.profile_empty_saved),
+                            action = null,
+                            onAction = {},
+                        )
+                    } else {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(13.dp),
+                        ) {
+                            savedTracks.chunked(2).forEach { pair ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                                    pair.forEach { track ->
+                                        ProfileTile(
+                                            track = track,
+                                            liked = track.id in likedTracks.map { it.id },
+                                            reposted = track.id in reposted,
+                                            saved = true,
+                                            profileName = profile.displayName,
+                                            profilePhotoUrl = profile.photoUrl,
+                                            onLike = { tap.tap(); onToggleLike(track.id) },
+                                            onRepost = { tap.tap(); onToggleRepost(track.id) },
+                                            onSave = { tap.tap(); onToggleSave(track) },
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { tap.tap(); onPlay(track, savedTracks, profile.displayName) },
+                                        )
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
                 ProfileTab.Liked -> {
                     if (likedTracks.isEmpty()) {
                         EmptyTab(
@@ -471,7 +501,7 @@ internal fun ProfilePageScreen(
                                             profilePhotoUrl = profile.photoUrl,
                                             onLike = { tap.tap(); onToggleLike(track.id) },
                                             onRepost = { tap.tap(); onToggleRepost(track.id) },
-                                            onSave = { tap.tap(); saved = saved.toggle(track.id) },
+                                            onSave = { tap.tap(); onToggleSave(track) },
                                             modifier = Modifier.weight(1f),
                                             onClick = { tap.tap(); onPlay(track, likedTracks, likedLabel) },
                                         )
