@@ -334,7 +334,7 @@ internal fun ProfilePageScreen(
                     },
                     // Over a cover the handle was onSurfaceVariant, which is a grey that loses
                     // itself on a pale photograph. It takes the name's own weight of colour.
-                    color = if (overCover) scheme.onBackground else scheme.onSurfaceVariant,
+                    color = if (profile.coverUrl != null) scheme.onBackground else scheme.onSurfaceVariant,
                 )
                 }
                 }
