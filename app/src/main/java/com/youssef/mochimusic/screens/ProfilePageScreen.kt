@@ -119,8 +119,6 @@ internal fun ProfilePageScreen(
     onToggleLike: (String) -> Unit,
     onShare: () -> Unit,
     onEdit: () -> Unit,
-    /* The pencil's own sheet: edit and share live there, not in the body and not in the menu. */
-    onOpenActions: () -> Unit = onEdit,
     onPickCover: () -> Unit = {},
     // The bar is drawn over this page and its glass samples the wash rather than what is behind
     // it, so a row that scrolls under it is hidden rather than frosted: the content ends above it.
@@ -130,6 +128,9 @@ internal fun ProfilePageScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     var tab by remember { mutableStateOf(ProfileTab.Liked) }
+    // The pencil's menu: his instruction, the two actions live under the pencil in a small glass
+    // surface sized to them, not in a sheet that fills the screen with two rows in it.
+    var actionsOpen by remember { mutableStateOf(false) }
     val saved = savedTracks.map { it.id }.toSet()
     val likedLabel = stringResource(R.string.profile_tab_liked)
     val isDark = scheme.isDark
@@ -143,6 +144,9 @@ internal fun ProfilePageScreen(
         .asPaddingValues().calculateTopPadding()
     val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
     val coverHeight = maxOf(screenWidth * 0.26f, topInset + 96.dp)
+    // The pencil's menu closes on the system back, like any other overlay.
+    androidx.activity.compose.BackHandler(enabled = actionsOpen) { actionsOpen = false }
+
     Box(modifier.fillMaxSize().background(scheme.background)) {
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
 
@@ -263,7 +267,7 @@ internal fun ProfilePageScreen(
                     // the chevron on the other side is this page's way out.
                     GlassCircle(
                         Modifier.align(Alignment.TopEnd).padding(top = topInset + 9.dp, end = 7.dp).testTag("profile_edit_top"),
-                        onClick = { tap.tap(); onOpenActions() },
+                        onClick = { tap.tap(); actionsOpen = !actionsOpen },
                     ) {
                         MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)
                     }
@@ -545,6 +549,45 @@ internal fun ProfilePageScreen(
                 }
             }
             Spacer(Modifier.height(40.dp))
+        }
+        // The pencil's menu, anchored under the pencil and sized to its two rows. A tap anywhere
+        // else closes it, and so does the system back. It is glass, the same surface as the bar
+        // and the cards, sitting over the page rather than over black.
+        if (actionsOpen) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) { actionsOpen = false },
+            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                GlassCard(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = topInset + 9.dp + 46.dp, end = 7.dp)
+                        .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
+                    corner = 18.dp,
+                ) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        CompositionLocalProvider(
+                            LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                        ) {
+                            PencilMenuRow(
+                                icon = "pencil",
+                                label = stringResource(R.string.profile_edit),
+                                onClick = { actionsOpen = false; onEdit() },
+                            )
+                            PencilMenuRow(
+                                icon = "share",
+                                label = stringResource(R.string.profile_share),
+                                onClick = { actionsOpen = false; onShare() },
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -858,7 +901,24 @@ private fun MenuRow(label: String, checked: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** One row of the pencil's menu: 48dp, icon on the leading edge, label in his language. */
 @Composable
+private fun PencilMenuRow(icon: String, label: String, onClick: () -> Unit) {
+    val scheme = MochiTheme.colorScheme
+    Row(
+        Modifier
+            .height(48.dp)
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MochiLucideIcon(icon, tint = scheme.onSurface, size = 18.dp)
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = ButtonStyle, color = scheme.onSurface)
+    }
+}
+
 private fun EmptyTab(text: String, action: String?, onAction: () -> Unit, icon: String = "heart") {
     val scheme = MochiTheme.colorScheme
     Column(
@@ -887,6 +947,7 @@ private fun EmptyTab(text: String, action: String?, onAction: () -> Unit, icon: 
             ) {
                 Text(action, style = TabStyle, color = Color.White)
             }
+
         }
     }
 }

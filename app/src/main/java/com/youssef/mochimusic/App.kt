@@ -130,7 +130,6 @@ internal fun MusicApp(
     openArtistOnStart: com.youssef.mochimusic.ArtistUi? = null,
     openGenreOnStart: com.youssef.mochimusic.Category? = null,
     openShareOnStart: Boolean = false,
-    openProfileActionsOnStart: Boolean = false,
     initialLibraryScroll: Int = 0,
     language: String = LocaleStore.ARABIC,
     onLanguageChange: (String) -> Unit = {},
@@ -197,11 +196,6 @@ internal fun MusicApp(
         )
         val languageSheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
-            initial = MochiSheetDetent.Medium,
-        )
-        // The pencil's sheet: Edit profile and Share profile. Small, two rows, nothing else.
-        val profileActions = rememberMochiSheetState(
-            detents = listOf(MochiSheetDetent.Medium),
             initial = MochiSheetDetent.Medium,
         )
         val shareSheet = rememberMochiSheetState(
@@ -316,7 +310,6 @@ internal fun MusicApp(
 
         LaunchedEffect(Unit) {
             if (openShareOnStart) shareSheet.show()
-            if (openProfileActionsOnStart) profileActions.show()
             genreCovers = catching { repository.genreCovers() }.getOrDefault(emptyMap())
         }
 
@@ -650,7 +643,6 @@ internal fun MusicApp(
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onShare = { requireSignIn { shareSheet.show() } },
                     onEdit = { requireSignIn { editProfileOpen = true } },
-                    onOpenActions = { requireSignIn { profileActions.show() } },
                     onPickCover = { requireSignIn { askForCover() } },
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
@@ -905,25 +897,6 @@ internal fun MusicApp(
                     onChangePhoto = { askForPhoto() },
                     onChangeCover = { askForCover() },
                     onClose = { editProfile.hide() },
-                )
-            }
-        }
-
-        MochiSheet(state = profileActions, onDismiss = { profileActions.hide() }) {
-            // The pencil's sheet: his instruction, the two actions live under the pencil and the
-            // body goes from the stats straight to the tabs.
-            MochiListSection {
-                MochiListRow(
-                    title = stringResource(R.string.profile_edit),
-                    leading = { MochiLucideIcon("pencil", size = 18.dp) },
-                    chevron = true,
-                    onClick = { profileActions.hide(); editProfile.show() },
-                )
-                MochiListRow(
-                    title = stringResource(R.string.profile_share),
-                    leading = { MochiLucideIcon("share", size = 18.dp) },
-                    chevron = true,
-                    onClick = { profileActions.hide(); shareSheet.show() },
                 )
             }
         }
