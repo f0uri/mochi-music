@@ -16,6 +16,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import dev.f0uri.ytmusic.model.ResolvedAudio
 import dev.f0uri.ytmusic.model.StreamPolicy
 import dev.f0uri.ytmusic.playback.AudioResolver
+import dev.f0uri.ytmusic.playback.InnertubeClient
 import java.io.File
 
 /**
@@ -84,12 +85,42 @@ class YtMusicPlayerFactory(
         mediaSource(resolver.refresh(videoId, policy))
 
     /**
+     * The media request has to look like the client that minted the URL.
+     *
+     * A googlevideo URL is issued to one InnerTube client and YouTube checks the request against
+     * it. This factory used to send one hardcoded Chrome user agent for every stream, so a URL
+     * minted by the visionOS client was fetched as a Chrome browser and came back 403 at byte
+     * zero - a fresh URL refused, which is not expiry. [ResolvedAudio.source] already names the
+     * client, so the request now carries that client's user agent and its client headers.
+     */
+    private fun httpDataSource(audio: ResolvedAudio): DefaultHttpDataSource.Factory {
+        val client = clientFor(audio.source)
+        val factory = DefaultHttpDataSource.Factory()
+            .setUserAgent(client?.userAgent ?: userAgent)
+        if (client != null) {
+            factory.setDefaultRequestProperties(
+                mapOf(
+                    "X-YouTube-Client-Name" to client.id.toString(),
+                    "X-YouTube-Client-Version" to client.version,
+                )
+            )
+        }
+        return factory
+    }
+
+    /** "newpipe:VISIONOS" and "innertube:ANDROID_VR" both end with the client's name. */
+    private fun clientFor(source: String): InnertubeClient.ClientSpec? = when {
+        source.endsWith("VISIONOS", ignoreCase = true) -> InnertubeClient.VISIONOS
+        source.endsWith("ANDROID_VR", ignoreCase = true) -> InnertubeClient.ANDROID_VR
+        else -> null
+    }
+
+    /**
      * The exact chain ExoPlayer reads through: disk cache in front of a source that
      * re-resolves the URL when it is close to expiry. Internal so a JVM test can open it.
      */
     internal fun dataSourceFactory(audio: ResolvedAudio): CacheDataSource.Factory {
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(userAgent)
+        val http = httpDataSource(audio)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(12_000)
             .setReadTimeoutMs(20_000)
