@@ -49,17 +49,20 @@ class YtMusicPlayerFactory(
     fun mediaSourceFor(videoId: String): MediaSource =
         mediaSource(resolver.resolveVideo(videoId, policy))
 
-    fun mediaSource(audio: ResolvedAudio): MediaSource {
+    fun mediaSource(audio: ResolvedAudio, artworkUri: String? = null): MediaSource {
         return ProgressiveMediaSource.Factory(dataSourceFactory(audio))
             .createMediaSource(
                 MediaItem.Builder()
                     .setUri(audio.url)
                     .setMimeType(audio.mimeType)
-                    // The media notification and the lock screen read the title from here.
+                    // The media notification and the lock screen read all of this from here: the
+                    // title, the artist and the cover. Without the artwork URI the shade showed a
+                    // blank square where every other player shows the album.
                     .setMediaMetadata(
                         androidx.media3.common.MediaMetadata.Builder()
                             .setTitle(audio.title.ifBlank { null })
                             .setArtist(audio.uploader.ifBlank { null })
+                            .setArtworkUri(artworkUri?.takeIf { it.isNotBlank() }?.let(Uri::parse))
                             .build()
                     )
                     .build()

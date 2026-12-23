@@ -44,7 +44,7 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         val music = PlaybackHolder.ensure(this)
         val stop = SessionCommand(STOP_ACTION, Bundle.EMPTY)
-        val built = MediaSession.Builder(this, music.exo)
+        val built = MediaSession.Builder(this, SessionPlayer(music))
             .setSessionActivity(openAppIntent())
             .setCallback(object : MediaSession.Callback {
                 override fun onConnect(
@@ -130,6 +130,36 @@ class PlaybackService : MediaSessionService() {
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+    }
+
+    /**
+     * The player the session sees.
+     *
+     * ExoPlayer holds one track at a time here: the next track's URL does not exist until it is
+     * resolved, so there is no playlist to hand it. A player with one item has no next command,
+     * which is why the shade had play and pause but no skip buttons, and why a skip from the
+     * notification did nothing. This reports the skip commands as available and forwards them to
+     * the same next() and previous() the screen's buttons use, so the queue moves either way.
+     */
+    private class SessionPlayer(private val music: ExoMusicPlayer) :
+        androidx.media3.common.ForwardingPlayer(music.exo) {
+
+        override fun getAvailableCommands(): Player.Commands =
+            super.getAvailableCommands().buildUpon()
+                .addAll(
+                    Player.COMMAND_SEEK_TO_NEXT,
+                    Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_PREVIOUS,
+                    Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                )
+                .build()
+
+        override fun hasNextMediaItem(): Boolean = music.queue.isNotEmpty()
+        override fun hasPreviousMediaItem(): Boolean = music.queue.isNotEmpty()
+        override fun seekToNext(): Unit = music.next()
+        override fun seekToNextMediaItem(): Unit = music.next()
+        override fun seekToPrevious(): Unit = music.previous()
+        override fun seekToPreviousMediaItem(): Unit = music.previous()
     }
 
     private companion object {

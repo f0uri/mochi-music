@@ -92,8 +92,6 @@
     <string name="library_artists_empty">No artists yet</string>
     <!-- Ours, not the sheet's. The liked tab's second line is about keeping songs, where the
          profile's line is about showing them on the profile; the two must not be the same words. -->
-    <string name="library_liked_empty_body">Songs you like are kept here.</string>
-    <string name="library_artists_empty_body">Artists you like show up here.</string>
     <string name="library_recent">Recently played</string>
     <string name="library_liked">Liked songs</string>
     <string name="playback_botgate">YouTube wants to check this is not a bot. Try again in a minute.</string>
@@ -156,7 +154,6 @@
     <string name="share_copy_link">Copy link</string>
     <string name="share_via">Share via…</string>
     <string name="share_on_mochi">on Mochi Music</string>
-    <string name="share_no_web_profile">Mochi has no web profile yet, so this shares your handle and the app link.</string>
     <string name="menu_like">Like</string>
     <string name="menu_unlike">Unlike</string>
     <string name="menu_repost">Repost</string>
@@ -166,11 +163,10 @@
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_name_label">Name</string>
     <string name="edit_profile_name_placeholder">Your name</string>
+    <string name="edit_profile_change_photo">Change photo</string>
+    <string name="edit_profile_change_cover">Change cover</string>
     <string name="edit_profile_handle_label">Username</string>
     <string name="edit_profile_handle_locked">from your Google account</string>
-    <string name="profile_empty_published_body">Songs you publish show up here, on your profile.</string>
-    <string name="profile_empty_liked_body">Songs you like show up here.</string>
-    <string name="profile_empty_reposted_body">Songs you repost show up here.</string>
     <string name="notif_stop">Stop</string>
 </resources>
 

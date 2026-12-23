@@ -110,6 +110,7 @@ internal fun ProfilePageScreen(
     onToggleLike: (String) -> Unit,
     onShare: () -> Unit,
     onEdit: () -> Unit,
+    onPickCover: () -> Unit = {},
     // The bar is drawn over this page and its glass samples the wash rather than what is behind
     // it, so a row that scrolls under it is hidden rather than frosted: the content ends above it.
     bottomInset: Dp = 0.dp,
@@ -141,7 +142,7 @@ internal fun ProfilePageScreen(
                     // The sheet's empty cover (A-profile-empty-light-ar.html): the accent gradient,
                     // a faint image glyph, and the "Add a cover" pill centred over it. Production
                     // passes no cover, so this is the state the page is actually in, not a corner
-                    // case. The pill has nothing behind it yet: there is no cover picker in the app.
+                    // case. The pill opens the system photo picker and the pick is copied in.
                     Box(
                         Modifier.fillMaxSize().drawBehind {
                             // base.py draws this cover gradient at 150deg, which is measured
@@ -168,7 +169,7 @@ internal fun ProfilePageScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         MochiLucideIcon("image", tint = Color.White.copy(alpha = 0.30f), size = 76.dp)
-                        AddCoverPill()
+                        AddCoverPill(onClick = { tap.tap(); onPickCover() })
                     }
                 }
                 // Top scrim so the controls read on any photograph.
@@ -372,13 +373,11 @@ internal fun ProfilePageScreen(
             when (tab) {
                 ProfileTab.Published -> EmptyTab(
                     text = stringResource(R.string.profile_empty_published),
-                    body = stringResource(R.string.profile_empty_published_body),
                     action = stringResource(R.string.profile_publish_song),
                     onAction = { tap.tap() },
                 )
                 ProfileTab.Reposted -> EmptyTab(
                     text = stringResource(R.string.profile_empty_reposted),
-                    body = stringResource(R.string.profile_empty_reposted_body),
                     action = null,
                     onAction = {},
                 )
@@ -386,7 +385,6 @@ internal fun ProfilePageScreen(
                     if (likedTracks.isEmpty()) {
                         EmptyTab(
                             text = stringResource(R.string.profile_empty_liked),
-                            body = stringResource(R.string.profile_empty_liked_body),
                             action = null,
                             onAction = {},
                         )
@@ -433,11 +431,12 @@ private val PillStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 12.sp, fontWe
  * label, white at .62 behind it and a 1px dashed accent border around it.
  */
 @Composable
-private fun AddCoverPill() {
+private fun AddCoverPill(onClick: () -> Unit) {
     val scheme = MochiTheme.colorScheme
     Row(
         Modifier
             .height(32.dp)
+            .clickable(onClick = onClick)
             .clip(MochiRoundedRectangle(16.dp))
             .background(Color.White.copy(alpha = 0.62f))
             .drawBehind {
@@ -722,7 +721,7 @@ private fun MenuRow(label: String, checked: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyTab(text: String, body: String, action: String?, onAction: () -> Unit) {
+private fun EmptyTab(text: String, action: String?, onAction: () -> Unit) {
     val scheme = MochiTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 26.dp),
@@ -736,10 +735,6 @@ private fun EmptyTab(text: String, body: String, action: String?, onAction: () -
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(text, style = EmptyTitleStyle, color = scheme.onSurface)
-        }
-        Spacer(Modifier.height(5.dp))
-        Box(Modifier.width(236.dp), contentAlignment = Alignment.Center) {
-            Text(body, style = EmptyBodyStyle, color = scheme.onSurfaceVariant)
         }
         if (action != null) {
             Spacer(Modifier.height(14.dp))

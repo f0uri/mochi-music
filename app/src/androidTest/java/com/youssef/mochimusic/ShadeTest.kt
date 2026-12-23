@@ -65,6 +65,8 @@ class ShadeTest {
                         MediaMetadata.Builder()
                             .setTitle("Shade check")
                             .setArtist("Mochi")
+                            // The same field the player now fills from the catalog's cover.
+                            .setArtworkUri(Uri.fromFile(artworkFile()))
                             .build(),
                     )
                     .build(),
@@ -76,6 +78,21 @@ class ShadeTest {
         notes.appendLine("playing: $playingNow state: ${onMain { player.exo.playbackState }}")
         writeNotes()
         assertTrue("playback never started", playingNow)
+
+        // The notification itself, read from the system rather than from the shade: the actions
+        // it offers and whether it has a cover. A player that holds one track at a time used to
+        // report no next command, so the shade had play and pause and nothing to skip with.
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        var media: android.service.notification.StatusBarNotification? = null
+        waitUntil(25_000) {
+            media = manager.activeNotifications.firstOrNull {
+                it.packageName == context.packageName && it.notification.actions?.isNotEmpty() == true
+            }
+            media != null
+        }
+        notes.appendLine("notification actions: " + media?.notification?.actions?.joinToString { it.title?.toString() ?: "?" })
+        notes.appendLine("notification largeIcon: " + (media?.notification?.getLargeIcon() != null))
+        writeNotes()
 
         device.openNotification()
         // What ships is media3's own notification, so that is what is asserted: the system holds a
@@ -112,6 +129,17 @@ class ShadeTest {
 
         device.pressBack()
         assertTrue("no notification while a track plays", notifiedWhilePlaying)
+        val actions = media?.notification?.actions ?: emptyArray()
+        notes.appendLine("action count: " + actions.size)
+        writeNotes()
+        assertTrue(
+            "the shade has no skip buttons: " + actions.joinToString { it.title?.toString() ?: "?" },
+            actions.size >= 3,
+        )
+        assertTrue(
+            "the notification has no cover art",
+            media?.notification?.getLargeIcon() != null,
+        )
         assertTrue("the notification left the shade when playback was paused", notifiedWhilePaused)
     }
 
@@ -144,6 +172,16 @@ class ShadeTest {
             Thread.sleep(150)
         }
         return check()
+    }
+
+    /** A 64x64 PNG, so the notification has a cover to draw without a network. */
+    private fun artworkFile(): File {
+        val file = File(context.cacheDir, "shade-art.png")
+        if (file.exists() && file.length() > 0) return file
+        val bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(bitmap).drawColor(android.graphics.Color.rgb(0, 145, 255))
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        return file
     }
 
     /** A short tone as a WAV, so playback needs nothing but the disk. */

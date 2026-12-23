@@ -204,6 +204,12 @@ internal class ExoMusicPlayer(
     private var ticker: Job? = null
     /** The resolve in flight, so a newer tap can cancel it rather than race it. */
     private var resolveJob: Job? = null
+    /**
+     * Tracks that would not resolve in this session. A queue that stops on the first track that
+     * fails is the bug he reported as "next does not advance": the button moved, the audio did
+     * not, and the old track stayed on screen behind an error. The player now walks past them.
+     */
+    private val failedTracks = mutableSetOf<String>()
     /** Resolved URLs kept per track while they are still valid, so a replay does not re-resolve. */
     private val resolvedByTrack = mutableMapOf<String, ResolvedAudio>()
 
@@ -326,16 +332,44 @@ internal class ExoMusicPlayer(
                 // track that was playing fine.
                 if (current?.id != track.id) return@launch
                 if (audio == null) {
+                    failedTracks.add(track.id)
+                    val next = nextUntried(track)
+                    if (next != null) {
+                        // The queue keeps moving instead of parking on a song that will never
+                        // play. No card goes on the next track: it is working, and the ring
+                        // says so. Only a queue with nothing left says why it stopped.
+                        play(next, queue, sourceName)
+                        return@launch
+                    }
+                    // Nothing left that has not already failed: this is where it stops, and the
+                    // card says why.
                     problem = problemFor(failure)
                     return@launch
                 }
                 PlaybackTrace.resolved(fromCache = false)
                 resolvedByTrack[track.id] = audio
+                failedTracks.remove(track.id)
                 playAudio(audio)
             } finally {
                 if (current?.id == track.id) resolving = false
             }
         }
+    }
+
+    /**
+     * The next track in queue order that has not already failed this session, or null when the
+     * queue has been walked to the end. Repeat and shuffle do not apply: this is about finding
+     * something that plays, not about the listening order.
+     */
+    private fun nextUntried(from: Track): Track? {
+        if (queue.size <= 1) return null
+        val start = queue.indexOfFirst { it.id == from.id }
+        if (start < 0) return queue.firstOrNull { it.id !in failedTracks && it.id != from.id }
+        for (step in 1 until queue.size) {
+            val candidate = queue[(start + step) % queue.size]
+            if (candidate.id != from.id && candidate.id !in failedTracks) return candidate
+        }
+        return null
     }
 
     /** One place that decides which failure the screen shows. */
@@ -367,7 +401,9 @@ internal class ExoMusicPlayer(
 
     private fun playAudio(audio: ResolvedAudio) {
         runCatching {
-            exo.setMediaSource(factory.mediaSource(audio))
+            // The cover the catalog already has goes with the audio, so the shade and the lock
+            // screen show the album instead of an empty square.
+            exo.setMediaSource(factory.mediaSource(audio, current?.artUrl))
             exo.prepare()
             PlaybackTrace.prepared()
             exo.playWhenReady = true

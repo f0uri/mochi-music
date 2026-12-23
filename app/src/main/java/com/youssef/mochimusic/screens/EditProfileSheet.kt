@@ -1,6 +1,10 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +46,8 @@ internal fun EditProfileSheet(
     handle: String,
     email: String,
     onSave: (String) -> Unit,
+    onChangePhoto: () -> Unit = {},
+    onChangeCover: () -> Unit = {},
     onClose: () -> Unit,
 ) {
     val tap = rememberTap()
@@ -74,6 +80,22 @@ internal fun EditProfileSheet(
         )
 
         Spacer(Modifier.height(18.dp))
+        // The two pictures the page shows. Each opens the system photo picker; the pick is copied
+        // into the app so it is still there after a restart.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProfilePictureButton(
+                label = stringResource(R.string.edit_profile_change_photo),
+                onClick = { tap.tap(); onChangePhoto() },
+                modifier = Modifier.weight(1f),
+            )
+            ProfilePictureButton(
+                label = stringResource(R.string.edit_profile_change_cover),
+                onClick = { tap.tap(); onChangeCover() },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
         Text(
             stringResource(R.string.edit_profile_handle_label),
             style = PosterTitleStyle,
@@ -101,5 +123,29 @@ internal fun EditProfileSheet(
             Text(bidiLtr(email), style = microStyle(), color = scheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** One of the sheet's two picture buttons: glass, 40 high, a label and a glyph. */
+@Composable
+private fun ProfilePictureButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MochiTheme.colorScheme
+    Box(
+        modifier
+            .height(40.dp)
+            .clip(ui.feice.mochi.shape.MochiRoundedRectangle(20.dp))
+            .background(scheme.onSurface.copy(alpha = 0.08f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ui.feice.mochi.icons.MochiLucideIcon("image", tint = scheme.onSurface, size = 14.dp)
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = microStyle(), color = scheme.onSurface)
+        }
     }
 }

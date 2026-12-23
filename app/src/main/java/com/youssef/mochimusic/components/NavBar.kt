@@ -27,27 +27,29 @@ import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
-// tokens.md section 6: the bar is 274 x 62 at radius 31 and sits 24 above the bottom edge; each
-// tab is 86 x 50 at radius 25; the label is 10/600.
-/** The bar's drawn height, tokens.md section 6. */
+/**
+ * The bar's drawn height. The sheet draws 62 in a 274-wide capsule; the library's own bar, which
+ * is what he liked and what he asked for back, is the same height across the width of the screen.
+ */
 internal val NavBarHeight = 62.dp
 
 /**
- * The bar's gap above the bottom edge: the sheet's 24, measured above the system's own
- * navigation inset rather than from the raw window bottom. The sheet's frame draws its home
- * indicator inside that 24, so on a gesture-nav phone the 24 goes above the gesture area.
+ * The bar's gap above the bottom edge. The library's bar floats 8 above the bottom of the
+ * content area (v0.6.4's BarMargin), and this keeps that, measured above the system's own
+ * navigation inset so a gesture-nav phone does not push it under the home indicator.
  */
-internal val NavBarBottomGap = 24.dp
+internal val NavBarBottomGap = 8.dp
 
 private val NavLabelStyle = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
 
 /**
- * The sheet's nav bar, ours rather than the library's.
+ * The library's bar, wide.
  *
- * The sheet draws a glass bar that frosts the wash behind it. MochiTabScaffold's own bar is a
- * plain translucent surface drawn wider than the sheet's 274, so the poster art behind it read
- * straight through. This is the sheet: the bar is a GlassCard, so it samples the wash the way
- * every other card does, and the tabs are the sheet's sizes.
+ * This went out at 274 wide in v0.7.0 because the sheet draws that capsule, and that was a
+ * reading of the sheet rather than an instruction: he liked the library's own bar across the
+ * width of the screen, so that is what this is again. Full width, the same 62 high, the same
+ * glass surface and the same three tabs, each taking an equal share of the width instead of a
+ * fixed 86.
  */
 @Composable
 internal fun MochiNavBar(
@@ -62,7 +64,10 @@ internal fun MochiNavBar(
         stringResource(R.string.tab_search) to "search",
         stringResource(R.string.tab_library) to "library",
     )
-    GlassCard(modifier.width(274.dp).height(NavBarHeight), corner = 31.dp) {
+    GlassCard(
+        modifier.fillMaxWidth().height(NavBarHeight),
+        corner = 31.dp,
+    ) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -72,7 +77,7 @@ internal fun MochiNavBar(
                 val active = index == selected
                 Column(
                     Modifier
-                        .width(86.dp)
+                        .weight(1f)
                         .height(50.dp)
                         .clip(MochiRoundedRectangle(25.dp))
                         .then(

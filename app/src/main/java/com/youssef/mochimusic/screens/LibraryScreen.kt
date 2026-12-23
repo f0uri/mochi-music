@@ -112,7 +112,7 @@ internal fun LibraryScreen(
                 }
                 is Loadable.Failed -> RetryCard(onRetry = onRetry)
                 is Loadable.Ready -> if (liked.value.isEmpty()) {
-                    LibraryEmpty(R.string.library_empty, R.string.library_liked_empty_body)
+                    LibraryEmpty(R.string.library_empty)
                 } else {
                     MochiListSection(header = stringResource(R.string.library_liked)) {
                         liked.value.forEach { track ->
@@ -162,7 +162,7 @@ internal fun LibraryScreen(
                 }
                 is Loadable.Failed -> RetryCard(onRetry = onRetry)
                 is Loadable.Ready -> if (artists.value.isEmpty()) {
-                    LibraryEmpty(R.string.library_artists_empty, R.string.library_artists_empty_body)
+                    LibraryEmpty(R.string.library_artists_empty)
                 } else {
                     MochiListSection(header = stringResource(R.string.section_artists)) {
                         artists.value.forEach { name ->
@@ -192,19 +192,13 @@ internal fun LibraryScreen(
  * the same shape the profile page's empties use.
  */
 @Composable
-private fun LibraryEmpty(@androidx.annotation.StringRes title: Int, @androidx.annotation.StringRes body: Int) {
+private fun LibraryEmpty(@androidx.annotation.StringRes title: Int) {
     val scheme = MochiTheme.colorScheme
     Column(Modifier.padding(top = 10.dp)) {
         Text(
             stringResource(title),
             style = MochiTheme.textStyles.subhead,
             color = scheme.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            stringResource(body),
-            style = MochiTheme.textStyles.footnote,
-            color = scheme.onSurfaceVariant,
         )
     }
 }

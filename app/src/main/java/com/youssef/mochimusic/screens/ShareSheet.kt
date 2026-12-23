@@ -164,19 +164,6 @@ internal fun ShareSheet(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
-        // Centred through the style, because the library's Text has no textAlign parameter.
-        Text(
-            stringResource(R.string.share_no_web_profile),
-            style = TextStyle(
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
-                fontWeight = FontWeight.Normal,
-                textAlign = TextAlign.Center,
-            ),
-            color = scheme.onSurfaceVariant.copy(alpha = 0.60f),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        )
         Spacer(Modifier.height(20.dp))
     }
 }

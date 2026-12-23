@@ -5,6 +5,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -217,6 +220,32 @@ internal fun MusicApp(
         var genreCovers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
+
+        // The photo and the cover are the person's own files, copied in when they pick them.
+        val profileImages = remember { com.youssef.mochimusic.data.ProfileImages(context) }
+        var coverUrl by remember { mutableStateOf(profileCoverUrl ?: profileImages.cover()) }
+        var photoUrl by remember { mutableStateOf(profilePhotoUrl ?: profileImages.photo()) }
+        val pickCover = rememberLauncherForActivityResult(
+            ActivityResultContracts.PickVisualMedia(),
+        ) { picked ->
+            if (picked != null) profileImages.saveCover(context, picked)?.let { coverUrl = it }
+        }
+        val pickPhoto = rememberLauncherForActivityResult(
+            ActivityResultContracts.PickVisualMedia(),
+        ) { picked ->
+            if (picked != null) profileImages.savePhoto(context, picked)?.let { photoUrl = it }
+        }
+        val askForCover = {
+            pickCover.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+        }
+        val askForPhoto = {
+            pickPhoto.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+        }
+
 
         // Tab state lives here, above the scaffold, so switching tabs never rebuilds a screen
         // and never loses what the user had on it.
@@ -494,8 +523,8 @@ internal fun MusicApp(
                     profile = ProfileUi(
                         displayName = accountName?.ifBlank { null } ?: signedInAccount.displayName,
                         handle = accountHandle ?: "",
-                        coverUrl = profileCoverUrl,
-                        photoUrl = profilePhotoUrl,
+                        coverUrl = coverUrl,
+                        photoUrl = photoUrl,
                         playlists = 0,
                         liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
                         followers = 0,
@@ -510,6 +539,7 @@ internal fun MusicApp(
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onShare = { requireSignIn { shareSheet.show() } },
                     onEdit = { requireSignIn { editProfileOpen = true } },
+                    onPickCover = { requireSignIn { askForCover() } },
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -643,6 +673,7 @@ internal fun MusicApp(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .padding(horizontal = 12.dp)
                         .padding(bottom = NavBarBottomGap + navBottom),
                 )
                 // Not on the profile page: A-64-profile-grid-light draws the bar there with no
@@ -697,7 +728,7 @@ internal fun MusicApp(
                 // actually knows: the profile's, else the signed-in account's. Nothing is
                 // invented when there is no account.
                 displayName = accountName?.ifBlank { null } ?: account?.displayName.orEmpty(),
-                photoUrl = profilePhotoUrl,
+                photoUrl = photoUrl,
                 link = com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
                 onCopy = {
                     runCatching {
@@ -743,6 +774,8 @@ internal fun MusicApp(
                     handle = accountHandle.orEmpty(),
                     email = signedIn.email,
                     onSave = { name -> scope.launch { library.updateProfile(displayName = name) } },
+                    onChangePhoto = { askForPhoto() },
+                    onChangeCover = { askForCover() },
                     onClose = { editProfile.hide() },
                 )
             }
