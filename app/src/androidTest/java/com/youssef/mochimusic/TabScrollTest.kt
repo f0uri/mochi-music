@@ -1,8 +1,8 @@
 package com.youssef.mochimusic
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -38,19 +38,16 @@ class TabScrollTest {
 
     private fun text(id: Int) = rule.activity.getString(id)
 
-    // The library scaffold keeps a tab you have visited in composition, so more than one list
-    // can be on screen after a round trip and "the first scrollable" is not necessarily Home's.
-    // Nothing but Home is ever scrolled in this test, so the deepest offset on screen is Home's:
-    // if the switch reset it, every list is back at the top and this reads 0.
-    private fun deepestScrollOffset(): Float =
-        rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
-            .mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value() }
-            .maxOrNull() ?: -1f
+    // Home's list, tied by node identity. Before the switch it is the only list on screen, so its
+    // semantics node id pins every later measurement to that same list: if the switch recreates
+    // Home, the id is gone and the test says so rather than measuring whatever list is on screen.
+    // This is what keeps the number Home's, so it cannot pass because another list happens to be
+    // scrolled.
+    private fun homeListNode(): SemanticsNode =
+        rule.onAllNodes(hasScrollAction()).onFirst().fetchSemanticsNode()
 
-    private fun everyScrollOffset(): List<Float?> =
-        rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().map { node ->
-            node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value()
-        }
+    private fun offsetOf(node: SemanticsNode): Float =
+        node.config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     @Test
     fun aTabKeepsItsScrollAcrossASwitch() {
@@ -75,10 +72,12 @@ class TabScrollTest {
         }
         rule.waitForIdle()
 
-        val before = deepestScrollOffset()
+        val home = homeListNode()
+        val homeId = home.id
+        val before = offsetOf(home)
         rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
         rule.waitForIdle()
-        val scrolled = deepestScrollOffset()
+        val scrolled = offsetOf(homeListNode())
         assertTrue("Home did not scroll at all ($before -> $scrolled)", scrolled > before)
 
         // The library's tab cell clears the drawn label from the merged tree and publishes the
@@ -89,10 +88,16 @@ class TabScrollTest {
         rule.onNodeWithContentDescription(text(R.string.tab_home)).performClick()
         rule.waitForIdle()
 
-        val after = deepestScrollOffset()
+        val lists = rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
+        val afterNode = lists.firstOrNull { it.id == homeId }
         assertTrue(
-            "Home came back at the top: $scrolled before the switch, $after after. " +
-                "Every scrollable on screen, in tree order: ${everyScrollOffset()}",
+            "Home's own list is gone after the switch: it was node $homeId, and the lists on " +
+                "screen are ${lists.map { it.id to offsetOf(it) }}",
+            afterNode != null,
+        )
+        val after = offsetOf(afterNode!!)
+        assertTrue(
+            "Home came back at the top: $scrolled before the switch, $after after",
             after >= scrolled - 1f,
         )
     }
