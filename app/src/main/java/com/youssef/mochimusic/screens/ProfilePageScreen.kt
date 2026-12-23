@@ -303,8 +303,13 @@ internal fun ProfilePageScreen(
                     // end of an RTL name, and profile.py places it after the name with
                     // margin-inline-start. tokens.md line 175 says "leading edge in RTL" and is
                     // wrong on this one; the render is the tie-breaker.
-                    Text(
-                        profile.displayName,
+                    // Name, then badge, then emojis, decided in one composable: the emoji used
+                    // to be part of the name's own string, so bidi placed it by the paragraph's
+                    // rules while the badge was laid out by this row, and the two landed in
+                    // different places in Arabic.
+                    com.youssef.mochimusic.components.NameWithBadge(
+                        name = profile.displayName,
+                        verified = profile.verified,
                         // Over a cover the wash is whatever he chose, pale or dark, so the name
                         // carries a soft shadow: his own point, that the fade is there so the name
                         // shows. No cover, no shadow, exactly as before.
@@ -316,17 +321,8 @@ internal fun ProfilePageScreen(
                         // tokens.md: --label, which is #0a0a0c in light and #fff in dark. White in
                         // both modes put his own name on a cover fade that reaches near-white.
                         color = scheme.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (profile.verified) {
-                        Spacer(Modifier.width(5.dp))
-                        com.youssef.mochimusic.components.VerifiedBadge(
-                            size = 17.dp,
-                            modifier = Modifier.padding(top = 3.dp),
-                        )
-                    }
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(
