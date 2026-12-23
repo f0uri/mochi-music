@@ -13,6 +13,7 @@ import struct
 EXPECTED = [
     "shot-entry-en-light.png", "shot-entry-ar-light.png",
     "shot-profile-en-light.png", "shot-profile-ar-light.png",
+    "shot-profile-grid-en-light.png", "shot-profile-grid-en-dark.png",
     "shot-home-en-light.png", "shot-album-en-light.png",
     "shot-artist-en-light.png", "shot-genre-en-light.png",
     "shot-entry-en-dark.png", "shot-entry-ar-dark.png",
@@ -147,6 +148,7 @@ def main(out_dir):
 # Pages are shot over the leak sentinel: the tab screens are a flat magenta field, so any
 # magenta in a page shot means the page let the screen underneath through.
 PAGE_SHOTS = [
+    "shot-profile-grid-en-light.png", "shot-profile-grid-en-dark.png",
     "shot-album-en-light.png", "shot-album-en-dark.png",
     "shot-artist-en-light.png", "shot-artist-en-dark.png",
     "shot-genre-en-light.png", "shot-genre-en-dark.png",

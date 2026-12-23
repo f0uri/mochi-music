@@ -37,6 +37,9 @@ class ShotsTest {
     /** What this picture must contain: the page's own title, when the page has one. */
     private var expectedText: String? = null
 
+    /** For the populated profile shot: a title that must be on the grid. */
+    private var seededTitle: String? = null
+
     /** What it must not contain: words that only the tab screen underneath says. */
     private var forbiddenText: List<String> = emptyList()
 
@@ -107,7 +110,23 @@ class ShotsTest {
             // Pages only: a sheet is translucent over the page behind it by design, so the
             // sentinel would be visible through the sheet's own dim and mean nothing.
             DebugFlags.leakSentinel = what == "album" || what == "artist" || what == "genre" ||
-                what == "profile"
+                what == "profile" || what == "profile-grid"
+            // The profile page with its grid populated has never been photographed: every profile
+            // shot so far is an empty profile. The likes live in the library's own store, so the
+            // shot seeds that store before the activity is created, with real catalog ids the
+            // page can then read back.
+            if (what == "profile-grid") {
+                val ids = runBlocking {
+                    runCatching { MusicRepository().search("tame impala").tracks.take(6).map { it.id } }
+                        .getOrDefault(emptyList())
+                }
+                seededTitle = runBlocking {
+                    runCatching { MusicRepository().search("tame impala").tracks.firstOrNull()?.title }
+                        .getOrNull()
+                }
+                context.getSharedPreferences("library", android.content.Context.MODE_PRIVATE)
+                    .edit().putStringSet("liked", ids.toSet()).apply()
+            }
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 
@@ -167,6 +186,15 @@ class ShotsTest {
             // A catalog read stands behind each of these: results for the query, and Home's
             // albums for the library's albums segment.
             Thread.sleep(7_000)
+        } else if (what == "profile-grid") {
+            // Each liked track is read back through the catalog, so the grid fills a beat later.
+            Thread.sleep(7_000)
+            val title = seededTitle
+            assertTrue(
+                "profile-grid: the liked grid did not fill, so this shot proves nothing",
+                title != null && rule.onAllNodesWithText(title, substring = true)
+                    .fetchSemanticsNodes().isNotEmpty(),
+            )
         } else if (what == "search" || what == "share") {
             Thread.sleep(1_500)
         } else if (what == "home") {
