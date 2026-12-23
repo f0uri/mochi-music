@@ -91,14 +91,21 @@ internal fun LibraryScreen(
             } else {
                 MochiListSection(header = recentLabel) {
                     history.value.forEachIndexed { index, track ->
-                        TrackRow(
-                            title = track.title,
-                            artist = track.artist,
-                            seed = track.artSeed,
-                            artUrl = track.artUrl,
-                            index = index + 1,
-                            onClick = { onPlay(track, history.value, recentLabel) },
-                        )
+                        // Glass, like the bar, the cards and the mini player: a bare row on the
+                        // wash was the one flat thing left on this screen.
+                        com.youssef.mochimusic.components.GlassCard(
+                            Modifier.fillMaxWidth(),
+                            corner = 16.dp,
+                        ) {
+                            TrackRow(
+                                title = track.title,
+                                artist = track.artist,
+                                seed = track.artSeed,
+                                artUrl = track.artUrl,
+                                index = index + 1,
+                                onClick = { onPlay(track, history.value, recentLabel) },
+                            )
+                        }
                     }
                 }
             }
