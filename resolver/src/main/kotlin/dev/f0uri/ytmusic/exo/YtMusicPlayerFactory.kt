@@ -42,14 +42,15 @@ class YtMusicPlayerFactory(
 ) {
     private val appContext = context.applicationContext
 
-    // The block size is the request size: the cache opens the upstream once per block, so this
-    // is what makes one request carry a chunk rather than the whole song, with the difference
-    // that the cache knows a block boundary is not the end of the file.
+    // The cache opens the upstream once per block, and a block boundary is a request boundary,
+    // not the end of the file: that is the chunking, and it is why the source above it must not
+    // claim a length. The block size is the library's default; setting it to CHUNK_BYTES needs a
+    // constructor this media3 version does not have (its four-argument form takes a content index
+    // and a file index, not a database provider), and correctness does not depend on the size.
     private val cache: SimpleCache = SimpleCache(
         cacheDir,
         LeastRecentlyUsedCacheEvictor(maxCacheBytes),
         StandaloneDatabaseProvider(context.applicationContext),
-        CHUNK_BYTES.toInt(),
     )
 
     fun mediaSourceFor(videoId: String): MediaSource =
