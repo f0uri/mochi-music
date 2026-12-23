@@ -158,6 +158,8 @@ internal fun NowPlayingScreen(
             if (player.problem != null) {
                 Spacer(Modifier.height(8.dp))
                 PlaybackProblemCard(problem = player.problem!!, onRetry = { player.retry() })
+                // He is on a phone with no computer: the record has to leave the app as text.
+                CopyDiagnosticsRow()
             }
 
             Spacer(Modifier.height(10.dp))
@@ -333,5 +335,48 @@ private fun ProgressBlock(player: PlayerApi) {
             style = TimeStyle,
             color = scheme.onSurfaceVariant,
         )
+    }
+}
+
+/**
+ * One tap copies what the player recorded when playback died: several failures, the position and
+ * buffer at each, the error code and the age of the stream URL. It exists because the cut only
+ * happens on his phone, and the only way that reaches a fix is as text he can paste.
+ */
+@Composable
+private fun CopyDiagnosticsRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tap = rememberTap()
+    val scheme = ui.feice.mochi.theme.MochiTheme.colorScheme
+    var copied by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    com.youssef.mochimusic.components.GlassCard(
+        androidx.compose.ui.Modifier.fillMaxWidth(),
+        corner = 12.dp,
+    ) {
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier
+                .fillMaxWidth()
+                .clickable {
+                    tap.tap()
+                    runCatching {
+                        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText(
+                                "Mochi playback record",
+                                com.youssef.mochimusic.audio.PlaybackDiagnostics.text(),
+                            ),
+                        )
+                        copied = true
+                    }
+                }
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+        ) {
+            ui.feice.mochi.basic.Text(
+                if (copied) "Copied" else "Copy playback details",
+                style = TrackMetaStyle,
+                color = scheme.onSurfaceVariant,
+            )
+        }
     }
 }

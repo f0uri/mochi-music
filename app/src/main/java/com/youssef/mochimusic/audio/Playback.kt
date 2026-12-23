@@ -252,6 +252,37 @@ internal class ExoMusicPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // The variable parts of a failure, recorded before it is interpreted: position,
+                // whether it was playing or waiting, the buffer, the code, and how long the URL
+                // had been alive. He will hit this three times and hand over three records.
+                runCatching {
+                    val audio = current?.let { resolvedByTrack[it.id] }
+                    PlaybackDiagnostics.record(
+                        buildString {
+                            append("at ").append(nowIso())
+                            append(" | track=").append(current?.id ?: "?")
+                            append(" | pos=").append(exo.currentPosition).append("ms")
+                            append(" | playing=").append(exo.isPlaying)
+                            append(" | state=").append(exo.playbackState)
+                            append(" | buffered=").append(exo.bufferedPercentage).append("%")
+                            append(" | errCode=").append(error.errorCode)
+                            append(" | errName=").append(error.errorCodeName)
+                            append(" | msg=").append(error.message?.take(160))
+                            append(" | cause=").append(error.cause?.javaClass?.simpleName)
+                            append(" | causeMsg=").append(error.cause?.message?.take(160))
+                            append(" | urlAgeMs=").append(
+                                audio?.let { System.currentTimeMillis() - it.resolvedAtMs } ?: -1,
+                            )
+                            append(" | urlExpiresInMs=").append(
+                                audio?.let { it.expiresAtMs - System.currentTimeMillis() } ?: -1,
+                            )
+                            append(" | itag=").append(audio?.itag ?: -1)
+                            append(" | mime=").append(audio?.mimeType ?: "?")
+                            append(" | bitrateKbps=").append(audio?.bitrateKbps ?: -1)
+                            append(" | throttled=").append(audio?.hasThrottleParam ?: false)
+                        },
+                    )
+                }
                 // The HTTP status can sit anywhere in the chain: media3 wraps a bad response in
                 // a source exception before it reaches here. Reading only the first cause missed
                 // it, and a 403 on the audio URL then fell through to "IOException = Network",
@@ -605,3 +636,8 @@ internal class PreviewPlayer(
 
     override fun retry() = Unit
 }
+
+/** Local time to the second, for the failure record. */
+private fun nowIso(): String =
+    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+        .format(java.util.Date())
