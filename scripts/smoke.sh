@@ -23,7 +23,7 @@ PKG=com.youssef.mochimusic
 OUT=smoke-out
 mkdir -p "$OUT"
 
-./gradlew :app:assembleDebug || exit 1
+sh gradlew :app:assembleDebug || exit 1
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell am start -n $PKG/.MainActivity || exit 1
