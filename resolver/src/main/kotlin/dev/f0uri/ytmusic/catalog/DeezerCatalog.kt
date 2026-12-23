@@ -29,8 +29,16 @@ class DeezerCatalog(
         return json.optJSONArray("data").mapTracks(::parseTrack)
     }
 
-    override fun searchAlbums(query: String, limit: Int): List<Album> {
-        val json = getJson("/search/album?q=${enc(query)}&limit=$limit")
+    override fun searchAlbums(query: String, limit: Int): List<Album> =
+        searchAlbums(query, limit, index = 0)
+
+    /**
+     * The same search, one page further in. Home's feed is endless, and the only honest way to
+     * keep it going is to ask the catalog for albums it has not already shown: the index is
+     * Deezer's own paging, so page two is the next twenty-four results and not a repeat.
+     */
+    fun searchAlbums(query: String, limit: Int, index: Int): List<Album> {
+        val json = getJson("/search/album?q=${enc(query)}&limit=$limit&index=$index")
         return json.optJSONArray("data").mapAlbums(::parseAlbum)
     }
 

@@ -84,6 +84,31 @@ internal class MusicRepository {
         )
     }
 
+    /**
+     * One page of Home that never runs out.
+     *
+     * The feed pages from what he actually listens to: the names of the artists in his play log
+     * first, and the browse categories after those. Each page asks the catalog for the next slice
+     * of results for one of those queries, drops anything already on screen, and returns six
+     * albums. Nothing here decides that the feed has ended, because the catalog keeps answering;
+     * a page that comes back with nothing new moves to the next query instead of stopping.
+     */
+    suspend fun homePage(page: Int, seeds: List<String>, seen: Set<String>): List<AlbumUi> =
+        withContext(Dispatchers.IO) {
+            val queries = seeds.map { it.trim() }.filter { it.isNotEmpty() }
+                .ifEmpty { com.youssef.mochimusic.BrowseCategories.map { it.query } }
+            for (attempt in 0 until queries.size) {
+                val query = queries[(page + attempt) % queries.size]
+                val round = (page + attempt) / queries.size
+                val found = runCatching {
+                    catalog.searchAlbums(query, limit = 24, index = round * 12)
+                }.getOrDefault(emptyList())
+                val fresh = found.map(CatalogMap::album).filter { it.id !in seen }
+                if (fresh.size >= 6) return@withContext fresh.take(6)
+            }
+            emptyList()
+        }
+
     suspend fun search(query: String): SearchData = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext SearchData(emptyList(), emptyList(), emptyList())
         SearchData(

@@ -40,6 +40,7 @@ import com.youssef.mochimusic.auth.AuthGateway
 import com.youssef.mochimusic.auth.authGateway
 import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
+import com.youssef.mochimusic.data.AlbumUi
 import com.youssef.mochimusic.data.DriveSync
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
@@ -324,6 +325,37 @@ internal fun MusicApp(
             openAlbumTitle = title
         }
         val retryAll: () -> Unit = { reloadToken++ }
+
+        // Home's feed pages in as he scrolls. There is no end state to reach: a page that comes
+        // back with nothing new moves the cursor on to the next query rather than stopping, and
+        // nothing already on screen is repeated, so the same six albums cannot appear twice.
+        var feedPages by remember { mutableStateOf<List<List<AlbumUi>>>(emptyList()) }
+        var feedLoading by remember { mutableStateOf(false) }
+        var feedPage by remember { mutableIntStateOf(0) }
+        val loadMore: () -> Unit = {
+            if (!feedLoading) {
+                feedLoading = true
+                val page = feedPage
+                val onScreen = buildSet {
+                    (home as? Loadable.Ready)?.value?.let { loaded ->
+                        loaded.madeForYou.forEach { add(it.id) }
+                        loaded.topMixes.forEach { add(it.id) }
+                        loaded.newReleases.forEach { add(it.id) }
+                    }
+                    feedPages.forEach { each -> each.forEach { add(it.id) } }
+                }
+                scope.launch {
+                    val seeds = runCatching {
+                        com.youssef.mochimusic.data.PlayLog.recent(context).map { it.artistName }
+                    }.getOrDefault(emptyList()).filter { it.isNotBlank() }.distinct()
+                    val next = runCatching { repository.homePage(page, seeds, onScreen) }
+                        .getOrDefault(emptyList())
+                    if (next.isNotEmpty()) feedPages = feedPages + listOf(next)
+                    feedPage = page + 1
+                    feedLoading = false
+                }
+            }
+        }
         var librarySegment by rememberSaveable { mutableIntStateOf(initialLibrarySegment) }
         var libraryGrid by rememberSaveable { mutableStateOf(initialLibraryGrid) }
 
@@ -471,6 +503,8 @@ internal fun MusicApp(
                                 bottomInset = bottomInset,
                                 onOpenProfile = { profileSheet.show() },
                                 onOpenQueue = { sheet.show() },
+                                feed = feedPages,
+                                onLoadMore = loadMore,
                             )
                             1 -> SearchScreen(
                                 query = searchQuery,

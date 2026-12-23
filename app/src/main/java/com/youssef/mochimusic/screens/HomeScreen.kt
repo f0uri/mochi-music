@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -22,6 +25,7 @@ import com.youssef.mochimusic.components.RecentTile
 import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
+import com.youssef.mochimusic.data.AlbumUi
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
@@ -45,8 +49,22 @@ internal fun HomeScreen(
     bottomInset: Dp = 0.dp,
     onOpenProfile: () -> Unit = {},
     onOpenQueue: () -> Unit = {},
+    // The feed never ends: pages arrive as he scrolls, and the screen never draws an end of
+    // list, because there is not one.
+    feed: List<List<AlbumUi>> = emptyList(),
+    onLoadMore: () -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
 ) {
     val tap = rememberTap()
+
+    // Near the bottom, ask for another page. The threshold is a screen and a half of content,
+    // so the next page is already there before the last tile of this one is on screen, and
+    // nothing visible stalls. The caller decides whether a request is already in flight.
+    LaunchedEffect(scrollState.value, scrollState.maxValue, feed.size) {
+        if (scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 1_400) {
+            onLoadMore()
+        }
+    }
 
     MochiLargeTitleScaffold(
         // The scaffold's own background is opaque, which hid the wash on every screen. A
@@ -54,6 +72,7 @@ internal fun HomeScreen(
         background = Color.Transparent,
         title = stringResource(greetingRes()),
         contentSpacing = 10.dp,
+        scrollState = scrollState,
         actions = {
             MochiBarIconButton(onClick = {
                 tap.open()
@@ -111,6 +130,18 @@ internal fun HomeScreen(
                     PosterGrid(home.topMixes.map { PosterUi(it.title, it.artist, it.artSeed + 3, artUrl = it.artUrl) }) {
                         val album = home.topMixes.firstOrNull { a -> a.title == it.title }
                         if (album != null) onOpenAlbum(album.id, album.title)
+                    }
+                }
+
+                feed.forEach { page ->
+                    if (page.isNotEmpty()) {
+                        Spacer(Modifier.height(20.dp))
+                        SectionLabel(stringResource(R.string.section_more_for_you))
+                        Spacer(Modifier.height(10.dp))
+                        PosterGrid(page.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) {
+                            val album = page.firstOrNull { a -> a.title == it.title }
+                            if (album != null) onOpenAlbum(album.id, album.title)
+                        }
                     }
                 }
 
