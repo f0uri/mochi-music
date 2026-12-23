@@ -5,6 +5,11 @@ set -u
 adb shell am instrument -w "$@" com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.log 2>&1
 rc=$?
 tail -40 /tmp/instrument.log
+# Pull what the device has written after every run, not once at the end: one failing screen must
+# not throw away the proof the other screens already produced.
+mkdir -p out
+adb exec-out run-as com.youssef.mochimusic tar cf - -C files . 2>/dev/null | tar xf - -C out 2>/dev/null || true
+
 if [ $rc -ne 0 ] || ! grep -q '^OK (' /tmp/instrument.log; then
   # A failing shot needs its trace, not a tail: the crash buffer and the last logcat lines go
   # into the artifact so the next run explains itself.
