@@ -119,6 +119,10 @@ class PlaybackGateTest {
                 return realResolver.resolveVideo(videoId, policy)
             }
 
+            override fun invalidate(videoId: String) {
+                realResolver.invalidate(videoId)
+            }
+
             override fun candidates(track: Track, limit: Int): List<MatchCandidate> =
                 realResolver.candidates(track, limit)
 
@@ -209,6 +213,8 @@ private object NoResolver : AudioResolver {
 
     override fun resolveVideo(videoId: String, policy: StreamPolicy): ResolvedAudio =
         throw UnsupportedOperationException("the gate tone is served by the test")
+
+    override fun invalidate(videoId: String) = Unit
 
     override fun candidates(track: Track, limit: Int): List<MatchCandidate> = emptyList()
 
