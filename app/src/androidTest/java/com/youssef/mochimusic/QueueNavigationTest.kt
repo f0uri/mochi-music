@@ -141,7 +141,7 @@ class QueueNavigationTest {
 }
 
 /** Minimal single-file HTTP server with Range support. */
-private class QueueToneServer(private val bytes: ByteArray) : Closeable {
+internal class QueueToneServer(private val bytes: ByteArray) : Closeable {
 
     private val socket = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
     val port: Int get() = socket.localPort

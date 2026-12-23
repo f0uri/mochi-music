@@ -86,8 +86,11 @@ class PlaybackService : MediaSessionService() {
                 // Pausing is not an ending. The queue running out with repeat off is, and so is
                 // the last item finishing while repeat is off: both leave the player ended with
                 // nothing after it, which is when the notification should go.
+                // The player holds one media source, so asking it for a next item always says
+                // no, including on the way to the track it just advanced to. The player decides
+                // when the queue really ran out; this reads that.
                 if (state == Player.STATE_ENDED &&
-                    !music.exo.hasNextMediaItem() &&
+                    music.reachedEnd &&
                     music.repeatMode == RepeatMode.Off
                 ) {
                     stopPlayback()

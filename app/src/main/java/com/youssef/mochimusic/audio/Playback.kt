@@ -210,6 +210,15 @@ internal class ExoMusicPlayer(
      * not, and the old track stayed on screen behind an error. The player now walks past them.
      */
     private val failedTracks = mutableSetOf<String>()
+    /**
+     * True when playback ended at the end of the queue rather than between two tracks. The
+     * service reads this instead of asking the player for a next item: the player holds one
+     * media source, so it always answers "no next item" and would stop the session on the way
+     * to the track it just advanced to.
+     */
+    @Volatile
+    internal var reachedEnd = false
+        private set
     /** Resolved URLs kept per track while they are still valid, so a replay does not re-resolve. */
     private val resolvedByTrack = mutableMapOf<String, ResolvedAudio>()
 
@@ -244,6 +253,20 @@ internal class ExoMusicPlayer(
                 if (state == Player.STATE_READY) {
                     PlaybackTrace.ready()
                     durationMs = exo.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: durationMs
+                }
+                // A track that reaches its end moves the queue on. Nothing used to: the player
+                // holds one media source, so the player itself has no next item, and the only
+                // end handler in the app stopped the service. Every track therefore ended in
+                // silence and took the session with it. With repeat off, the next track in
+                // queue order takes over here; only a queue with nothing after the current
+                // track is a real end, and that is what the service is told.
+                if (state == Player.STATE_ENDED) {
+                    val next = if (repeatMode == RepeatMode.Off) following() else null
+                    reachedEnd = next == null
+                    if (next != null) {
+                        PlaybackTrace.press("auto-next")
+                        play(next, queue, sourceName)
+                    }
                 }
             }
 
@@ -328,6 +351,7 @@ internal class ExoMusicPlayer(
         }
         this.queue = queue.ifEmpty { listOf(track) }
         this.sourceName = sourceName
+        reachedEnd = false
         // A different track is a fresh chance at one retry; the same track keeps its budget.
         if (current?.id != track.id) refreshedTrackId = null
         current = track
@@ -389,6 +413,24 @@ internal class ExoMusicPlayer(
             } finally {
                 if (current?.id == track.id) resolving = false
             }
+        }
+    }
+
+    /**
+     * The track after the current one in listening order, or null at the end of the queue.
+     * No wrap: reaching the last track is the end of playback, which is what stops the service.
+     * The end of a track uses this rather than [next], whose wrap is right for the button and
+     * wrong for the queue running out.
+     */
+    internal fun following(): Track? {
+        val c = current ?: return null
+        if (queue.size <= 1) return null
+        val i = queue.indexOfFirst { it.id == c.id }
+        if (i < 0) return null
+        return if (shuffle) {
+            queue.indices.filter { it != i }.randomOrNull()?.let { queue[it] }
+        } else {
+            queue.getOrNull(i + 1)
         }
     }
 
