@@ -33,12 +33,12 @@ changed, a menu that opens the account, and edit and share where he put them.
 
 ## What is not proven, and needs his phone
 
-- **The media notification on the shade.** It is implemented, and the service now takes the
-  foreground on a tap with a real notification behind it, which is what the emulator proves: a
-  tap on the real APK starts the service, the service holds the foreground, and the system throws
-  nothing. What the emulator cannot show is the notification drawing a track, because no audio
-  starts on a runner whose address YouTube blocks. Whether the shade shows the track is his to
-  confirm.
+- **The media notification on the shade.** It is implemented, and what the emulator proves is the
+  foreground half: a tap on the real APK starts the service, the service reaches the foreground
+  itself, and the system throws nothing. Whether the shade draws a track is unconfirmed and is
+  his to check. The notification's own test does not currently pass: it drives the app's own
+  play() against a local audio file, with the resolver bypassed, and playback did not start there.
+  The cause is in our own code, in the seam, the file or the player, and it is not yet found.
 - **The cut over a real connection.** The chunked stream, the resume and the wake lock are in, but
   the cut he reported happened on his network and his phone, and nothing here has reproduced it.
 - **The blue badge.** It needs a real Google sign-in with a verified account, which the emulator

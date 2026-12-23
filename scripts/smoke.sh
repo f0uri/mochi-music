@@ -13,10 +13,11 @@
 # The job fails when:
 #   - the app never left the first-run screen (the tap reached nothing, so nothing was measured)
 #   - no track could be found on the home screen
+#   - the service never reached the foreground (isForeground=true absent)
 #   - logcat holds ForegroundServiceDidNotStartInTimeException
-# The notification count is reported, not asserted: the runner's IP is bot-gated by YouTube, so
-# whether audio ever starts is not something this job can control. A green run therefore means
-# "the tap did not crash the service", never "audio worked on CI".
+# The notification count is reported, not asserted: whether audio ever starts on this runner is not
+# something this job can control. A green run therefore means "the service reached the foreground
+# on a tap and did not throw", never "audio worked on CI" and never "the shade shows a track".
 
 set -x
 cd "$(dirname "$0")/.." || exit 1
@@ -89,6 +90,15 @@ echo "=== notification count"
 adb shell dumpsys notification --noredact | grep -i -c $PKG || true
 echo "=== service state"
 adb shell dumpsys activity services $PKG | grep -E "isForeground|startForegroundCount|ServiceRecord" || true
+# Asserted, not just reported: the tap path's whole point is that the service reaches the
+# foreground itself instead of leaving the system owed a startForeground. A job that only printed
+# this could go green with the service never promoted, which is the bug it exists to catch.
+FOREGROUND=$(adb shell dumpsys activity services $PKG | grep -c "isForeground=true" || true)
+echo "isForeground=true lines: $FOREGROUND"
+if [ "${FOREGROUND:-0}" -lt 1 ]; then
+  echo "::error::the playback service never reached the foreground after the tap"
+  exit 1
+fi
 echo "=== media session state"
 adb shell dumpsys media_session | grep -i -A3 $PKG || true
 
