@@ -463,7 +463,7 @@ internal class ExoMusicPlayer(
             videoId = "local-" + track.id,
             title = track.title,
             uploader = track.artist,
-            durationSec = (track.durationMs / 1000L).toInt(),
+            durationSec = track.durationMs / 1000L,
             url = url,
             itag = 140,
             mimeType = "audio/wav",
