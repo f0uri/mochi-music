@@ -19,6 +19,10 @@ EXPECTED = [
     "shot-profile-en-dark.png", "shot-profile-ar-dark.png",
     "shot-home-en-dark.png", "shot-album-en-dark.png",
     "shot-artist-en-dark.png", "shot-genre-en-dark.png",
+    "shot-search-en-light.png", "shot-results-en-light.png", "shot-results-ar-light.png",
+    "shot-library-list-en-light.png", "shot-library-grid-en-light.png", "shot-share-en-light.png",
+    "shot-search-en-dark.png", "shot-results-en-dark.png", "shot-results-ar-dark.png",
+    "shot-library-list-en-dark.png", "shot-library-grid-en-dark.png", "shot-share-en-dark.png",
     "shot-notification-shade-playing.png", "shot-notification-shade-paused.png",
 ]
 

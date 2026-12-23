@@ -111,42 +111,39 @@ jobs:
             adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             mkdir -p out
+            shot() { adb shell am force-stop com.youssef.mochimusic; bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot "$1" -e lang "$2"; }
             adb shell cmd uimode night no
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot genre -e lang en
+            shot entry en
+            shot entry ar
+            shot profile ar
+            shot profile en
+            shot home en
+            shot album en
+            shot artist en
+            shot genre en
+            shot search en
+            shot results en
+            shot results ar
+            shot library-list en
+            shot library-grid en
+            shot share en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShadeTest
             adb shell cmd uimode night yes
             sleep 3
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en
-            adb shell am force-stop com.youssef.mochimusic
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot genre -e lang en
+            shot entry en
+            shot entry ar
+            shot profile en
+            shot profile ar
+            shot home en
+            shot album en
+            shot artist en
+            shot genre en
+            shot search en
+            shot results en
+            shot results ar
+            shot library-list en
+            shot library-grid en
+            shot share en
             adb exec-out run-as com.youssef.mochimusic tar cf - -C files . > out/files.tar || true
             cd out && tar xf files.tar && rm -f files.tar && cd ..
             adb shell cmd uimode night no || true

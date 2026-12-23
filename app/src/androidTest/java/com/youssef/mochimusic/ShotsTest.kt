@@ -60,6 +60,17 @@ class ShotsTest {
             } else {
                 null
             }
+            // The tab screens the gate photographs: which tab, what the search field holds,
+            // which library segment and whether it is a grid. All inert outside debug builds.
+            DebugFlags.initialTab = when (what) {
+                "search", "results" -> 1
+                "library-list", "library-grid" -> 2
+                else -> 0
+            }
+            DebugFlags.initialQuery = if (what == "results") "tame impala" else ""
+            DebugFlags.librarySegment = if (what.startsWith("library")) 1 else 0
+            DebugFlags.libraryGrid = what == "library-grid"
+            DebugFlags.openShare = what == "share"
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 
@@ -70,6 +81,11 @@ class ShotsTest {
             DebugFlags.openAlbumId = null
             DebugFlags.openArtist = null
             DebugFlags.openGenre = null
+            DebugFlags.openShare = false
+            DebugFlags.initialTab = 0
+            DebugFlags.initialQuery = ""
+            DebugFlags.librarySegment = 0
+            DebugFlags.libraryGrid = false
         }
     }
 
@@ -92,6 +108,9 @@ class ShotsTest {
             "home" -> context.getString(R.string.tab_home)
             // These pages cover the tab bar, so wait on nothing and let them settle instead.
             "album", "artist", "genre" -> null
+            // The tab screens are identified by the app's own tab labels, but the shot is of the
+            // page, so nothing is waited on here: the settle below is the wait.
+            "search", "results", "library-list", "library-grid", "share" -> null
             else -> context.getString(R.string.profile_share)
         }
         if (label != null) {
@@ -106,6 +125,12 @@ class ShotsTest {
         if (what == "album" || what == "artist" || what == "genre") {
             // The catalog read is what the page waits on; give it time and then let it settle.
             Thread.sleep(6_000)
+        } else if (what == "results" || what == "library-list" || what == "library-grid") {
+            // A catalog read stands behind each of these: results for the query, and Home's
+            // albums for the library's albums segment.
+            Thread.sleep(7_000)
+        } else if (what == "search" || what == "share") {
+            Thread.sleep(1_500)
         } else if (what == "home") {
             // The sheet draws Home with something playing, and the wash behind the cards is
             // that track's cover. So this starts a real track, and picks the one whose cover is

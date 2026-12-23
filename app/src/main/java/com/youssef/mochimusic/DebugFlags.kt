@@ -22,4 +22,19 @@ internal object DebugFlags {
 
     /** Debug builds only: open this genre page on launch, for the same reason. */
     var openGenre: com.youssef.mochimusic.Category? = null
+
+    /** Debug builds only: open the share sheet on launch, for its shot. */
+    var openShare: Boolean = false
+
+    /** Debug builds only: which tab to open on launch: 0 home, 1 search, 2 library. */
+    var initialTab: Int = 0
+
+    /** Debug builds only: the search field's text on launch, so results can be photographed. */
+    var initialQuery: String = ""
+
+    /** Debug builds only: the library's segment on launch, 0 playlists, 1 albums, 2 artists. */
+    var librarySegment: Int = 0
+
+    /** Debug builds only: the library's albums segment drawn as a grid instead of a list. */
+    var libraryGrid: Boolean = false
 }
