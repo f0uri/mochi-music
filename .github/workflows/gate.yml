@@ -128,48 +128,15 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -x
-            chmod +x gradlew
-            ./gradlew :app:assembleDebug
-            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-            adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
-            adb shell am start -n com.youssef.mochimusic/.MainActivity
-            sleep 18
-            adb exec-out screencap -p > out-entry.png || true
-            # The taps are computed from the display the emulator actually has, not from an assumed
-            # one: the first two runs tapped coordinates outside a 320x640 screen and hit nothing.
-            SIZE=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
-            W=${SIZE%x*}
-            H=${SIZE#*x}
-            echo "display ${W}x${H}"
-            adb shell input tap $((W / 2)) $((H * 88 / 100))
-            sleep 10
-            adb exec-out screencap -p > out-home.png || true
-            adb shell input tap $((W / 4)) $((H / 5))
-            sleep 12
-            echo "=== diagnostics"
-            adb shell run-as com.youssef.mochimusic cat files/playback-diagnostics.txt || true
-            echo "=== notifications for the package"
-            adb shell dumpsys notification --noredact | grep -i -c mochimusic || true
-            echo "=== service state"
-            adb shell dumpsys activity services com.youssef.mochimusic | grep -E "isForeground|startForegroundCount" || true
-            adb exec-out screencap -p > out-after-tap.png || true
-            echo "=== crash check"
-            if adb logcat -d | grep -qi "ForegroundServiceDidNotStartInTimeException"; then
-              adb logcat -d | grep -i -B2 -A12 "ForegroundServiceDidNotStartInTimeException" || true
-              echo "::error::the foreground service crashed after a tap"
-              exit 1
-            fi
-            echo "no foreground-service crash after the tap"
+          # One line on purpose: the runner gives every line of `script:` its own shell, so
+          # variables and if/fi cannot span lines. The work lives in scripts/smoke.sh.
+          script: bash scripts/smoke.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke
-          path: |
-            out-home.png
-            out-after-tap.png
+          path: smoke-out/
           if-no-files-found: warn
 
   profile-shots:
