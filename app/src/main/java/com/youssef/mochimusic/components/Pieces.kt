@@ -604,7 +604,6 @@ internal fun GlassCard(
     // Read inside the draw block only, so scrolling invalidates the drawing and not the
     // composition: a card that samples the wash must follow it, cheaply.
     val at = remember { mutableStateOf(Offset.Zero) }
-    val page = scheme.background
     // The measured glass is a 6% white tint over the backdrop, not a dark pane: at 46% of a
     // near-black the dark surfaces read as solid black cards sitting on the artwork instead of
     // water over it. The rim carries the edge; the tint only lifts the surface.
@@ -627,9 +626,13 @@ internal fun GlassCard(
             )
             .clip(shape)
             .drawBehind {
-                // What the wash shows at this spot, then the pane on top of it. The page colour
-                // goes down first so the sample composites exactly as the wash does.
-                drawRect(page)
+                // No opaque fill first. This used to start with drawRect(page), which meant
+                // nothing behind the card was visible through it, ever: every "glass" surface in
+                // the app was a painted rectangle with a picture of the wash on it. That is the
+                // whole of why he keeps saying it is not glass. What is behind the card now shows
+                // through, and the sample, the veil, the pane and the rim do the work they were
+                // meant to do. A surface that becomes unreadable gets a stronger pane or a
+                // stronger veil, never the fill back.
                 drawBackdrop(backdrop, at.value, size)
                 // The same veil the wash put down, sampled at this card's height, so the colour
                 // under the glass is the colour that is actually behind it.

@@ -133,7 +133,13 @@ internal object Backdrops {
     val top: Backdrop? get() = stack.lastOrNull()
 }
 
-private const val WASH_EDGE = 40
+/**
+ * How wide the sampled copy of the artwork is. 40 was enough for a colour wash and nothing more:
+ * the pane was carrying a smear, which is one of the reasons a card read as a tint. 240 gives the
+ * pane detail at the size surfaces are actually drawn, and it is still one small bitmap per
+ * artwork, decoded once and drawn with one texture sample per card.
+ */
+private const val WASH_EDGE = 240
 private const val WASH_MAX_BYTES = 4 * 1024 * 1024
 /** tokens.md section 2: the sheet gives the glass two saturations, one per theme. */
 internal const val DARK_GLASS_SATURATION = 1.7f

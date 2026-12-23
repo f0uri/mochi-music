@@ -5,6 +5,17 @@ this pass. The rule this list exists to enforce: **no surface is described as gl
 draws a pane, a rim and a highlight.** A tinted rectangle is not glass, and a surface that cannot
 carry glass is named here with its reason rather than skipped.
 
+**Until 2026-12-23 every "glass" surface in this app was opaque.** `GlassCard` began its draw with
+`drawRect(scheme.background)`, so nothing behind a card could be seen through it: the count of
+genuinely see-through surfaces was **zero**, and every one of them was a painted rectangle with a
+picture of the wash on it. That fill is gone. A surface that becomes unreadable without it gets a
+stronger pane or a stronger veil, never the fill back.
+
+**The bar is the reference.** He picked it on screen and then said "apply it to every button". Every
+button gets the same family - glass shell with pane, rim, highlight and lift - and the same press
+and travel response, defined once and reused, not per button. Where a button cannot carry it, the
+reason goes in this table rather than the button being quietly skipped.
+
 Two facts behind the whole list:
 
 - `GlassCard` (components/Pieces.kt:541) draws page colour, a sample of the **wash artwork**
