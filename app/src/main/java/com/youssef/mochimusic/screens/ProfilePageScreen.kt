@@ -118,7 +118,9 @@ internal fun ProfilePageScreen(
     val isDark = scheme.isDark
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    Box(modifier.fillMaxSize()) {
+    // The page is opaque against everything except its own wash: the wash is translucent, so
+    // without this base the tab screen underneath showed through the profile.
+    Box(modifier.fillMaxSize().background(scheme.background)) {
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

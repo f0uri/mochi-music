@@ -3,6 +3,7 @@ package com.youssef.mochimusic
 import com.youssef.mochimusic.screens.LanguageSheet
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -463,6 +464,7 @@ internal fun MusicApp(
 
             val artist = openArtist
             if (!expanded && artist != null) {
+                PageSurface(washArt) {
                 ArtistScreen(
                     artist = artist,
                     state = artistPage,
@@ -473,10 +475,12 @@ internal fun MusicApp(
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
+                }
             }
 
             val genre = openGenre
             if (!expanded && genre != null) {
+                PageSurface(washArt) {
                 GenreScreen(
                     category = genre,
                     state = genrePage,
@@ -499,6 +503,7 @@ internal fun MusicApp(
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
+                }
             }
 
             // The album page sits above the artist page, so opening an album from an artist and
@@ -510,6 +515,7 @@ internal fun MusicApp(
                 // questions: the button shows pause only while audio is running, but a tap on a
                 // paused album resumes it instead of restarting it from the top.
                 val albumIsCurrent = albumReady?.tracks?.any { it.id == player.current?.id } == true
+                PageSurface(washArt) {
                 AlbumScreen(
                     state = albumPage,
                     title = openAlbumTitle,
@@ -531,6 +537,7 @@ internal fun MusicApp(
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
+                }
             }
 
             if (expanded) {
@@ -682,4 +689,22 @@ private fun failureLabel(context: android.content.Context, failed: UpdateDownloa
     UpdateError.Timeout -> context.getString(R.string.update_failed_timeout)
     UpdateError.Corrupt -> context.getString(R.string.update_failed_corrupt, failed.detail)
     UpdateError.Unknown -> context.getString(R.string.update_failed_other, failed.detail)
+}
+
+/**
+ * A page drawn above the tabs is opaque against everything except its own wash.
+ *
+ * The wash alone is translucent by design, so a page that drew only the wash let the tab screen
+ * underneath show through it: the artist, album and genre shots had Home's greeting and Home's
+ * tiles painted into their headers. The base colour is what the window already gives the tab
+ * screens, drawn here under the same wash, so the page looks exactly as it did on its own and
+ * nothing from the screen below can reach it.
+ */
+@Composable
+private fun PageSurface(washArt: String?, content: @Composable () -> Unit) {
+    val scheme = ui.feice.mochi.theme.MochiTheme.colorScheme
+    Box(Modifier.fillMaxSize().background(scheme.background)) {
+        com.youssef.mochimusic.components.ArtworkWash(artUrl = washArt)
+        content()
+    }
 }
