@@ -1,3 +1,27 @@
+# Mochi Music 0.10.1
+
+The 403 is fixed: a stream URL is now fetched by the client that minted it.
+
+## In this version
+
+- **Playback starts again.** Every stream URL used to be requested with one hardcoded Chrome user
+  agent, whatever client YouTube had issued the URL to, and YouTube refused a URL issued to its
+  visionOS client when a browser asked for it: HTTP 403 at byte zero, on a URL that had hours left
+  on it. The request now carries the user agent and the client headers of the client that minted
+  that URL (the visionOS client on the NewPipe path, the Oculus VR client on the InnerTube
+  fallback). This is the only change in this version.
+
+## Known
+
+- **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
+  branch owns - the tab-scroll failure, the tab tap that leaves a page open, the notification
+  check and the Saved tab locator. They are named in the 0.10.0 notes below and are being fixed
+  on the glass branch, which is the next release.
+- **Not proven on a phone yet.** The 403 fix is proven to compile and to pass the build, not to
+  play: he is the first person to try it.
+
+---
+
 # Mochi Music 0.10.0
 
 The song does not stop, and the app is glass.
