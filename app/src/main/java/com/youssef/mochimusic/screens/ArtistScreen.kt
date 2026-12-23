@@ -2,6 +2,7 @@ package com.youssef.mochimusic.screens
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,15 +34,14 @@ import com.youssef.mochimusic.TrackMetaStyle
 import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.components.RetryCard
+import com.youssef.mochimusic.components.RoundIconButton
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
 import com.youssef.mochimusic.data.ArtistPageData
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
-import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiLargeTitleScaffold
 import ui.feice.mochi.theme.MochiTheme
 
@@ -73,22 +73,29 @@ internal fun ArtistScreen(
             // The scaffold's own background is opaque, which hid the wash on every screen. A
             // transparent one lets the app-level wash show through, under the title too.
             background = Color.Transparent,
-            title = artist.name,
+            // The sheet's artist page draws no large title: a back control, then the circle and
+            // the name. The scaffold's title band is left empty and the header is drawn below.
+            title = "",
             contentSpacing = 10.dp,
-            actions = {
-                MochiBarIconButton(onClick = {
-                    tap.open()
-                    onBack()
-                }) {
-                    // tokens.md section 10: chevrons mirror in RTL, so back points at the
-                    // leading edge, which is the right-hand side in Arabic.
-                    MochiLucideIcon(
-                        "chevron-left",
-                        modifier = Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                // The back control sits at the leading edge, as the sheet draws it, not in the
+                // scaffold's trailing actions. tokens.md section 10: the glyph mirrors in RTL.
+                Box(Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f)) {
+                    RoundIconButton(
+                        glyph = "chevron-left",
+                        onClick = {
+                            tap.open()
+                            onBack()
+                        },
+                        size = 36.dp,
+                        iconSize = 20.dp,
                     )
                 }
-            },
-        ) {
+            }
             // tokens.md section 8, the artist page as drawn: a centred column, the 112dp circle
             // with its hairline and its shadow, then the name at 24/28 at 700. The sheet draws
             // no subtitle line under the name, so neither do we.
@@ -104,7 +111,7 @@ internal fun ArtistScreen(
                 ) {
                     ArtistCircle(artist.artSeed, size = 112.dp, artUrl = artist.pictureUrl)
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
                 Text(
                     artist.name,
                     style = ArtistNameStyle,
