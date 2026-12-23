@@ -30,8 +30,12 @@ internal class AccountStore(context: Context) {
                 ?: email.substringBefore("@"),
             handle = prefs.getString(KEY_HANDLE, null)?.takeIf { it.isNotBlank() },
             // The last answer the service gave, not a default: an account that was never verified
-            // has false here, and an answer that never arrived is false too.
-            verified = prefs.getBoolean(KEY_VERIFIED, false),
+            // has false here, and an answer that never arrived is false too. The answer expires,
+            // though. This is the one place where the badge is not the server's word at the moment
+            // it is drawn: a prefs file can be edited on a rooted phone, so a cached yes lives a
+            // day and then the badge waits for the service to say it again.
+            verified = prefs.getBoolean(KEY_VERIFIED, false) &&
+                System.currentTimeMillis() - prefs.getLong(KEY_VERIFIED_AT, 0L) <= VERIFIED_TTL_MS,
         )
     }
 
@@ -42,6 +46,7 @@ internal class AccountStore(context: Context) {
             .putString(KEY_NAME, account.displayName)
             .putString(KEY_HANDLE, account.handle)
             .putBoolean(KEY_VERIFIED, account.verified)
+            .putLong(KEY_VERIFIED_AT, System.currentTimeMillis())
             .apply()
     }
 
@@ -55,5 +60,9 @@ internal class AccountStore(context: Context) {
         const val KEY_NAME = "account.name"
         const val KEY_HANDLE = "account.handle"
         const val KEY_VERIFIED = "account.verified"
+        const val KEY_VERIFIED_AT = "account.verified_at"
+
+        /** How long a server answer about the badge is trusted without being asked again. */
+        const val VERIFIED_TTL_MS = 24L * 60L * 60L * 1000L
     }
 }
