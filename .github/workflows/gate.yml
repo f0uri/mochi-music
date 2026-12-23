@@ -123,6 +123,12 @@ jobs:
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            # His phone is 1080x2400 at about 440dpi, which is 393dp wide. The emulator's own
+            # skin is 320x640, so every shot this job has taken was of a screen a third narrower
+            # than the one the layout is measured against, and could not be laid next to his
+            # screenshot. Same geometry before shooting.
+            adb shell wm size 1080x2400
+            adb shell wm density 440
             mkdir -p out
             adb shell cmd uimode night no
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
