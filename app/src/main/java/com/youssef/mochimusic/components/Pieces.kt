@@ -574,7 +574,7 @@ internal fun GlassCard(
                 // What the wash shows at this spot, then the pane on top of it. The page colour
                 // goes down first so the sample composites exactly as the wash does.
                 drawRect(page)
-                drawBackdrop(backdrop, at.value)
+                drawBackdrop(backdrop, at.value, size)
                 // The same veil the wash put down, sampled at this card's height, so the colour
                 // under the glass is the colour that is actually behind it.
                 if (backdrop != null && backdrop.bounds.height > 0f) {

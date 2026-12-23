@@ -26,6 +26,7 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -195,18 +196,37 @@ private fun readBytes(url: String): ByteArray {
  * Paints the part of the wash that sits under this card, stretched to the card. Call it from a
  * draw block whose position is the card's position in root coordinates.
  */
-internal fun DrawScope.drawBackdrop(backdrop: Backdrop?, at: Offset) {
+internal fun DrawScope.drawBackdrop(backdrop: Backdrop?, at: Offset, box: Size) {
     val art = backdrop?.art ?: return
     val bounds = backdrop.bounds
     if (bounds.width <= 0f || bounds.height <= 0f) return
     val src = centreCrop(art, bounds.size)
-    val offset = at - bounds.topLeft
+    // Only the part of the wash that is actually under the card, stretched across the card's
+    // own pixels. The previous version drew the whole wash positioned by an offset, so any part
+    // of a card that fell outside the wash stayed unpainted and the page colour under it read as
+    // a hard edge: a 36dp circle half on the wash and half off it came out split down the middle,
+    // near-black on one side and grey on the other. Clamping the source to the intersection means
+    // the sample always covers the card, and a card that is entirely off the wash draws nothing
+    // and is left to the veil instead of to the page.
+    val left = max(at.x, bounds.left)
+    val top = max(at.y, bounds.top)
+    val right = min(at.x + box.width, bounds.right)
+    val bottom = min(at.y + box.height, bounds.bottom)
+    if (right <= left || bottom <= top) return
+    val nx0 = (left - bounds.left) / bounds.width
+    val ny0 = (top - bounds.top) / bounds.height
+    val nx1 = (right - bounds.left) / bounds.width
+    val ny1 = (bottom - bounds.top) / bounds.height
+    val sx = (src.left + nx0 * src.width).roundToInt().coerceIn(0, art.width - 1)
+    val sy = (src.top + ny0 * src.height).roundToInt().coerceIn(0, art.height - 1)
+    val sw = ((nx1 - nx0) * src.width).roundToInt().coerceIn(1, art.width - sx)
+    val sh = ((ny1 - ny0) * src.height).roundToInt().coerceIn(1, art.height - sy)
     drawImage(
         image = art,
-        srcOffset = src.topLeft,
-        srcSize = src.size,
-        dstOffset = IntOffset(-offset.x.roundToInt(), -offset.y.roundToInt()),
-        dstSize = IntSize(bounds.width.roundToInt(), bounds.height.roundToInt()),
+        srcOffset = IntOffset(sx, sy),
+        srcSize = IntSize(sw, sh),
+        dstOffset = IntOffset((left - at.x).roundToInt(), (top - at.y).roundToInt()),
+        dstSize = IntSize((right - left).roundToInt(), (bottom - top).roundToInt()),
         alpha = 1f,
         style = androidx.compose.ui.graphics.drawscope.Fill,
         colorFilter = ColorFilter.colorMatrix(
