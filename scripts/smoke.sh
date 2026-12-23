@@ -15,7 +15,8 @@
 #   - no track could be found on the home screen
 #   - logcat holds ForegroundServiceDidNotStartInTimeException
 # The notification count is reported, not asserted: the runner's IP is bot-gated by YouTube, so
-# whether audio ever starts is not something this job can control.
+# whether audio ever starts is not something this job can control. A green run therefore means
+# "the tap did not crash the service", never "audio worked on CI".
 
 set -x
 cd "$(dirname "$0")/.." || exit 1
@@ -36,38 +37,9 @@ dump_ui() {
   wc -c "$OUT/$1" 2>/dev/null || true
 }
 
-# Prints "x y" for the centre of the node the selector picks, or nothing.
+# Prints "x y" for the centre of what the selector picks, or nothing.
 pick() {
-  python3 - "$1" "$2" "$3" <<'PY'
-import re, sys
-import xml.etree.ElementTree as ET
-path, mode, height = sys.argv[1], sys.argv[2], float(sys.argv[3])
-try:
-    root = ET.parse(path).getroot()
-except Exception:
-    sys.exit(0)
-nav = {"home", "search", "library", "saved", "profile", "settings", "menu", "back"}
-def label(n):
-    return (n.get("text") or "") + " " + (n.get("content-desc") or "")
-for n in root.iter("node"):
-    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
-    if not m:
-        continue
-    x1, y1, x2, y2 = map(int, m.groups())
-    cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
-    text = label(n).strip()
-    if mode == "guest":
-        if "guest" in text.lower():
-            print(cx, cy); print("PICKED guest: " + text, file=sys.stderr); sys.exit(0)
-    else:
-        if n.get("clickable") != "true" or not text:
-            continue
-        if text.lower().strip() in nav:
-            continue
-        if not (0.20 * height < cy < 0.80 * height):
-            continue
-        print(cx, cy); print("PICKED track: " + text, file=sys.stderr); sys.exit(0)
-PY
+  python3 "$(dirname "$0")/pick.py" "$1" "$2" "$3"
 }
 
 dump_ui ui-entry.xml
@@ -83,7 +55,7 @@ if [ -z "$GUEST" ]; then
   exit 1
 fi
 adb shell input tap $GUEST
-sleep 8
+sleep 12
 adb exec-out screencap -p > "$OUT/out-home.png" || true
 dump_ui ui-home.xml
 
@@ -92,7 +64,8 @@ if grep -qi "guest" "$OUT/ui-home.xml" 2>/dev/null; then
   exit 1
 fi
 
-# 2. A track: the first clickable, labelled node in the middle of the screen.
+# 2. A track: the first labelled node in the middle of the screen whose card is clickable, so the
+#    tap lands on the card and not on a section header or the greeting.
 TRACK=$(pick "$OUT/ui-home.xml" track "$H" 2> "$OUT/pick-track.txt")
 cat "$OUT/pick-track.txt"
 if [ -z "$TRACK" ]; then
