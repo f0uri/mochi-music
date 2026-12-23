@@ -21,6 +21,12 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   was being overwritten by our own foreground placeholder, and the placeholder read "Mochi" where
   the track should be.
 
+- **The error log found a real defect on its first real day.** The first report that arrived from a
+  build carried two identical 403 entries five seconds apart on the same track: the retry after a
+  dead stream URL dropped the app's own cache and left the resolver's cache alone, so it asked for
+  the same refused URL again. A retry now invalidates the resolver as well, and each entry carries
+  attempt=1 or attempt=2 so a retry cannot be mistaken for a duplicate.
+
 ## Known
 
 - **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
