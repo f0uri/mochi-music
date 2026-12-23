@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import com.youssef.mochimusic.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +26,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -44,8 +54,8 @@ import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.components.QualityChip
 import com.youssef.mochimusic.components.RoundIconButton
 import com.youssef.mochimusic.rememberTap
-import ui.feice.mochi.basic.MochiSlider
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.theme.MochiTheme
 
@@ -234,8 +244,12 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
 
 /**
  * The only part of Now Playing that reads the playhead. The position tick fires four times
- * a second; keeping the read inside this leaf means a tick recomposes a slider and two
+ * a second; keeping the read inside this leaf means a tick recomposes a capsule and two
  * labels instead of the artwork, the title and the transport row.
+ *
+ * The capsule is the sheet's, not a slider wearing the sheet's numbers: tokens.md gives the
+ * track, the fill with its glow and the knob, and nothing gives the capsule a fill of its own,
+ * so it is a transparent touch target that draws those three parts.
  */
 @Composable
 private fun ProgressBlock(player: PlayerApi) {
@@ -243,17 +257,78 @@ private fun ProgressBlock(player: PlayerApi) {
     val duration = player.durationMs
     val position = player.positionMs
     val progress = if (duration > 0) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-    MochiSlider(
-        value = progress,
-        onValueChange = { player.seekTo((it * duration).toLong()) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(CatalogMap.fmt(position), style = TimeStyle, color = scheme.onSurfaceVariant)
+    // tokens.md, Now playing: capsule 26 high radius 13, margin 14/20/0, padding 0 10;
+    // track 4px radius 2, accent fill with its 12px glow, knob 12px white. The capsule is the
+    // touch target and it is transparent: the sheet gives it no fill of its own.
+    val trackColor = if (scheme.isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.14f)
+    var scrub by remember { mutableStateOf<Float?>(null) }
+    val shown = scrub ?: progress
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .height(26.dp)
+            .clip(MochiRoundedRectangle(13.dp))
+            .testTag("progress_capsule"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(26.dp)
+                .padding(horizontal = 10.dp)
+                .pointerInput(duration) {
+                    if (duration <= 0L) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val width = size.width.toFloat().coerceAtLeast(1f)
+                        fun at(x: Float): Float = (x / width).coerceIn(0f, 1f)
+                        scrub = at(down.position.x)
+                        down.consume()
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
+                            scrub = at(change.position.x)
+                            change.consume()
+                        }
+                        // One seek, on release: the audio does not chase the finger pixel by pixel.
+                        player.seekTo(((scrub ?: at(down.position.x)) * duration).toLong())
+                        scrub = null
+                    }
+                },
+        ) {
+            val y = size.height / 2f
+            val stroke = 4.dp.toPx()
+            val radius = 6.dp.toPx()
+            val filled = (size.width * shown).coerceIn(0f, size.width)
+            drawLine(trackColor, Offset(0f, y), Offset(size.width, y), stroke, StrokeCap.Round)
+            if (filled > 0f) {
+                // The glow is the sheet's box-shadow, drawn as a wider pass of the same accent.
+                drawLine(scheme.primary.copy(alpha = 0.28f), Offset(0f, y), Offset(filled, y), 12.dp.toPx(), StrokeCap.Round)
+                drawLine(scheme.primary, Offset(0f, y), Offset(filled, y), stroke, StrokeCap.Round)
+            }
+            drawCircle(
+                Color.White,
+                radius,
+                Offset(filled.coerceIn(radius, (size.width - radius).coerceAtLeast(radius)), y),
+            )
+        }
+    }
+    // Times: padding 0 26px, margin-top 6px. The page already pads 20, so 6 more each side.
+    val shownMs = if (scrub != null) (shown * duration).toLong() else position
+    Row(
+        Modifier.fillMaxWidth().padding(top = 6.dp, start = 6.dp, end = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(CatalogMap.fmt(shownMs), style = TimeStyle, color = scheme.onSurfaceVariant)
         Text(
             // The minus and the number are one left-to-right run: in Arabic the bidi algorithm
             // would otherwise move the hyphen to the wrong side of the digits.
-            bidiLtr("-" + CatalogMap.fmt((duration - position).coerceAtLeast(0L))),
+            bidiLtr("-" + CatalogMap.fmt((duration - shownMs).coerceAtLeast(0L))),
             style = TimeStyle,
             color = scheme.onSurfaceVariant,
         )
