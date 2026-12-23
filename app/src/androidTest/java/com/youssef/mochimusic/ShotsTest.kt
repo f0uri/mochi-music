@@ -110,6 +110,8 @@ class ShotsTest {
             // The account sheet, in the state he is actually in (signed in) and as a guest. It was
             // never photographed, which is how it shipped with rows missing.
             DebugFlags.openAccount = what == "account" || what == "account-guest"
+            DebugFlags.openMenu = what == "menu"
+            DebugFlags.openPlayer = what == "player"
             if (what == "account-guest") DebugFlags.previewAccount = false
             // Page shots run over the leak sentinel: if any of them shows magenta, the page is
             // not opaque and check-shots.py fails the job.
@@ -210,6 +212,8 @@ class ShotsTest {
             DebugFlags.openGenre = null
             DebugFlags.openShare = false
             DebugFlags.openAccount = false
+            DebugFlags.openMenu = false
+            DebugFlags.openPlayer = false
             DebugFlags.initialTab = 0
             DebugFlags.initialQuery = ""
             DebugFlags.librarySegment = 0
@@ -297,6 +301,11 @@ class ShotsTest {
             Thread.sleep(1_000)
         } else if (what == "search" || what == "share") {
             Thread.sleep(1_500)
+        } else if (what == "player") {
+            // The player needs something playing: its wash is the cover and its controls are the
+            // live ones. Same bright track as Home, for the same reason.
+            startABrightTrack()
+            Thread.sleep(2_500)
         } else if (what == "home") {
             // The sheet draws Home with something playing, and the wash behind the cards is
             // that track's cover. So this starts a real track, and picks the one whose cover is
