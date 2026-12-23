@@ -76,6 +76,9 @@ import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiTabScaffold
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
+/** Waits before a second and third attempt at the update check, when the first could not tell. */
+private val RETRY_DELAYS_MS = longArrayOf(30_000L, 300_000L)
+
 /**
  * Gap between the mini player and the top of the nav bar: the sheet puts the mini player's bottom
  * at 96 and the bar's top at 24 + 62 = 86, so the gap is 10.
@@ -340,9 +343,25 @@ internal fun MusicApp(
         // The update check waits until the first frame is on screen: nothing runs on launch
         // that the first frame does not need.
         LaunchedEffect(checkUpdates) {
-            if (checkUpdates) {
-                delay(1_500)
-                update = Updates.check(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            if (!checkUpdates) return@LaunchedEffect
+            delay(1_500)
+            // "Could not tell" is not "up to date": a throttled or unreachable check is retried a
+            // couple of times with a backoff, and only a real answer stops it. Silence is what
+            // makes an app look abandoned when an update exists and the phone never hears of it.
+            var attempt = 0
+            while (true) {
+                when (val result = Updates.checkDetailed(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)) {
+                    is com.youssef.mochimusic.update.UpdateCheck.Available -> {
+                        update = result.info
+                        break
+                    }
+                    com.youssef.mochimusic.update.UpdateCheck.Current -> break
+                    is com.youssef.mochimusic.update.UpdateCheck.Unknown -> {
+                        if (attempt >= RETRY_DELAYS_MS.size) break
+                        delay(RETRY_DELAYS_MS[attempt])
+                        attempt++
+                    }
+                }
             }
         }
 

@@ -15,6 +15,18 @@ import org.json.JSONObject
 
 internal data class UpdateInfo(val versionName: String, val apkUrl: String)
 
+/**
+ * What a check concluded. [Unknown] is not "up to date": it is "we could not tell", and the app
+ * retries instead of concluding. The old check wrapped everything in runCatching and returned
+ * null, so a 403 from a shared mobile IP, a timeout, or an HTML error page all read as "you are
+ * up to date" and the user never learned an update existed.
+ */
+internal sealed interface UpdateCheck {
+    data class Available(val info: UpdateInfo) : UpdateCheck
+    object Current : UpdateCheck
+    data class Unknown(val reason: String) : UpdateCheck
+}
+
 /** Why a download failed. Each one gets its own line in the banner. */
 internal enum class UpdateError { Http, Unreachable, Timeout, Corrupt, Unknown }
 
@@ -54,7 +66,61 @@ internal object Updates {
      * numeric part of the tag otherwise. A version that cannot be read is never "newer": the
      * banner stays quiet rather than prompting on a guess.
      */
-    suspend fun check(current: String, currentVersionCode: Int = -1): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun check(current: String, currentVersionCode: Int = -1): UpdateInfo? =
+        (checkDetailed(current, currentVersionCode) as? UpdateCheck.Available)?.info
+
+    /**
+     * The check, with "could not tell" kept separate from "nothing newer".
+     *
+     * It asks the release page for its redirect first: github.com/<owner>/<repo>/releases/latest
+     * lands on .../releases/tag/<tag>, which needs no API and costs nothing against the anonymous
+     * quota. Only when that tag is newer does it spend an API call on the asset URL, so the common
+     * case, an up-to-date install on a throttled network, never touches api.github.com at all.
+     */
+    suspend fun checkDetailed(current: String, currentVersionCode: Int = -1): UpdateCheck =
+        withContext(Dispatchers.IO) {
+            val tag = runCatching {
+                val conn = URL(RELEASE_PAGE).openConnection() as HttpURLConnection
+                conn.instanceFollowRedirects = true
+                conn.connectTimeout = 4_000
+                conn.readTimeout = 4_000
+                conn.setRequestProperty("User-Agent", "MochiMusic")
+                conn.connect()
+                val landed = conn.url.toString()
+                conn.disconnect()
+                Regex("/releases/tag/(.+)$").find(landed)?.groupValues?.getOrNull(1)
+            }.getOrNull() ?: return@withContext UpdateCheck.Unknown("the release page did not answer")
+
+            val readable = numeric(tag.removePrefix("v")) != null
+            if (!readable) return@withContext UpdateCheck.Unknown("the release tag '$tag' cannot be read")
+            if (!isNewer(tag, current)) return@withContext UpdateCheck.Current
+
+            val apk = runCatching {
+                val conn = URL("https://api.github.com/repos/$REPO/releases/latest")
+                    .openConnection() as HttpURLConnection
+                conn.connectTimeout = 4_000
+                conn.readTimeout = 4_000
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "MochiMusic")
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                conn.disconnect()
+                val assets = JSONObject(body).optJSONArray("assets")
+                var url: String? = null
+                for (i in 0 until (assets?.length() ?: 0)) {
+                    val asset = assets!!.getJSONObject(i)
+                    if (asset.optString("name").endsWith(".apk")) {
+                        url = asset.optString("browser_download_url")
+                        break
+                    }
+                }
+                url
+            }.getOrNull() ?: return@withContext UpdateCheck.Unknown("$tag is out but its asset could not be read")
+
+            UpdateCheck.Available(UpdateInfo(tag, apk))
+        }
+
+    @Suppress("unused")
+    private suspend fun checkByApi(current: String, currentVersionCode: Int = -1): UpdateInfo? = withContext(Dispatchers.IO) {
         runCatching {
             val conn = URL("https://api.github.com/repos/$REPO/releases/latest")
                 .openConnection() as HttpURLConnection
