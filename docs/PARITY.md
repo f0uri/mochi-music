@@ -138,3 +138,16 @@ still a fixed empty state and is not wired to that store yet.
 Segmented control, search field, switch, and sheet metrics. The rest of the list is closed above:
 category tile, section label and the progress capsule were fixed from the sheet, and the nav bar is
 library-drawn rather than app-controlled.
+
+## Everything the sheet draws that this app does not
+
+One place, so the answer to "why is this missing" is written down before the tag rather than after.
+
+| what the sheet draws | why it is not here | where it is decided |
+| --- | --- | --- |
+| A `CLOUD` chip on the Home poster cards | The catalog carries no badge label. Inventing one ("NEW", "CLOUD") would be a claim about the release that nobody made. `PosterUi.badge` is wired and always null. | owner: sheet-drawn, no data |
+| Heart + likes and repeat + reposts under every profile tile | There is no likes store beyond this device's own set, no per-track repost count, and `ProfileUi.followers` is 0. Deezer carries artist `nb_fan` and an album's `nb_tracks`, nothing per track. A popularity number under a heart would be invented. `CountStyle` is wired for it. | owner: sheet-drawn, no data |
+| The mini player in every Home shot | The mini player exists and draws; it is absent from the CI shots because playback cannot start there. YouTube bot-gates the runner's datacenter IP (`problem: BotGate` in the shot's own diagnostics). | CI constraint, not a gap |
+| A photographed player and queue sheet | Same bot gate: no playback-dependent screen can be photographed on the runner. Both are drawn and both are reachable on a phone. Seeking is proven instead by `ProgressSeekTest` in the playback gate: the capsule's 26dp height, a tap at 75% and a drag that seeks once on release. | CI constraint, not a gap |
+| The media notification in the shade | media3 posts none: the service starts, the session registers, audio focus is granted, the player reports `playing: true state: 3`, and the system's notification list holds nothing for the package, with the service started before playback exactly as the app does it. `ShadeTest` stays in the repo, unwired, until there is a notification to photograph. | out of this release |
+| The nav bar at 274x62 with glass that blurs the wash | The bar is `MochiTabScaffold`'s own and does not sample our wash, so it draws wider than the sheet's and the poster art reads through it. Replacing it with `MochiTabBar` at the sheet's width and a real backdrop is the next item. | in progress |
