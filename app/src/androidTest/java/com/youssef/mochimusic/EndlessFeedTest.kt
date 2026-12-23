@@ -78,7 +78,8 @@ class EndlessFeedTest {
             )
         }
         rule.waitForIdle()
-        val more = rule.activity.getString(R.string.section_more_for_you)
+        // SectionLabel draws its text uppercased, so the plain string never matches on screen.
+        val more = rule.activity.getString(R.string.section_more_for_you).uppercase()
 
         fun offset(): Float = rule.onAllNodes(hasScrollAction()).onFirst()
             .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()

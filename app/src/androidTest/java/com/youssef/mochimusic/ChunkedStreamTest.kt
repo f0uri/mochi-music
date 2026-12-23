@@ -71,7 +71,9 @@ class ChunkedStreamTest {
         while (System.currentTimeMillis() < deadline && player.positionMs < 4_000L) Thread.sleep(200)
         val ranges = server.ranges()
         val played = player.positionMs
-        player.exo.release()
+        // The player belongs to the main thread: touching it from the instrumentation thread
+        // throws "Player is accessed on the wrong thread".
+        instrumentation.runOnMainSync { player.exo.release() }
         server.close()
 
         println("chunk test: position=$played requests=${ranges.size} ranges=$ranges")
