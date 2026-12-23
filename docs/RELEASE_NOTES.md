@@ -19,6 +19,10 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   on the glass branch, which is the next release.
 - **Not proven on a phone yet.** The 403 fix is proven to compile and to pass the build, not to
   play: he is the first person to try it.
+- **The error log could not reach the Worker from 0.10.0.** The route address went into the code
+  after 0.10.0 was tagged, so the build he has on his phone keeps its errors locally and sends
+  nothing. This build is the first one that can send them, and only when he opens it with a
+  connection.
 
 ---
 
