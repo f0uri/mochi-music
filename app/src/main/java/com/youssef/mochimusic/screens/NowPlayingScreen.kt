@@ -296,7 +296,11 @@ internal fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                QualityChip(stringResource(R.string.quality_lossless))
+                // What is playing, not what the sheet would like to be playing. The stream's own
+                // codec and bitrate; nothing at all until the stream is resolved.
+                player.currentAudio?.let { audio ->
+                    QualityChip("${audio.codec.uppercase()} ${audio.bitrateKbps} kbps")
+                }
                 // The cast button is gone: it played a tap sound and cast nothing. A control
                 // that does not do its job is the dead control he complained about elsewhere.
                 RoundIconButton("list-music", onClick = onOpenQueue, size = 34.dp, iconSize = 18.dp)

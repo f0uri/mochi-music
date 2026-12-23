@@ -149,6 +149,11 @@ internal class RealTrackResolver(
 internal interface PlayerApi {
     val queue: List<Track>
     val current: Track?
+    /**
+     * What is actually being served, once the stream is resolved. Null until then: the screen
+     * shows nothing rather than a claim, which is what the "Lossless" chip was.
+     */
+    val currentAudio: ResolvedAudio? get() = null
     val isPlaying: Boolean
     val positionMs: Long
     val durationMs: Long
@@ -230,6 +235,8 @@ internal class ExoMusicPlayer(
     override var queue by mutableStateOf<List<Track>>(emptyList())
         private set
     override var current by mutableStateOf<Track?>(null)
+        private set
+    override var currentAudio by mutableStateOf<ResolvedAudio?>(null)
         private set
     override var isPlaying by mutableStateOf(false)
         private set
@@ -567,6 +574,10 @@ internal class ExoMusicPlayer(
     }
 
     private fun playAudio(audio: ResolvedAudio, startAtMs: Long = 0L) {
+        // The chip on the player reads this: the codec and the bitrate that are actually being
+        // served, from the resolved stream, instead of the "Lossless" the app used to print over
+        // a 128-256 kbps YouTube stream.
+        currentAudio = audio
         // The service is started at the tap, but a resolve can take longer than the four seconds
         // the service waits before stopping itself when nothing is playing. So the moment audio
         // really starts is the moment that has to guarantee a running service: without this, a

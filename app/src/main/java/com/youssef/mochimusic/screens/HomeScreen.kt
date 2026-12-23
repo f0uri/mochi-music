@@ -77,13 +77,15 @@ internal fun HomeScreen(
     // and re-applied once the feed has enough content to hold it, which is the difference between
     // "it stayed where I left it" and a list that jumps to the first card.
     var savedOffset by rememberSaveable { mutableFloatStateOf(0f) }
-    LaunchedEffect(active) {
-        if (active) snapshotFlow { scrollState.value }.collect { savedOffset = it.toFloat() }
-    }
-    LaunchedEffect(active) {
-        if (!active || savedOffset <= 0f) return@LaunchedEffect
-        snapshotFlow { scrollState.maxValue }.first { it >= savedOffset }
-        scrollState.scrollTo(savedOffset.toInt())
+    // One effect, restore first and only then start recording. Two effects raced: the recorder
+    // emitted the clamped-to-zero value at the first frame and wiped the offset before the
+    // restore could read it, which is why the list still came back at the top.
+    LaunchedEffect(Unit) {
+        if (savedOffset > 0f) {
+            snapshotFlow { scrollState.maxValue }.first { it >= savedOffset }
+            scrollState.scrollTo(savedOffset.toInt())
+        }
+        snapshotFlow { scrollState.value }.collect { savedOffset = it.toFloat() }
     }
 
     LaunchedEffect(scrollState.value, scrollState.maxValue, feed.size, active) {
