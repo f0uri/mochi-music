@@ -73,10 +73,9 @@ internal fun SearchScreen(
                                 color = category.color,
                                 modifier = Modifier.weight(1f),
                                 artUrl = genreCovers[category.query],
-                                onClick = {
-                                    onQueryChange(category.query)
-                                    onOpenGenre(category)
-                                },
+                                // Opening a genre does not fill the search field: the query
+                                // would still be sitting there when the genre page closes.
+                                onClick = { onOpenGenre(category) },
                             )
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
