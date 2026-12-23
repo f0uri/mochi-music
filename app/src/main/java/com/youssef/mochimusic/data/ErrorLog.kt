@@ -41,6 +41,22 @@ internal object ErrorLog {
      */
     private const val ENDPOINT = ""
 
+    /**
+     * A per-install token, minted once on the phone and kept in the app's own preferences. It is
+     * not a secret worth more than this: the Worker only needs something to bucket writes by and
+     * to rate-limit, so a stranger cannot fill his storage with junk. It is never the account, the
+     * email or the handle, and it is not derived from any of them.
+     */
+    private const val TOKEN_KEY = "install_token"
+
+    private fun installToken(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getString(TOKEN_KEY, null)?.let { return it }
+        val minted = java.util.UUID.randomUUID().toString().replace("-", "")
+        prefs.edit().putString(TOKEN_KEY, minted).apply()
+        return minted
+    }
+
     private val lock = Any()
 
     @Volatile private var app: Context? = null
@@ -105,9 +121,15 @@ internal object ErrorLog {
                 connection.readTimeout = 8000
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
+                // The Worker's side of the shape: the install token it buckets by, and nothing that
+                // identifies him. No email, no handle, no listening history: the version, the
+                // device, a timestamp and the entries.
+                connection.setRequestProperty("Authorization", "Bearer ${installToken(context)}")
                 val body = JSONObject()
                     .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
                     .put("version", BuildConfig.VERSION_NAME)
+                    .put("versionCode", BuildConfig.VERSION_CODE)
+                    .put("at", iso())
                     .put("entries", pending.joinToString("\n"))
                     .toString()
                 connection.outputStream.use { it.write(body.toByteArray()) }
