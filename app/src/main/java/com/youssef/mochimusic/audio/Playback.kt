@@ -404,6 +404,10 @@ internal class ExoMusicPlayer(
 
     private fun playAudio(audio: ResolvedAudio) {
         runCatching {
+            // A player that has already failed holds its error state: handing it a new source
+            // without stopping first leaves it there, and the retry after a 403 never played and
+            // never failed again, which is why the screen went quiet instead of saying "expired".
+            if (exo.playbackState == Player.STATE_IDLE || exo.playerError != null) exo.stop()
             // The cover the catalog already has goes with the audio, so the shade and the lock
             // screen show the album instead of an empty square.
             exo.setMediaSource(factory.mediaSource(audio, current?.artUrl))

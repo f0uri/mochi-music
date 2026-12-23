@@ -86,7 +86,15 @@ player, the queue sheet, the media notification and Home with a track playing. T
 proven on his phone. Nothing in this app is designed around that; it only changes what CI can
 claim.
 
-**The media notification exists, and this section used to say it did not.** The earlier finding
+**The media notification does not appear on the emulator, and ShadeTest is red because of it.**
+The service, the session and the manifest are in place (mediaPlayback foreground type, the
+FOREGROUND_SERVICE_MEDIA_PLAYBACK and POST_NOTIFICATIONS permissions, media3's own provider), and
+a track really does play, yet `dumpsys notification` lists nothing for the package. My rewrite of
+this section was wrong; the earlier finding stands. This is a defect, not a test problem, and it
+blocks the release until it is fixed. The test's own notes file carries the dumpsys and logcat
+captured at the moment it failed.
+
+**The earlier text, kept for the record.** The earlier finding
 was real at the time: `dumpsys notification` listed nothing for the package while a track played.
 The session service and media3's own provider now post it, `ShadeTest` asserts a notification
 exists while playing and survives a pause, and the test is in the gate. Two parts remain
