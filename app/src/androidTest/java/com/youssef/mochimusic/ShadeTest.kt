@@ -63,17 +63,11 @@ class ShadeTest {
         // The service first, then playback: media3 posts the notification when the session's
         // player starts playing, and a transition that happened before the service existed is
         // never seen. The app starts the service the same way, before it starts audio.
-        val started = runCatching {
-            instrumentation.runOnMainSync {
-                // The same call the app makes now. startService was what the app did, and the
-                // service was created, started and never promoted, so media3 never posted.
-                androidx.core.content.ContextCompat.startForegroundService(
-                    context,
-                    Intent(context, PlaybackService::class.java),
-                )
-            }
-        }.onFailure { notes.appendLine("service start failed: $it") }
-        notes.appendLine("service start ok: ${started.isSuccess}")
+        // The service is started after the media item is set and playing, because that is the
+        // order the app uses now: audio starting is what guarantees the service. Starting it
+        // first and waiting meant the two-second rule found nothing playing and the service left
+        // before playback began.
+        notes.appendLine("service start: deferred until playback begins")
 
         instrumentation.runOnMainSync {
             player.exo.setMediaItem(
@@ -91,6 +85,12 @@ class ShadeTest {
             )
             player.exo.prepare()
             player.exo.play()
+        }
+        instrumentation.runOnMainSync {
+            androidx.core.content.ContextCompat.startForegroundService(
+                context,
+                Intent(context, PlaybackService::class.java),
+            )
         }
         val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
 

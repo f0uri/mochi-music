@@ -63,6 +63,10 @@ class SavedStoreTest {
         }
         rule.waitForIdle()
         Thread.sleep(1_500)
+        // Open the profile page the way a person does rather than assuming it starts open.
+        rule.onNodeWithTag("home_settings").performClick()
+        rule.waitForIdle()
+        Thread.sleep(800)
         val empty = rule.activity.getString(R.string.profile_empty_saved)
         rule.onNodeWithTag("tab_saved").performClick()
         rule.waitForIdle()
