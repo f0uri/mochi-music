@@ -466,7 +466,19 @@ internal fun PlayButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        GlassCard(Modifier.fillMaxSize(), corner = size / 2) {
+        GlassCard(
+            Modifier.fillMaxSize(),
+            corner = size / 2,
+            // A glass circle inside a glass capsule disappeared in the light theme: white pane
+            // on white pane, with only the glyph showing. The accent tint gives the control an
+            // edge of its own without turning it back into a solid disc.
+            tint = Brush.verticalGradient(
+                listOf(
+                    scheme.primary.copy(alpha = 0.22f),
+                    scheme.primary.copy(alpha = 0.12f),
+                ),
+            ),
+        ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (loading) {
                     // Dimming alone read as a disabled button rather than a working one. The
@@ -552,8 +564,11 @@ internal fun GlassCard(
     // composition: a card that samples the wash must follow it, cheaply.
     val at = remember { mutableStateOf(Offset.Zero) }
     val page = scheme.background
+    // The measured glass is a 6% white tint over the backdrop, not a dark pane: at 46% of a
+    // near-black the dark surfaces read as solid black cards sitting on the artwork instead of
+    // water over it. The rim carries the edge; the tint only lifts the surface.
     val pane = if (scheme.isDark) {
-        Color(0xFF1A1A22).copy(alpha = 0.46f)
+        Color.White.copy(alpha = 0.06f)
     } else {
         Color.White.copy(alpha = 0.72f)
     }
