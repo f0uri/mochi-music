@@ -54,6 +54,7 @@ private val CoverCorner = 26.dp
 @Composable
 internal fun AlbumScreen(
     state: Loadable<AlbumPageData>,
+    title: String = "",
     playing: Boolean,
     onPlayAll: (List<Track>, String) -> Unit,
     onPlay: (Track, List<Track>, String) -> Unit,
@@ -65,6 +66,10 @@ internal fun AlbumScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     val page = (state as? Loadable.Ready)?.value
+    // The caller knows the album's name before the page is read, so the title stands while the
+    // page loads and after a failed read, which is when the page would otherwise have no name.
+    // The page's own title wins as soon as it arrives.
+    val pageTitle = page?.title?.takeIf { it.isNotBlank() } ?: title
     // The page lends its cover to the wash for as long as it is on screen: while nothing is
     // playing, the wash behind the glass is this album, not the last thing played.
     WashArtSource(page?.artUrl)
@@ -83,7 +88,7 @@ internal fun AlbumScreen(
             // The scaffold's own background is opaque, which hid the wash on every screen. A
             // transparent one lets the app-level wash show through, under the title too.
             background = Color.Transparent,
-            title = page?.title.orEmpty(),
+            title = pageTitle,
             subtitle = meta,
             contentSpacing = 10.dp,
             actions = {
