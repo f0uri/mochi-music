@@ -153,6 +153,11 @@ internal fun ProfilePageScreen(
             // avatar drawn over the chevron. So the height is the larger of the ratio and the room
             // the header needs: inset + button row + a 24dp gap + the 27dp the avatar hangs below
             // the edge.
+            // The whole cover is laid out left to right whatever the language, because alignment
+            // inside a Box resolves against the Box's own direction: a provider around a child does
+            // not move its align(), which is why the first RTL fix left the avatar and the two
+            // controls mirrored. The text block re-provides the app's direction for its contents.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(Modifier.fillMaxWidth().height(coverHeight)) {
                 if (profile.coverUrl != null) {
                     AsyncImage(
@@ -346,6 +351,8 @@ internal fun ProfilePageScreen(
                     }
                 }
                 }
+            }
+
             }
 
             // The avatar hangs 0.07 of the width below the cover edge; the block beside it ends
