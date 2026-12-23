@@ -547,8 +547,10 @@ internal fun MusicApp(
             // so nothing from the tab screen is composed underneath a page. The scaffold stays
             // composed while a page is open, because the bar it draws has to sit over the page:
             // the sheet draws it there (A-11, A-12, A-64), and only the full-screen player
-            // (A-18-player-dark) takes the bar away.
-            if (!expanded && !DebugFlags.leakSentinel) {
+            // (A-18-player-dark) takes the bar away. It also stays composed with the leak
+            // sentinel on, since the pages and the bar both come from it now: the sentinel
+            // replaces the tab screens inside the scaffold, and a page draws over the magenta.
+            if (!expanded) {
                 // The library's own tab bar, which is the bar he picked and then asked for by
                 // name: it came from the reference family, and its indicator travels between
                 // tabs. 156153b replaced it with ours; this puts it back with its movement
@@ -699,6 +701,9 @@ internal fun MusicApp(
                         }
                         return@MochiTabScaffold
                     }
+                    // With the sentinel on there is no tab screen: the flat magenta field behind
+                    // this is what a page that is not opaque would show through.
+                    if (DebugFlags.leakSentinel) return@MochiTabScaffold
                     tabStates.SaveableStateProvider(index) {
                         when (index) {
                             0 -> HomeScreen(
