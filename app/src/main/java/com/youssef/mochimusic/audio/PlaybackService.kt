@@ -178,6 +178,16 @@ class PlaybackService : MediaSessionService() {
     private fun takeForegroundPlaceholder() {
         try {
             val manager = getSystemService(android.app.NotificationManager::class.java)
+            // media3 may have posted the real notification already, and this placeholder then
+            // replaced it: startForeground with our own id overwrites whatever the service is
+            // showing. That is the shade he saw - the track playing, and a bare "Mochi" card with
+            // no transport buttons, on our channel, id 41 - because the placeholder went up after
+            // the real notification and nothing posted again. If anything of ours is already in
+            // the shade, there is nothing to stand in for.
+            val alreadyPosted = manager.activeNotifications.any {
+                it.packageName == packageName && it.id != PLACEHOLDER_NOTIFICATION_ID
+            }
+            if (alreadyPosted) return
             val channelId = PLACEHOLDER_CHANNEL
             if (manager.getNotificationChannel(channelId) == null) {
                 manager.createNotificationChannel(
