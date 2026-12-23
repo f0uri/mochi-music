@@ -41,11 +41,23 @@ keeps it, deliberately: the album card, because he asked for that card to stay e
   0.9.0.
 - **The bar's active indicator is the library's grey.** The bar itself is the library's, which is
   what he asked for; the scaffold draws that indicator and the app cannot restyle it.
-- **The shade test is red, and it is the test, not the notification.** On the emulator the player
-  is given audio focus and has it taken away again 100 ms later, so it pauses before the session
-  posts - which is the app behaving correctly. The test reads the shade twenty-five seconds later
-  and finds nothing. The notification itself is unaffected on a phone, but I have not proven that
-  here, so it is named rather than claimed.
+- **The shade test is red on the emulator, and the log does not name who takes the audio focus.**
+  The app asks for focus itself at the moment playback starts, the system takes it away 57 ms
+  later, and the player gives it up:
+
+  ```
+  20:47:18.330 MediaFocusControl: requestAudioFocus() from uid/pid 10192/5209
+      AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=...AudioFocusManager$AudioFocusListener@476b5fe
+      callingPack=com.youssef.mochimusic req=1 flags=0x0 sdk=36
+  20:47:18.387 AudioManager: dispatching onAudioFocusChange(-1) to ...AudioFocusManager$AudioFocusListener@50db96c
+  20:47:18.404 MediaFocusControl: abandonAudioFocus() from uid/pid 10192/5209 clientId=...AudioFocusListener@50db96c
+  ```
+
+  So the request is ours and the loss comes from the system on this emulator; no other package asks
+  for focus anywhere in that log, and the log does not say which component answered with the loss.
+  The player pauses on it, the session never posts, and the test reads the shade twenty-five
+  seconds later and finds nothing. The notification itself is unaffected on a phone, but I have not
+  proven that here, so it is named rather than claimed.
 
 # Mochi Music 0.9.0
 
