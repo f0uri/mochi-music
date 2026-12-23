@@ -134,6 +134,7 @@
     <string name="profile_stat_plays">Plays</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_share">Share</string>
+    <string name="profile_tab_saved">Saved</string>
     <string name="profile_tab_published">Published</string>
     <string name="profile_tab_liked">Liked</string>
     <string name="profile_tab_reposted">Reposted</string>

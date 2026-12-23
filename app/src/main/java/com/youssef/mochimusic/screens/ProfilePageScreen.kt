@@ -21,6 +21,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiTabItem
+import ui.feice.mochi.basic.MochiTabBar
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -424,46 +428,40 @@ internal fun ProfilePageScreen(
             // The Edit profile and Share row that sat here is gone: both actions moved under the
             // pencil at the top right, which opens a small sheet with the two of them. The body
             // now goes from the stats straight to the tab strip.
-            // His tab row: icons in a floating glass strip, the active one stronger with an
-            // underline under it, not filled pills with words. The order is his (like, save,
-            // repost, lock, grid); we have content for three of the five, and the two without a
-            // section behind them are not drawn, because a tab that opens nothing is the dead
-            // control he already complained about.
-            GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(52.dp), corner = 26.dp) {
-                // His icon order does not mirror in Arabic: heart first, grid last, both ways.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Box(Modifier.fillMaxSize()) {
-                // The same drop of water as the bottom bar, at this strip's smaller size, so the
-                // two read as one family. The glass strip is still the container that holds it.
-                com.youssef.mochimusic.components.DropletIndicator(
-                    count = 4,
-                    selected = tab.ordinal,
-                    itemHeight = 44.dp,
-                    modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
-                    inset = 6.dp,
+            // His instruction: this strip is the same bar as the bottom navigation - the
+            // library's bar, with the library's movement and the same selected treatment - so it
+            // is the same component and the two cannot drift. The droplet it used to carry is
+            // gone: he rejected the droplet on the bottom bar tonight, so it does not survive
+            // here either.
+            val tabLabels = listOf(
+                stringResource(R.string.profile_tab_liked),
+                stringResource(R.string.profile_tab_saved),
+                stringResource(R.string.profile_tab_reposted),
+                stringResource(R.string.profile_tab_published),
+            )
+            val tabGlyphs = listOf("heart", "bookmark", "repeat", "library")
+            val profileTabItems = remember(tabLabels) {
+                persistentListOf(
+                    MochiTabItem(tabLabels[0]) { tint -> MochiLucideIcon(tabGlyphs[0], tint = tint) },
+                    MochiTabItem(tabLabels[1]) { tint -> MochiLucideIcon(tabGlyphs[1], tint = tint) },
+                    MochiTabItem(tabLabels[2]) { tint -> MochiLucideIcon(tabGlyphs[2], tint = tint) },
+                    MochiTabItem(tabLabels[3]) { tint -> MochiLucideIcon(tabGlyphs[3], tint = tint) },
                 )
-                Row(
-                    Modifier.fillMaxSize().padding(horizontal = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // His four, in his order: like, save, repost, publish. There is no lock
-                    // tab: he took it out of the row himself.
-                    TabItem("heart", "tab_liked", tab == ProfileTab.Liked, Modifier.weight(1f)) {
-                        tap.tick(); tab = ProfileTab.Liked
-                    }
-                    TabItem("bookmark", "tab_saved", tab == ProfileTab.Saved, Modifier.weight(1f)) {
-                        tap.tick(); tab = ProfileTab.Saved
-                    }
-                    TabItem("repeat", "tab_reposted", tab == ProfileTab.Reposted, Modifier.weight(1f)) {
-                        tap.tick(); tab = ProfileTab.Reposted
-                    }
-                    TabItem("library", "tab_published", tab == ProfileTab.Published, Modifier.weight(1f)) {
-                        tap.tick(); tab = ProfileTab.Published
-                    }
-                }
-                }
-                }
+            }
+            // His icon order does not mirror in Arabic: heart first, library last, both ways.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                MochiTabBar(
+                    selectedIndex = tab.ordinal,
+                    onSelect = { index ->
+                        tap.tick()
+                        tab = ProfileTab.entries[index]
+                    },
+                    items = profileTabItems,
+                    // Inside the page, not at the bottom of the window: the bar must not add the
+                    // system's navigation inset of its own.
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
             }
 
             Spacer(Modifier.height(13.dp))

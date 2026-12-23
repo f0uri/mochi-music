@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -104,15 +105,15 @@ class IdentityFlowTest {
         waitFor("the profile page") { tagExists("profile_edit_top") }
 
         // 5. Each of the three tabs draws its own content.
-        rule.onNodeWithTag("tab_liked").performClick()
+        rule.onNodeWithContentDescription(text(R.string.profile_tab_liked)).performClick()
         waitFor("the liked grid") { exists("Song 1") }
-        rule.onNodeWithTag("tab_reposted").performClick()
+        rule.onNodeWithContentDescription(text(R.string.profile_tab_reposted)).performClick()
         waitFor("the reposted empty state") { exists(text(R.string.profile_empty_reposted)) }
-        rule.onNodeWithTag("tab_published").performClick()
+        rule.onNodeWithContentDescription(text(R.string.profile_tab_published)).performClick()
         waitFor("the published empty state") { exists(text(R.string.profile_empty_published)) }
 
         // 6. An item's menu opens, and Repost marks the item and says who reposted it.
-        rule.onNodeWithTag("tab_liked").performClick()
+        rule.onNodeWithContentDescription(text(R.string.profile_tab_liked)).performClick()
         waitFor("the liked grid again") { exists("Song 1") }
         // The page composes more than one grid, and a poster in a segment that is not laid out
         // carries a zero-sized overflow button: tapping its centre taps nothing, which is what the

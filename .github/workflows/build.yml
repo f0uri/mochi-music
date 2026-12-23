@@ -60,6 +60,18 @@ jobs:
           KEYSTORE_B64: ${{ secrets.MUSIC_KEYSTORE_B64 }}
         run: printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/music.jks"
 
+      # Both source sets, before anything else is spent on an emulator. The instrumented tests
+      # live in a separate compilation unit, so a release assemble can be green while the test
+      # sources do not compile - which is how three runs in a row died at compile instead of
+      # testing. This step is the local check this box cannot run: there is no JDK 17, no Gradle
+      # and no Android SDK here, so the cheapest place to catch it is the first CI minute.
+      - name: Compile app and androidTest sources
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin --stacktrace
+
       - name: Assemble release
         env:
           MUSIC_KEYSTORE: ${{ runner.temp }}/music.jks
