@@ -247,3 +247,21 @@ instruction that the whole app is glass and only a surface with a reason is opaq
 match. The surfaces that stay solid are the accent ones, such as the album's play control, because they
 are the action that page exists for. The accent Edit profile button named here used to be the
 other one; it left the profile body with the button row, and its action is the pencil's sheet now.
+
+## An empty state is a name, an icon and at most a placeholder
+
+His rule, and it has now been undone once: an empty screen says what it is, it does not explain
+itself to him. No sentence under the name about what will appear there. The Library's artists and
+liked bodies were removed for this reason at 9145c9f, put back by mistake at fdb34dd, and removed
+again at 07f49da. When a change adds text or a surface that an earlier commit removed for a stated
+reason, read that reason first.
+
+## The tab screens are rebuilt on a switch, and the position is restored
+
+MochiTabScaffold draws its page inside a page transition keyed by the tab index, so the outgoing
+page is disposed and the list node is new when the tab comes back. Keeping the screens composed
+would mean hosting them outside the scaffold's content slot and hand-wiring its nested-scroll
+behaviour and backdrop capture, which is the bar's collapse-and-expand on every screen; that trade
+was offered and declined. So the promise is the position, not the node: the screen saves the offset
+it was at and re-applies it once the feed has enough content to hold it, and TabScrollTest asserts
+the offset he asked for rather than the identity of a node the library rebuilds.
