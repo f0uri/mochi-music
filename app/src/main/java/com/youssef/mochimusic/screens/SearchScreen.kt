@@ -21,6 +21,8 @@ import com.youssef.mochimusic.components.CategoryTile
 import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.components.RetryCard
+import com.youssef.mochimusic.components.GlassListRow
+import com.youssef.mochimusic.components.GlassListSection
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
@@ -98,9 +100,12 @@ internal fun SearchScreen(
                     // Artists first when the query matches one, then albums, then songs: the
                     // order a music app answers a name search in.
                     if (results.artists.isNotEmpty()) {
-                        MochiListSection(header = stringResource(R.string.section_artists)) {
+                        // The library's list section is one flat panel with dividers, which is the
+                        // single dark slab he sent: the app's own glass section puts each group on
+                        // its own pane, the same surface the sheets use.
+                        GlassListSection(header = stringResource(R.string.section_artists)) {
                             results.artists.forEach { artist ->
-                                MochiListRow(
+                                GlassListRow(
                                     title = artist.name,
                                     subtitle = stringResource(R.string.library_artist),
                                     leading = {

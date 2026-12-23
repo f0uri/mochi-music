@@ -321,7 +321,6 @@ internal fun ProfilePageScreen(
                         // tokens.md: --label, which is #0a0a0c in light and #fff in dark. White in
                         // both modes put his own name on a cover fade that reaches near-white.
                         color = scheme.onBackground,
-                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
                 Spacer(Modifier.height(3.dp))

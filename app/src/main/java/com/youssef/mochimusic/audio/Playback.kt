@@ -330,10 +330,13 @@ internal class ExoMusicPlayer(
                 // cached resolution and resolve the same track again, once.
                 // The record leaves the phone on its own now, so the next cut reports itself
                 // instead of waiting for him to paste diagnostics by hand.
+                // The record leaves the phone now, so the message must not carry the exception's
+                // own text: for a data-source failure that text can contain the signed stream URL,
+                // which is a working link to the track. The problem, the HTTP code, the track and
+                // the cause are what made the cut diagnosable, and none of them is a URL.
                 ErrorLog.record(
                     "playback",
-                    "problem=$problem code=$code track=${current?.id} cause=${error::class.java.simpleName} " +
-                        (error.message ?: ""),
+                    "problem=$problem code=$code track=${current?.id} cause=${error::class.java.simpleName}",
                 )
                 val failing = current?.id
                 if (problem == PlaybackProblem.Expired && failing != null && refreshedTrackId != failing) {

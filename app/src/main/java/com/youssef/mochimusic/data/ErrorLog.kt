@@ -96,7 +96,7 @@ internal object ErrorLog {
                 .put("at", iso())
                 .put("version", BuildConfig.VERSION_NAME)
                 .put("kind", kind)
-                .put("message", message.take(4000))
+                .put("message", redact(message).take(4000))
                 .toString()
             synchronized(lock) {
                 val file = File(context.filesDir, FILE_NAME)
@@ -160,6 +160,18 @@ internal object ErrorLog {
             }
         }
     }
+
+    /**
+     * Nothing that leaves the phone may be playable or usable by someone else: a signed stream URL
+     * is a working link to the track, and a token or a cookie is worse. Every message is scrubbed
+     * here, at the one place entries are written, so a caller that passes an exception's own text
+     * cannot leak one. The problem code, the HTTP code, the track id and the cause stay.
+     */
+    private fun redact(message: String): String =
+        LONG_SECRET_PATTERN.replace(URL_PATTERN.replace(message, "[url]"), "[redacted]")
+
+    private val URL_PATTERN = Regex("(?i)\\b[a-z][a-z0-9+.-]*://\\S+")
+    private val LONG_SECRET_PATTERN = Regex("[A-Za-z0-9_\\-]{40,}")
 
     /** A crash is written to the log before the system takes the process down. */
     fun installCrashHandler() {
