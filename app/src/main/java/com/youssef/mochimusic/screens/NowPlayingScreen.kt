@@ -86,7 +86,20 @@ internal fun NowPlayingScreen(
         // The artwork is the content on this screen, so the wash is the cover itself. The glass
         // capsule under the transport controls then samples the real image instead of a flat
         // gradient, which is what makes the bar read as water lying over the cover.
-        com.youssef.mochimusic.components.ArtworkWash(artUrl = track?.artUrl)
+        com.youssef.mochimusic.components.ArtworkWash(artUrl = track?.artUrl, withVeil = false)
+        // The artwork stays the colour of the screen, so the text gets a scrim of its own in the
+        // lower half rather than a veil over the whole page.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.35f to Color.Transparent,
+                        0.62f to scheme.background.copy(alpha = 0.55f),
+                        1f to scheme.background.copy(alpha = 0.80f),
+                    ),
+                ),
+        )
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
         Column(
             Modifier

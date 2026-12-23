@@ -118,6 +118,13 @@ internal fun WashArtSource(url: String?) {
 internal fun ArtworkWash(
     artUrl: String?,
     modifier: Modifier = Modifier,
+    /**
+     * The veil fades the artwork into the page towards the bottom. Now playing turns it off:
+     * there the artwork is the content, and a veil at 50% of near-black over it made the
+     * transport capsule read as a black bar instead of water over the cover. That screen lays
+     * its own scrim only where the text needs one.
+     */
+    withVeil: Boolean = true,
 ) {
     val scheme = MochiTheme.colorScheme
     val veil = if (scheme.isDark) DarkVeil else LightVeil
@@ -170,7 +177,7 @@ internal fun ArtworkWash(
         // The sheet's veil, graded rather than flat: the artwork is strongest at the top and
         // fades into the page towards the bottom, so the wash reads as depth and the glass
         // above it has something to frost.
-        Box(Modifier.fillMaxSize().drawBehind { drawVeil(veil) })
+        if (withVeil) Box(Modifier.fillMaxSize().drawBehind { drawVeil(veil) })
         // tokens.md section 3, the bloom: base.py's `.bloom`, a radial white glow drawn over the
         // veil on every page (left/right -40, top -120, 460 high, 60% x 60% at 50%/40%, white at
         // .16 dark and .55 light, transparent at 70%). Without it the wash reads flat next to
