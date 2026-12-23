@@ -100,6 +100,9 @@
     <string name="playback_other">Playback failed</string>
     <string name="unknown_artist">Unknown artist</string>
     <string name="artist_top_tracks">Top tracks</string>
+    <!-- Ours, not the sheet's: the sheet never drew a genre page, so this is built from the
+         artist page's own line rather than copied from a render. -->
+    <string name="genre_top_tracks">Top tracks in this genre</string>
     <string name="artist_albums">Albums</string>
     <string name="artist_no_tracks">No tracks found for this artist</string>
     <string name="genre_no_tracks">No tracks found in this genre</string>
