@@ -88,11 +88,21 @@ internal fun HomeScreen(
         com.youssef.mochimusic.audio.PlaybackDiagnostics.record(
             "home restore | enter saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
         )
+        // The diagnostics file the gate pulls has been arriving empty, so the same numbers go to
+        // logcat, which the test result carries for every test whether the pull works or not.
+        android.util.Log.i(
+            "MochiRestore",
+            "enter saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
+        )
         if (savedOffset > 0f) {
             snapshotFlow { scrollState.maxValue }.first { it >= savedOffset }
             scrollState.scrollTo(savedOffset.toInt())
             com.youssef.mochimusic.audio.PlaybackDiagnostics.record(
                 "home restore | applied saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
+            )
+            android.util.Log.i(
+                "MochiRestore",
+                "applied saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
             )
         }
         snapshotFlow { scrollState.value }.collect { savedOffset = it.toFloat() }

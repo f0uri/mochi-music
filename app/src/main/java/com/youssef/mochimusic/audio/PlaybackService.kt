@@ -239,6 +239,10 @@ class PlaybackService : MediaSessionService() {
             "session service | onUpdateNotification startInForeground=$startInForegroundRequired " +
                 "placeholder=$placeholderShown",
         )
+        android.util.Log.i(
+            "MochiShade",
+            "onUpdateNotification startInForeground=$startInForegroundRequired placeholder=$placeholderShown",
+        )
         super.onUpdateNotification(session, startInForegroundRequired)
         if (placeholderShown) {
             runCatching {
