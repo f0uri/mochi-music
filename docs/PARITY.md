@@ -191,13 +191,14 @@ below is a pixel measurement from that image (1080 wide), carried to dp at 393dp
 
 Two differences are deliberate and named here rather than fixed by guessing:
 
-- **Five tabs became three.** His row is heart, save, repost, lock, grid. The app has a section
-  behind like, repost and published, and none behind save or lock. Drawing them would put two
-  tabs in the row that open nothing, which is the dead control he has complained about. They go
-  in when there is a screen behind them.
-- **The leading button is the page's close, not a menu.** He asked for a menu on the left. A
-  hamburger with no menu behind it would be the same dead control, so the control that is there
-  is the chevron that leaves the page, mirrored in RTL.
+- **Four tabs, in his order: like, save, repost, publish.** The lock is not a tab; he took it out
+  of the row himself. Save is a real screen now: a store next to the play log, written by the
+  player's bookmark and by a tile's menu, and read by the Saved tab. Nothing in the row opens
+  nothing.
+- **The leading button is his menu.** He chose the menu over the close. It opens a drawer with
+  edit profile, share profile, the account and settings sheet, and sign out when there is an
+  account. The page is still left by the system back gesture, so the drawer is not the only way
+  out.
 - **There is no bio line.** The profile model has no bio field and no way to edit one. Adding a
   bio row means adding a field, an editor and a place to store it, which is a feature and not a
   layout change.

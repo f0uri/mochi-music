@@ -514,6 +514,20 @@ internal class ExoMusicPlayer(
     }
 
     private fun playAudio(audio: ResolvedAudio, startAtMs: Long = 0L) {
+        // The service is started at the tap, but a resolve can take longer than the four seconds
+        // the service waits before stopping itself when nothing is playing. So the moment audio
+        // really starts is the moment that has to guarantee a running service: without this, a
+        // slow first play would have no session and no notification, which is the bug coming back
+        // in a narrower form. startForegroundService on a service that is already running only
+        // delivers another start command.
+        if (PlaybackHolder.music === this) {
+            runCatching {
+                androidx.core.content.ContextCompat.startForegroundService(
+                    appContext,
+                    android.content.Intent(appContext, PlaybackService::class.java),
+                )
+            }
+        }
         runCatching {
             // A player that has already failed holds its error state: handing it a new source
             // without stopping first leaves it there, and the retry after a 403 never played and

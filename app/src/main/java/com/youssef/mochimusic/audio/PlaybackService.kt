@@ -107,7 +107,9 @@ class PlaybackService : MediaSessionService() {
         // test crashed. If nothing is playing shortly after the start, the service leaves instead
         // of waiting to be killed.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            if (PlaybackHolder.music?.isPlaying != true) stopSelf()
+            val player = PlaybackHolder.music
+            // A resolve still in flight is playback on its way, not a service with nothing to do.
+            if (player?.isPlaying != true && player?.resolving != true) stopSelf()
         }, 4_000L)
     }
 
