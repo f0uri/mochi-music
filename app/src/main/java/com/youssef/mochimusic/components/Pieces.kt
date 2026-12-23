@@ -1,10 +1,13 @@
 package com.youssef.mochimusic.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -382,14 +385,37 @@ internal fun RoundIconButton(
         if (loading) {
             // The tap registered and work is happening: show that instead of a glyph that would
             // look as if nothing was pressed.
-            CircularProgressIndicator(
-                modifier = Modifier.size(iconSize),
-                color = tint,
-                strokeWidth = 2.dp,
-            )
+            WorkingRing(size = iconSize, color = tint)
         } else {
             MochiLucideIcon(name = glyph, tint = tint, size = iconSize)
         }
+    }
+}
+
+/**
+ * A turning arc, drawn by hand because this app has no material3 to borrow one from.
+ * It says "the tap landed and work is happening" while the audio is being fetched.
+ */
+@Composable
+private fun WorkingRing(size: Dp, color: Color, stroke: Dp = 2.dp) {
+    var angle by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            withFrameNanos { }
+            angle = (angle + 7f) % 360f
+        }
+    }
+    Canvas(Modifier.size(size)) {
+        val w = stroke.toPx()
+        drawArc(
+            color = color,
+            startAngle = angle,
+            sweepAngle = 280f,
+            useCenter = false,
+            topLeft = androidx.compose.ui.geometry.Offset(w / 2f, w / 2f),
+            size = androidx.compose.ui.geometry.Size(this.size.width - w, this.size.height - w),
+            style = Stroke(width = w, cap = StrokeCap.Round),
+        )
     }
 }
 
@@ -438,11 +464,7 @@ internal fun PlayButton(
         if (loading) {
             // Dimming alone read as a disabled button rather than a working one. The ring says
             // the tap landed and something is happening.
-            CircularProgressIndicator(
-                modifier = Modifier.size(size * 0.78f),
-                color = Color.White.copy(alpha = 0.9f),
-                strokeWidth = 2.dp,
-            )
+            WorkingRing(size = size * 0.78f, color = Color.White.copy(alpha = 0.9f))
         }
         MochiLucideIcon(
             name = if (playing) "pause" else "play",

@@ -246,14 +246,18 @@ internal class ExoMusicPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // The HTTP status can sit anywhere in the chain: media3 wraps a bad response in
+                // a source exception before it reaches here. Reading only the first cause missed
+                // it, and a 403 on the audio URL then fell through to "IOException = Network",
+                // which is how a refused stream told the user his connection was broken while he
+                // was online. The whole chain is walked now.
+                val code = httpCodeIn(error)
                 val reason = error.cause
-                val code = (reason as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
-                    ?.responseCode
                 problem = when {
                     code == 403 || code == 410 -> PlaybackProblem.Expired
                     code == 429 -> PlaybackProblem.RateLimited
-                    // A 5xx is the server failing, not the phone's connection.
-                    code != null && code >= 500 -> PlaybackProblem.Refused
+                    // A server that answered and refused is not a broken connection.
+                    code != null && code >= 400 -> PlaybackProblem.Refused
                     reason is java.io.IOException -> PlaybackProblem.Network
                     else -> PlaybackProblem.Other
                 }
@@ -345,6 +349,20 @@ internal class ExoMusicPlayer(
         is ResolveException.Http -> PlaybackProblem.Refused
         is ResolveException.Network -> PlaybackProblem.Network
         else -> PlaybackProblem.Other
+    }
+
+    /** The HTTP status anywhere in an error chain, or null when the failure never got an answer. */
+    private fun httpCodeIn(error: Throwable?): Int? {
+        var node: Throwable? = error
+        var depth = 0
+        while (node != null && depth < 8) {
+            val code = (node as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
+                ?.responseCode
+            if (code != null && code > 0) return code
+            node = node.cause
+            depth++
+        }
+        return null
     }
 
     private fun playAudio(audio: ResolvedAudio) {
