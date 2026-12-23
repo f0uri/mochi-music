@@ -579,9 +579,14 @@ internal fun MusicApp(
                         .fillMaxWidth()
                         .height(NavBarHeight + NavBarBottomGap + navBottom)
                         .background(
+                            // Solid by the time it reaches the capsule's bottom edge: the strip
+                            // between the capsule and the screen edge is where content was still
+                            // legible (a poster's title showing through at 72%), and the sheet
+                            // shows nothing there at all.
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.55f to barScheme.background.copy(alpha = 0.72f),
+                                0.35f to barScheme.background.copy(alpha = 0.85f),
+                                0.55f to barScheme.background,
                                 1f to barScheme.background,
                             ),
                         ),
