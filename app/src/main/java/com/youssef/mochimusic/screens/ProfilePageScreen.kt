@@ -153,7 +153,11 @@ internal fun ProfilePageScreen(
         // letting the screen edge cut them.
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl, withVeil = false)
 
-        Column(Modifier.fillMaxSize().padding(bottom = bottomInset).verticalScroll(rememberScrollState())) {
+        // The viewport is the whole screen now, and the bar's height is padding inside the
+        // scrolling content instead. With the inset on the viewport the grid stopped above the
+        // bar and the last row was cut by nothing: it dissolved into the bar's glass. Content
+        // runs under the bar and the screen edge cuts it, which is what he asked for.
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             // His screenshot measures the cover at 281px of a 1080px width, 0.26, and it starts at
             // y=0 behind the status bar. Ours was a flat 200dp, about twice as tall.
             //
@@ -562,7 +566,7 @@ internal fun ProfilePageScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(40.dp + bottomInset))
         }
         // The pencil's menu, anchored under the pencil and sized to its two rows. A tap anywhere
         // else closes it, and so does the system back. It is glass, the same surface as the bar
