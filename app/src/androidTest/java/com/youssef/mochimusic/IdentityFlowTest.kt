@@ -5,11 +5,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.youssef.mochimusic.audio.PreviewPlayer
@@ -114,17 +112,15 @@ class IdentityFlowTest {
         // The sheet lets the grid run under the bar (A-64 draws posters behind it), so on this
         // page the first row's overflow button can sit behind the bar and a tap there belongs to
         // the bar. Scroll the page up the way a thumb would, then tap.
-        val beforeTap = rule.onAllNodesWithTag("poster_menu")[0].fetchSemanticsNode().boundsInRoot
-        rule.onRoot().performTouchInput { swipeUp() }
-        rule.waitForIdle()
-        val afterSwipe = rule.onAllNodesWithTag("poster_menu")[0].fetchSemanticsNode().boundsInRoot
-        println("MOCHI bounds before=$beforeTap afterSwipe=$afterSwipe root=${rule.onRoot().fetchSemanticsNode().boundsInRoot}")
-        rule.onAllNodesWithTag("poster_menu")[0].performTouchInput { click() }
-        rule.waitForIdle()
-        println(
-            "MOCHI afterTap repost=${exists(text(R.string.menu_repost))} " +
-                "like=${exists(text(R.string.menu_like))} save=${exists(text(R.string.menu_save))}",
-        )
+        // The page composes more than one grid, and a poster in a segment that is not laid out
+        // carries a zero-sized overflow button: tapping its centre taps nothing, which is what the
+        // measurement showed (bounds 0,0,0,0 before and after a swipe, and no menu row after the
+        // tap). Take the first button that actually has a size.
+        val menus = rule.onAllNodesWithTag("poster_menu")
+        val tappable = (0 until menus.fetchSemanticsNodes().size).first {
+            menus[it].fetchSemanticsNode().boundsInRoot.width > 0f
+        }
+        menus[tappable].performTouchInput { click() }
         waitFor("the item menu") { exists(text(R.string.menu_repost)) }
         rule.onNodeWithText(text(R.string.menu_repost)).performClick()
         waitFor("the reposted line") { exists(text(R.string.profile_reposted_by)) }
