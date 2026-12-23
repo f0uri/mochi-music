@@ -195,16 +195,11 @@ internal fun ProfilePageScreen(
                         .padding(start = 120.dp, end = 16.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    // tokens.md section 7: the badge sits on the trailing edge of the name in
-                    // LTR and the leading edge in RTL, so it is drawn before the name when the
-                    // line runs right to left.
-                    if (profile.verified && rtl) {
-                        com.youssef.mochimusic.components.VerifiedBadge(
-                            size = 17.dp,
-                            modifier = Modifier.padding(top = 3.dp),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                    }
+                    // After the name in both directions, which is where the sheet's own Arabic
+                    // render puts it: A-101-profile-badge-light-ar.jpg draws the badge at the left
+                    // end of an RTL name, and profile.py places it after the name with
+                    // margin-inline-start. tokens.md line 175 says "leading edge in RTL" and is
+                    // wrong on this one; the render is the tie-breaker.
                     Text(
                         profile.displayName,
                         style = NameStyle,
@@ -213,7 +208,7 @@ internal fun ProfilePageScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (profile.verified && !rtl) {
+                    if (profile.verified) {
                         Spacer(Modifier.width(5.dp))
                         com.youssef.mochimusic.components.VerifiedBadge(
                             size = 17.dp,
