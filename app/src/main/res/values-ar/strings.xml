@@ -56,8 +56,8 @@
 
     <string name="sync_consent">في انتظار الإذن</string>
     <string name="sync_syncing">جارٍ المزامنة</string>
-    <string name="sync_synced">متزامنة مع حساب Google</string>
-    <string name="sync_failed_cloud">إعداد Google Cloud غير مكتمل لهذا الإصدار</string>
+    <string name="sync_synced">متزامنة مع حساب &#x2066;Google&#x2069;</string>
+    <string name="sync_failed_cloud">إعداد &#x2066;Google Cloud&#x2069; غير مكتمل لهذا الإصدار</string>
     <string name="sync_failed_signin">سجّل الدخول مرة أخرى لتشغيل المزامنة</string>
     <string name="sync_failed_denied">لم يُسمح بالمزامنة</string>
     <string name="sync_failed_network">لا يوجد اتصال</string>
@@ -94,13 +94,13 @@
     <string name="library_empty">لا أغاني معجب بها بعد</string>
     <string name="library_recent">شُغِّلت مؤخراً</string>
     <string name="library_liked">الأغاني المعجب بها</string>
-    <string name="playback_botgate">يطلب YouTube تأكيد أنك لست روبوتًا. أعد المحاولة بعد دقيقة.</string>
+    <string name="playback_botgate">يطلب &#x2066;YouTube&#x2069; تأكيد أنك لست روبوتًا. أعد المحاولة بعد دقيقة.</string>
     <string name="playback_expired">انتهت صلاحية الرابط. تجري إعادة المحاولة.</string>
     <string name="playback_ratelimited">الطلبات كثيرة الآن. أعد المحاولة بعد قليل.</string>
     <string name="playback_network">تعذّر الاتصال بالشبكة</string>
     <string name="playback_unavailable">لا يمكن تشغيل هذه الأغنية</string>
     <string name="playback_region">هذه الأغنية غير متاحة في منطقتك</string>
-    <string name="playback_paid">هذه الأغنية تحتاج اشتراكًا مدفوعًا في YouTube</string>
+    <string name="playback_paid">هذه الأغنية تحتاج اشتراكًا مدفوعًا في &#x2066;YouTube&#x2069;</string>
     <string name="playback_nomatch">لم نجد الأغنية المطابقة</string>
     <string name="playback_other">تعذّر التشغيل</string>
     <string name="unknown_artist">فنان غير معروف</string>
@@ -149,7 +149,7 @@
     <string name="edit_profile_name_label">الاسم</string>
     <string name="edit_profile_name_placeholder">اسمك</string>
     <string name="edit_profile_handle_label">اسم المستخدم</string>
-    <string name="edit_profile_handle_locked">من حساب Google ديالك</string>
+    <string name="edit_profile_handle_locked">من حساب &#x2066;Google&#x2069; ديالك</string>
     <string name="profile_empty_published_body">الأغاني والألبومات اللي كتنشر كتبان هنا.</string>
     <string name="profile_empty_liked_body">الأغاني اللي كتعجبك كتبان هنا، وكتبقى فالمكتبة.</string>
     <string name="profile_empty_reposted_body">عاود نشر شي حاجة بغيتيها فالبروفيل ديالك.</string>

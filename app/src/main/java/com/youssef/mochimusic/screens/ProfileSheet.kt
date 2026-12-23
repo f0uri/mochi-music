@@ -69,7 +69,8 @@ internal fun ProfileSheet(
                 )
                 MochiListRow(
                     title = account.displayName,
-                    subtitle = account.email,
+                    // An address is a Latin run inside an Arabic line: pinned left to right.
+                    subtitle = com.youssef.mochimusic.bidiLtr(account.email),
                     leading = { MochiAvatar(initials = account.initial, size = 34.dp) },
                 )
             }
@@ -148,7 +149,7 @@ internal fun ProfileSheet(
                 R.string.covers_diagnostic,
                 com.youssef.mochimusic.CoverStats.loaded,
                 com.youssef.mochimusic.CoverStats.failed,
-                com.youssef.mochimusic.CoverStats.lastError?.let { "(" + it.take(48) + ")" } ?: "",
+                com.youssef.mochimusic.CoverStats.lastError?.let { com.youssef.mochimusic.bidiLtr("(" + it.take(48) + ")") } ?: "",
             ),
             style = com.youssef.mochimusic.PosterMetaStyle,
             color = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),

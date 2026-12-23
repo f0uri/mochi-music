@@ -29,12 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -107,6 +110,7 @@ internal fun ProfilePageScreen(
     var saved by remember { mutableStateOf(setOf<String>()) }
     val likedLabel = stringResource(R.string.profile_tab_liked)
     val isDark = scheme.isDark
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     Box(modifier.fillMaxSize()) {
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
@@ -153,8 +157,12 @@ internal fun ProfilePageScreen(
                     ),
                 )
 
+                // The sheet draws a back chevron here, not a down chevron, and chevrons mirror in
+                // RTL (tokens.md section 10), so the glyph flips instead of pointing the wrong way.
                 GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 56.dp, start = 16.dp).testTag("profile_close")) {
-                    MochiLucideIcon("chevron-down", tint = scheme.onSurface, size = 17.dp)
+                    Box(if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier) {
+                        MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 17.dp)
+                    }
                 }
                 Row(
                     Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 16.dp),
@@ -175,6 +183,16 @@ internal fun ProfilePageScreen(
                         .padding(start = 120.dp, end = 16.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
+                    // tokens.md section 7: the badge sits on the trailing edge of the name in
+                    // LTR and the leading edge in RTL, so it is drawn before the name when the
+                    // line runs right to left.
+                    if (profile.verified && rtl) {
+                        com.youssef.mochimusic.components.VerifiedBadge(
+                            size = 17.dp,
+                            modifier = Modifier.padding(top = 3.dp),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                    }
                     Text(
                         profile.displayName,
                         style = NameStyle,
@@ -183,7 +201,7 @@ internal fun ProfilePageScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (profile.verified) {
+                    if (profile.verified && !rtl) {
                         Spacer(Modifier.width(5.dp))
                         com.youssef.mochimusic.components.VerifiedBadge(
                             size = 17.dp,
