@@ -95,6 +95,17 @@ class ShadeTest {
         // about: the song playing after he leaves the app.
         device.pressHome()
         Thread.sleep(2_000)
+        // Whether the service ever went to the foreground is the difference between media3 not
+        // posting and the system refusing to show it: a media session service posts its
+        // notification by starting the foreground service, and a service that never did has no
+        // notification to find. Put first, because a long dumpsys below can truncate this.
+        notes.appendLine(
+            "service record: " + runCatching {
+                device.executeShellCommand(
+                    "dumpsys activity services com.youssef.mochimusic | grep -E 'isForeground|ServiceRecord|foregroundId' | head -10",
+                )
+            }.getOrElse { "dumpsys activity services failed: $it" },
+        )
         notes.appendLine(
             "media_session: " + runCatching {
                 device.executeShellCommand("dumpsys media_session | grep -i -A 6 mochimusic | head -30")
