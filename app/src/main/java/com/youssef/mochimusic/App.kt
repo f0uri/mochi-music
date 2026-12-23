@@ -109,6 +109,7 @@ private inline fun <T> catching(block: () -> T): Result<T> = try {
     Result.failure(error)
 }
 
+@Composable
 internal fun MusicApp(
     player: PlayerApi,
     library: LibraryRepository = rememberLocalLibrary(),
