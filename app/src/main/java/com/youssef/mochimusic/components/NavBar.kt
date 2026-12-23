@@ -81,15 +81,12 @@ internal fun MochiNavBar(
                         .weight(1f)
                         .height(50.dp)
                         .clip(MochiRoundedRectangle(25.dp))
+                        // v0.6.4's rendering, which he picked: a plain grey fill on the active
+                        // tab, no outline, neutral labels. The blue pill with a blue border was
+                        // what made the bar read as a different bar.
                         .then(
                             if (active) {
-                                Modifier
-                                    .background(scheme.primary.copy(alpha = 0.16f))
-                                    .border(
-                                        1.dp,
-                                        scheme.primary.copy(alpha = 0.30f),
-                                        MochiRoundedRectangle(25.dp),
-                                    )
+                                Modifier.background(scheme.onSurface.copy(alpha = 0.08f))
                             } else {
                                 Modifier
                             },
@@ -103,14 +100,14 @@ internal fun MochiNavBar(
                 ) {
                     MochiLucideIcon(
                         entry.second,
-                        tint = if (active) scheme.primary else scheme.onSurfaceVariant,
+                        tint = if (active) scheme.onSurface else scheme.onSurfaceVariant,
                         size = 20.dp,
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
                         entry.first,
                         style = NavLabelStyle,
-                        color = if (active) scheme.primary else scheme.onSurfaceVariant,
+                        color = if (active) scheme.onSurface else scheme.onSurfaceVariant,
                     )
                 }
             }

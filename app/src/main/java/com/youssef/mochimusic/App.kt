@@ -714,7 +714,8 @@ internal fun MusicApp(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(horizontal = 12.dp)
+                        // v0.6.4 ran the capsule closer to the edges; 12 was ours.
+                        .padding(horizontal = 8.dp)
                         .padding(bottom = NavBarBottomGap + navBottom),
                 )
                 // Not on the profile page: A-64-profile-grid-light draws the bar there with no
