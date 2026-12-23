@@ -86,18 +86,14 @@ internal fun GenreScreen(
             title = name,
             subtitle = subtitle,
             contentSpacing = 10.dp,
-            actions = {
-                MochiBarIconButton(onClick = {
+            // The back control goes in the leading slot, the same 36dp glass circle the artist
+            // page draws: a back button that changes sides between pages reads as assembled
+            // rather than designed. tokens.md section 10: the glyph mirrors in RTL.
+            navigationIcon = {
+                com.youssef.mochimusic.components.BackCircle(onClick = {
                     tap.open()
                     onBack()
-                }) {
-                    // tokens.md section 10: chevrons mirror in RTL, so back points at the
-                    // leading edge, which is the right-hand side in Arabic.
-                    MochiLucideIcon(
-                        "chevron-left",
-                        modifier = Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f),
-                    )
-                }
+                })
             },
         ) {
             when (state) {
@@ -134,7 +130,10 @@ internal fun GenreScreen(
                         }
 
                         Spacer(Modifier.height(18.dp))
-                        SectionLabel(stringResource(R.string.artist_top_tracks))
+                        // The sheet has no genre page, so this label is ours. It used to borrow
+                        // the artist page's "Top tracks"; genre_top_tracks already says what
+                        // this section is.
+                        SectionLabel(stringResource(R.string.genre_top_tracks))
                         Spacer(Modifier.height(10.dp))
                         GlassCard(Modifier.fillMaxWidth(), corner = 22.dp) {
                             Column(

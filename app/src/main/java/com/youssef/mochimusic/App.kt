@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -287,6 +288,7 @@ internal fun MusicApp(
         // Real geometry, not a guess: the bar's own height plus the system inset plus the
         // mini player's measured height plus a margin. Content padding and the mini player's
         // resting position are both derived from these, so nothing can end up underneath them.
+        val barScheme = ui.feice.mochi.theme.MochiTheme.colorScheme
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // The bar we draw, not the library's: 62 high, NavBarBottomGap above the navigation inset.
         val barBlock = NavBarHeight + NavBarBottomGap + navBottom
@@ -408,26 +410,6 @@ internal fun MusicApp(
                         }
                     }
 
-                    // tokens.md section 6: the sheet's own bar, over the wash, its 24 above the
-                    // system's navigation inset so the capsule clears the gesture area.
-                    com.youssef.mochimusic.components.MochiNavBar(
-                        selected = tab,
-                        onSelect = { tab = it },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = NavBarBottomGap + navBottom),
-                    )
-                }
-
-                if (!expanded && hasPlayer) {
-                    MiniPlayer(
-                        player = player,
-                        onExpand = { expanded = true },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = MiniPlayerSideInset)
-                            .padding(bottom = miniPlayerRest),
-                    )
                 }
 
                 if (!expanded && update != null) {
@@ -568,6 +550,52 @@ internal fun MusicApp(
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
+                }
+            }
+
+            // The sheet keeps the bar on the pages: A-11 and A-12 draw it with Search active and
+            // the mini player above it. So the bar is drawn over whatever is on screen, not only
+            // over the tab screens. That is safe because the page is still the only content
+            // composed: the leak the sentinel guards against came from the tab screen being
+            // composed underneath a page, not from the bar, and a bar over a page has nothing
+            // behind it but that page's own wash.
+            if (!DebugFlags.leakSentinel) {
+                // The sheet's frame draws its own home indicator under the bar, so nothing shows
+                // in the 24 below the capsule. A phone draws no indicator there and content
+                // scrolls through that gap, which reads as a bar you can see through: poster
+                // titles stay legible right up to the capsule and below it. So the bar's block
+                // fades the content out before it gets there. Sheet-silent, in PARITY.md.
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(NavBarHeight + NavBarBottomGap + navBottom)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.55f to barScheme.background.copy(alpha = 0.72f),
+                                1f to barScheme.background,
+                            ),
+                        ),
+                )
+                // tokens.md section 6: the sheet's own bar, over the wash, its 24 above the
+                // system's navigation inset so the capsule clears the gesture area.
+                com.youssef.mochimusic.components.MochiNavBar(
+                    selected = tab,
+                    onSelect = { tab = it },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = NavBarBottomGap + navBottom),
+                )
+                if (!expanded && hasPlayer) {
+                    MiniPlayer(
+                        player = player,
+                        onExpand = { expanded = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = MiniPlayerSideInset)
+                            .padding(bottom = miniPlayerRest),
+                    )
                 }
             }
 

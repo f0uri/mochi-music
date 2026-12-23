@@ -81,28 +81,13 @@ internal fun ArtistScreen(
             // and navigationIcon is its leading slot, so the control stays in the bar instead of
             // scrolling away with the tracks.
             title = "",
+            // tokens.md section 10: the glyph mirrors in RTL. BackCircle is the sheet's 36dp
+            // glass circle, shared with the album and genre pages so the control never moves.
             navigationIcon = {
-                // tokens.md section 10: the glyph mirrors in RTL.
-                Box(Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f)) {
-                    // The sheet draws a 36dp glass circle at radius 18, not a bare chevron: the
-                    // target has to be visible on the wash.
-                    GlassCard(
-                        Modifier
-                            .size(36.dp)
-                            .clickable {
-                                tap.open()
-                                onBack()
-                            },
-                        corner = 18.dp,
-                    ) {
-                        Box(
-                            Modifier.fillMaxSize(),
-                            contentAlignment = androidx.compose.ui.Alignment.Center,
-                        ) {
-                            MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 20.dp)
-                        }
-                    }
-                }
+                com.youssef.mochimusic.components.BackCircle(onClick = {
+                    tap.open()
+                    onBack()
+                })
             },
             contentSpacing = 10.dp,
         ) {

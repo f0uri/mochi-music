@@ -95,18 +95,14 @@ internal fun AlbumScreen(
             title = pageTitle,
             subtitle = meta,
             contentSpacing = 10.dp,
-            actions = {
-                MochiBarIconButton(onClick = {
+            // The back control goes in the leading slot, the same 36dp glass circle the artist
+            // page draws: a back button that changes sides between pages reads as assembled
+            // rather than designed. tokens.md section 10: the glyph mirrors in RTL.
+            navigationIcon = {
+                com.youssef.mochimusic.components.BackCircle(onClick = {
                     tap.open()
                     onBack()
-                }) {
-                    // tokens.md section 10: chevrons mirror in RTL, so back points at the
-                    // leading edge, which is the right-hand side in Arabic.
-                    MochiLucideIcon(
-                        "chevron-left",
-                        modifier = Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f),
-                    )
-                }
+                })
             },
         ) {
             when (state) {

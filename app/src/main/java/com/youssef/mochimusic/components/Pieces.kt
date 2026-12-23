@@ -28,18 +28,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -193,11 +196,11 @@ internal fun RecentTile(
     val scheme = MochiTheme.colorScheme
     Row(
         modifier
-            // base.py .tile: 52 high, 0/8 padding, radius 16, gap 9. The height is the sheet's,
-            // not the sum of the contents, so the row stays 52 whatever the art does.
+            // base.py .tile (line 209) draws no background at all: the art and the title sit
+            // straight on the wash. The height and the radius are the sheet's; the fill we used
+            // to paint here was ours, and in light mode it read as eight white boxes on Home.
             .height(52.dp)
             .clip(MochiRoundedRectangle(16.dp))
-            .background(scheme.surface.copy(alpha = if (scheme.isDark) 0.10f else 0.75f))
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 onClick()
@@ -444,6 +447,31 @@ internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
             style = microStyle().copy(fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.SemiBold),
             color = scheme.onSurfaceVariant,
         )
+    }
+}
+
+/**
+ * The sheet's back control: a 36dp glass circle at radius 18 with a 20dp chevron, on the leading
+ * edge. Every page that can go back draws this one, so the control never changes sides or size
+ * between screens. tokens.md section 10: the chevron mirrors in RTL.
+ */
+@Composable
+internal fun BackCircle(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val tap = rememberTap()
+    val scheme = MochiTheme.colorScheme
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f)) {
+        GlassCard(
+            Modifier.size(36.dp).clickable {
+                tap.open()
+                onClick()
+            },
+            corner = 18.dp,
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 20.dp)
+            }
+        }
     }
 }
 
