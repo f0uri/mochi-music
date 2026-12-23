@@ -62,18 +62,24 @@ internal class FillingDataSource(
         }
         total = C.LENGTH_UNSET.toLong()
         emptyOpens = 0
-        val firstBody = openAt(position)
-        if (target == C.LENGTH_UNSET.toLong()) {
-            // The caller wants the rest of the item. The real end is the total the server
-            // reported, and only if it reported none is it the end of this body.
-            target = if (total != C.LENGTH_UNSET.toLong()) total else position + firstBody
+        openAt(position)
+        // When the caller wants the rest of the item, the end is the total the server reports.
+        // A first request carries no Range header, so its response carries no Content-Range and
+        // no total: in that case the end stays unknown on purpose. Assuming the first body is
+        // the whole item is exactly the bug - a short first body would become the length of the
+        // track, which is why playback ended a few seconds in.
+        if (target == C.LENGTH_UNSET.toLong() && total != C.LENGTH_UNSET.toLong()) {
+            target = total
         }
-        val remaining = when {
+        // What open() returns is what the cache and the player take as the length of the item,
+        // so it must never be the length of a body that happened to arrive short. A bounded
+        // request keeps its own length; an unbounded one reports the server's total, and until a
+        // ranged response has told us that total it reports unknown.
+        return when {
+            dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
             total != C.LENGTH_UNSET.toLong() -> (total - dataSpec.position).coerceAtLeast(0L)
-            firstBody != C.LENGTH_UNSET.toLong() -> firstBody
             else -> C.LENGTH_UNSET.toLong()
         }
-        return remaining
     }
 
     /** Opens one request at [at] and returns the length the server said it would send. */
@@ -98,7 +104,10 @@ internal class FillingDataSource(
                 emptyOpens = 0
                 return read
             }
-            if (target == C.LENGTH_UNSET.toLong() || position >= target) return C.RESULT_END_OF_INPUT
+            // The body ended before the item did. Ask for the rest, from where this one stopped.
+            // The next request carries a Range header, so its response reports the real total in
+            // Content-Range and the end becomes known.
+            if (target != C.LENGTH_UNSET.toLong() && position >= target) return C.RESULT_END_OF_INPUT
             if (emptyOpens >= 2) return C.RESULT_END_OF_INPUT
             emptyOpens++
             upstream.close()
@@ -108,6 +117,9 @@ internal class FillingDataSource(
                 // A server that refuses the rest is the end of what we can do here; the player
                 // names the failure from the exception it raises on the next read.
                 return C.RESULT_END_OF_INPUT
+            }
+            if (target == C.LENGTH_UNSET.toLong() && total != C.LENGTH_UNSET.toLong()) {
+                target = total
             }
         }
     }
