@@ -65,12 +65,19 @@ class SavedStoreTest {
         rule.waitForIdle()
         Thread.sleep(1_500)
         // This configuration opens the profile page on start; if it did not, go there from Home.
+        var waited = 0
+        while (rule.onAllNodesWithTag("tab_saved").fetchSemanticsNodes().isEmpty() && waited < 5_000) {
+            Thread.sleep(500)
+            waited += 500
+        }
         if (rule.onAllNodesWithTag("tab_saved").fetchSemanticsNodes().isEmpty()) {
             runCatching { rule.onNodeWithTag("home_settings").performClick() }
             rule.waitForIdle()
-            Thread.sleep(800)
+            Thread.sleep(1_000)
         }
         val empty = rule.activity.getString(R.string.profile_empty_saved)
+        val tabs = rule.onAllNodesWithTag("tab_saved").fetchSemanticsNodes().size
+        assertTrue("the Saved tab is not on screen after waiting and trying Home: $tabs matches", tabs > 0)
         rule.onNodeWithTag("tab_saved").performClick()
         rule.waitForIdle()
         Thread.sleep(500)

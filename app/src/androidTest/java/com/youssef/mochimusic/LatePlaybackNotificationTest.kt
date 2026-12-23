@@ -31,6 +31,13 @@ class LatePlaybackNotificationTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
 
+    /** The seam is process-wide state: a test that sets it must clear it for the next one. */
+    @org.junit.After
+    fun clearSeam() {
+        DebugFlags.localAudioUrl = null
+    }
+
+
     @Test
     fun playbackThatStartsLateStillGetsANotification() {
         val tone = toneFile()

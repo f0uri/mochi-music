@@ -42,6 +42,13 @@ class ShadeTest {
 
     private val notes = StringBuilder()
 
+    /** The seam is process-wide state: a test that sets it must clear it for the next one. */
+    @org.junit.After
+    fun clearSeam() {
+        DebugFlags.localAudioUrl = null
+    }
+
+
     @Test
     fun theShadeCarriesStopAndSurvivesPause() {
         // A permission nobody granted makes the system drop the notification silently, which
