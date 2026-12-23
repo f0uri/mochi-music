@@ -109,6 +109,10 @@
     <string name="playback_other">تعذّر التشغيل</string>
     <string name="unknown_artist">فنان غير معروف</string>
     <string name="artist_top_tracks">أبرز الأغاني</string>
+    <!-- Ours, not the sheet's: the sheet never drew a genre page, so this is built from the
+         artist page's own line (أبرز الأغاني) the way genre_no_tracks is built from
+         artist_no_tracks, rather than copied from a render. -->
+    <string name="genre_top_tracks">أبرز الأغاني في هذا النوع</string>
     <string name="artist_albums">الألبومات</string>
     <string name="artist_no_tracks">لا توجد أغانٍ لهذا الفنان</string>
     <string name="genre_no_tracks">لا توجد أغانٍ لهذا النوع</string>
