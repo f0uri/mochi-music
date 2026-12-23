@@ -88,13 +88,37 @@ class YtMusicPlayerFactory(
             .setReadTimeoutMs(20_000)
 
         // Runs on every open, including seeks into a region the cache does not hold yet.
+        //
+        // Two things happen here and both matter:
+        //
+        //  - the request is cut to a chunk. Opening a whole track as one unbounded request
+        //    against one URL means a single socket carries the entire song, and anything that
+        //    happens to that socket ends the song. InnerTune, OuterTune and ViMusic all cut
+        //    each request to a chunk for exactly this reason; ours was the only unbounded one,
+        //    which is what he hears as the song cutting after a while.
+        //  - the URL is re-resolved when it is close to expiry, so a long listen does not carry
+        //    an expired URL into the next chunk.
         val refreshing = ResolvingDataSource.Factory(upstream) { dataSpec ->
             val fresh = if (audio.expiresSoon()) {
-                resolver.refresh(audio.videoId, policy)
+                try {
+                    resolver.refresh(audio.videoId, policy)
+                } catch (error: Exception) {
+                    // A checked resolver failure inside a data source is fatal to ExoPlayer and
+                    // bypasses its retry policy entirely. As an IOException it is a load error,
+                    // which the player can retry and which the screen already knows how to name.
+                    throw java.io.IOException("could not refresh the stream URL", error)
+                }
             } else {
                 audio
             }
-            dataSpec.withUri(Uri.parse(fresh.url))
+            val start = dataSpec.position.coerceAtLeast(0L)
+            val asked = if (dataSpec.length == androidx.media3.common.C.LENGTH_UNSET.toLong()) {
+                Long.MAX_VALUE
+            } else {
+                dataSpec.length
+            }
+            val span = minOf(CHUNK_BYTES, asked)
+            dataSpec.withUri(Uri.parse(fresh.url)).subrange(start, span)
         }
 
         return CacheDataSource.Factory()
@@ -108,6 +132,13 @@ class YtMusicPlayerFactory(
     }
 
     companion object {
+        /**
+         * How much of the track one request asks for. 512 KiB is what InnerTune and OuterTune
+         * use; at 160 kbps that is about twenty-five seconds of audio, so a request that dies
+         * costs twenty-five seconds and the next one starts on a fresh URL.
+         */
+        internal const val CHUNK_BYTES = 512L * 1024L
+
         private const val DEFAULT_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/131.0.0.0 Mobile Safari/537.36"

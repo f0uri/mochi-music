@@ -198,6 +198,10 @@ internal class ExoMusicPlayer(
             /* handleAudioFocus = */ true,
         )
         .setHandleAudioBecomingNoisy(true)
+        // Without this the network stack sleeps with the screen and the stream dies in the
+        // background, which is the other half of "the song cuts after a while". Every player
+        // this one is measured against sets it; WAKELOCK is already in the manifest.
+        .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
         .build()
     private val audioResolver = YouTubeAudioResolver(UrlConnectionHttp())
     private val factory = YtMusicPlayerFactory(appContext, audioResolver, cacheDir = cacheDir)
@@ -328,9 +332,13 @@ internal class ExoMusicPlayer(
                     refreshedTrackId = failing
                     scope.launch {
                         val track = current ?: return@launch
+                        // Where the listener actually was. Re-preparing the same track used to
+                        // start it at zero, so a stream that hiccuped halfway felt like the song
+                        // died and restarted. The retry resumes where it stopped.
+                        val resumeAt = positionMs
                         resolvedByTrack.remove(track.id)
                         problem = null
-                        play(track, queue, sourceName)
+                        play(track, queue, sourceName, startAtMs = resumeAt)
                     }
                 }
             }
@@ -339,6 +347,15 @@ internal class ExoMusicPlayer(
     }
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
+        play(track, queue, sourceName, startAtMs = 0L)
+    }
+
+    /**
+     * The same, resuming at a position. Used by the retry after a dead stream URL: the listener
+     * was somewhere in the track, and starting over is the difference between a hiccup and the
+     * song dying.
+     */
+    private fun play(track: Track, queue: List<Track>, sourceName: String, startAtMs: Long) {
         PlaybackTrace.tap()
         // The record of what he listened to is written where listening starts, not in one
         // button: an album, a genre, the queue and the shade all come through here.
@@ -355,7 +372,7 @@ internal class ExoMusicPlayer(
         // A different track is a fresh chance at one retry; the same track keeps its budget.
         if (current?.id != track.id) refreshedTrackId = null
         current = track
-        positionMs = 0L
+        positionMs = startAtMs.coerceAtLeast(0L)
         durationMs = track.durationMs
         problem = null
 
@@ -368,7 +385,7 @@ internal class ExoMusicPlayer(
         if (cached != null) {
             resolving = false
             PlaybackTrace.resolved(fromCache = true)
-            playAudio(cached)
+            playAudio(cached, startAtMs)
             return
         }
 
@@ -409,7 +426,7 @@ internal class ExoMusicPlayer(
                 PlaybackTrace.resolved(fromCache = false)
                 resolvedByTrack[track.id] = audio
                 failedTracks.remove(track.id)
-                playAudio(audio)
+                playAudio(audio, startAtMs)
             } finally {
                 if (current?.id == track.id) resolving = false
             }
@@ -477,7 +494,7 @@ internal class ExoMusicPlayer(
         return null
     }
 
-    private fun playAudio(audio: ResolvedAudio) {
+    private fun playAudio(audio: ResolvedAudio, startAtMs: Long = 0L) {
         runCatching {
             // A player that has already failed holds its error state: handing it a new source
             // without stopping first leaves it there, and the retry after a 403 never played and
@@ -487,6 +504,9 @@ internal class ExoMusicPlayer(
             // screen show the album instead of an empty square.
             exo.setMediaSource(factory.mediaSource(audio, current?.artUrl))
             exo.prepare()
+            // The seek has to come after prepare: before it the player has no timeline and the
+            // position is dropped.
+            if (startAtMs > 0L) exo.seekTo(startAtMs)
             PlaybackTrace.prepared()
             exo.playWhenReady = true
         }.onFailure { problem = PlaybackProblem.Other }
