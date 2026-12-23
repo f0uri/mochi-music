@@ -14,6 +14,7 @@ EXPECTED = [
     "shot-entry-en-light.png", "shot-entry-ar-light.png",
     "shot-profile-en-light.png", "shot-profile-ar-light.png",
     "shot-profile-actions-en-light.png", "shot-profile-actions-ar-light.png",
+    "shot-profile-brightcover-en-light.png",
     "shot-profile-grid-en-light.png", "shot-profile-grid-en-dark.png",
     "shot-home-en-light.png", "shot-album-en-light.png",
     "shot-artist-en-light.png", "shot-genre-en-light.png",

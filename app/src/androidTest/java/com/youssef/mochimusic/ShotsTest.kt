@@ -151,20 +151,34 @@ class ShotsTest {
             if (what == "profile-nocover") {
                 runCatching { com.youssef.mochimusic.data.ProfileImages(context).clear() }
             }
-            if (what == "profile" || what == "profile-grid" || what == "profile-actions") {
+            if (what == "profile" || what == "profile-grid" || what == "profile-actions" ||
+                what == "profile-brightcover"
+            ) {
                 runCatching {
                     val file = java.io.File(context.cacheDir, "shot-cover.png")
                     if (!file.exists() || file.length() == 0L) {
                         val bitmap = android.graphics.Bitmap.createBitmap(1080, 620, android.graphics.Bitmap.Config.ARGB_8888)
                         val canvas = android.graphics.Canvas(bitmap)
                         val paint = android.graphics.Paint()
-                        paint.shader = android.graphics.LinearGradient(
-                            0f, 0f, 1080f, 620f,
+                        // A pale cover for one shot: the name over a near-white photograph is the
+                        // case where a fade that is only decorative loses the name, so it is
+                        // photographed rather than assumed.
+                        val colours = if (what == "profile-brightcover") {
+                            intArrayOf(
+                                android.graphics.Color.rgb(246, 242, 232),
+                                android.graphics.Color.rgb(232, 236, 244),
+                                android.graphics.Color.rgb(250, 248, 246),
+                            )
+                        } else {
                             intArrayOf(
                                 android.graphics.Color.rgb(28, 32, 88),
                                 android.graphics.Color.rgb(120, 40, 140),
                                 android.graphics.Color.rgb(220, 96, 64),
-                            ),
+                            )
+                        }
+                        paint.shader = android.graphics.LinearGradient(
+                            0f, 0f, 1080f, 620f,
+                            colours,
                             null,
                             android.graphics.Shader.TileMode.CLAMP,
                         )
@@ -219,7 +233,7 @@ class ShotsTest {
             // The profile page no longer carries a Share row (both actions moved under the
             // pencil), so these wait on nothing and the settle below is the wait. The sheet shot
             // waits on its own first row instead.
-            "profile", "profile-grid", "profile-nocover" -> null
+            "profile", "profile-grid", "profile-nocover", "profile-brightcover" -> null
             "profile-actions" -> context.getString(R.string.profile_edit)
             else -> context.getString(R.string.profile_tab_liked)
         }

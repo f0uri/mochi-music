@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
@@ -166,7 +167,29 @@ internal fun ProfilePageScreen(
                         model = profile.coverUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        // His instruction: no hard edge under the cover, it fades away so the photo
+                        // reads, the way TikTok does it. The photograph fades itself out into what
+                        // is behind it, which is the wash derived from that same photograph, so the
+                        // two meet with nothing between them: no fixed colour to disagree with the
+                        // page, and the fade follows whatever cover he sets. Alpha only, from 50%
+                        // down, so the top of the photo is untouched.
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                compositingStrategy =
+                                    androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                            }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        0f to Color.Black,
+                                        0.50f to Color.Black,
+                                        1f to Color.Transparent,
+                                    ),
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                )
+                            },
                     )
                 } else {
                     // The sheet's empty cover (A-profile-empty-light-ar.html): the accent gradient,
@@ -212,15 +235,10 @@ internal fun ProfilePageScreen(
                         ),
                     ),
                 )
-                // Bottom fade into the page, from 52% down.
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            0.52f to Color.Transparent,
-                            1f to if (isDark) Color(0xFF09090E).copy(alpha = 0.95f) else Color(0xFFF7F7FB).copy(alpha = 0.97f),
-                        ),
-                    ),
-                )
+                // The bottom fade used to be drawn here as a gradient to a fixed near-white or
+                // near-black, and that fixed colour meeting the page's own wash is the line he
+                // saw under the cover. The photograph now fades itself out instead (above), so
+                // there is nothing here to disagree with the page.
 
                 // The sheet draws a back chevron here, not a down chevron, and chevrons mirror in
                 // RTL (tokens.md section 10), so the glyph flips instead of pointing the wrong way.
@@ -268,7 +286,19 @@ internal fun ProfilePageScreen(
                     // wrong on this one; the render is the tie-breaker.
                     Text(
                         profile.displayName,
-                        style = NameStyle,
+                        // Over a cover the wash is whatever he chose, pale or dark, so the name
+                        // carries a soft shadow: his own point, that the fade is there so the name
+                        // shows. No cover, no shadow, exactly as before.
+                        style = if (profile.coverUrl != null) {
+                            NameStyle.copy(
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = Color.Black.copy(alpha = 0.45f),
+                                    blurRadius = 10f,
+                                ),
+                            )
+                        } else {
+                            NameStyle
+                        },
                         // tokens.md: --label, which is #0a0a0c in light and #fff in dark. White in
                         // both modes put his own name on a cover fade that reaches near-white.
                         color = scheme.onBackground,
@@ -287,7 +317,16 @@ internal fun ProfilePageScreen(
                 Spacer(Modifier.height(3.dp))
                 Text(
                     com.youssef.mochimusic.bidiHandle(profile.handle),
-                    style = HandleStyle,
+                    style = if (profile.coverUrl != null) {
+                        HandleStyle.copy(
+                            shadow = androidx.compose.ui.graphics.Shadow(
+                                color = Color.Black.copy(alpha = 0.40f),
+                                blurRadius = 8f,
+                            ),
+                        )
+                    } else {
+                        HandleStyle
+                    },
                     color = scheme.onSurfaceVariant,
                 )
                 }
