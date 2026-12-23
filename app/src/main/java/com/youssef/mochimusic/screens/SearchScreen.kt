@@ -21,6 +21,7 @@ import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.SectionLabel
+import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.data.SearchData
@@ -84,7 +85,10 @@ internal fun SearchScreen(
             }
         } else {
             when (state) {
-                is Loadable.Loading -> Spacer(Modifier.height(8.dp))
+                is Loadable.Loading -> {
+                    Spacer(Modifier.height(16.dp))
+                    SkeletonGrid(rows = 2)
+                }
                 is Loadable.Failed -> RetryCard(onRetry = onRetry)
                 is Loadable.Ready -> {
                     val results = state.value

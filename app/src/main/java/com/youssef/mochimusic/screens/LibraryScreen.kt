@@ -22,6 +22,7 @@ import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.RoundIconButton
+import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
@@ -100,7 +101,10 @@ internal fun LibraryScreen(
 
         when (segment) {
             0 -> when (liked) {
-                is Loadable.Loading -> Spacer(Modifier.height(8.dp))
+                is Loadable.Loading -> {
+                    Spacer(Modifier.height(16.dp))
+                    SkeletonGrid(rows = 2)
+                }
                 is Loadable.Failed -> RetryCard(onRetry = onRetry)
                 is Loadable.Ready -> if (liked.value.isEmpty()) {
                     Spacer(Modifier.height(10.dp))
