@@ -592,7 +592,9 @@ internal fun MusicApp(
                         .align(Alignment.BottomCenter)
                         .padding(bottom = NavBarBottomGap + navBottom),
                 )
-                if (!expanded && hasPlayer) {
+                // Not on the profile page: A-64-profile-grid-light draws the bar there with no
+                // mini player above it, and the sheet draws it on the artist page (A-11, A-12).
+                if (!expanded && hasPlayer && !profilePageOpen) {
                     MiniPlayer(
                         player = player,
                         onExpand = { expanded = true },
