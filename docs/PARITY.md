@@ -94,6 +94,23 @@ notification for `com.youssef.mochimusic` at all, only the platform's own develo
 never seen to render) and the assertion was narrowed to "a notification exists while playing and
 after a pause", which is exactly what still fails.
 
+What is known about why, so tomorrow starts from evidence rather than from scratch:
+
+- Ruled out: the player is not playing (`playing: true`, `playbackState: STATE_READY`), the service
+  not starting (`service start ok: true`), the notification permission (granted by `pm grant`
+  before the test runs), and the manifest (`.audio.PlaybackService` is declared `exported="true"`
+  with `foregroundServiceType="mediaPlayback"` and the media3 session intent filter, and
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK` is requested).
+- Not ruled out: media3's default notification provider may not be installed in this build (the
+  library resolves `MediaSessionService.onUpdateNotification` lazily, and nothing in the app sets a
+  provider); the session the service owns may not be the player the test drives, because
+  `PlaybackHolder.ensure()` is called by both and the singleton is the only thing tying them
+  together; and `startService` from the instrumentation process may leave the service outside the
+  foreground state media3 needs before it will post, even though it reports success.
+- Next step when it is picked up: call `setMediaNotificationProvider` explicitly, log
+  `MediaSessionService.shouldRunInForeground()` and the session's `player.currentMediaItem`, and
+  start the service through the session's own `MediaController` instead of `startService`.
+
 So the notification is **out of this release**, and `ShadeTest` stays in the repo but is not wired
 into the gate until there is a notification to photograph. An app that ships with a working player
 and no shade is honest; an app that ships with a test asserting a notification it does not post is
