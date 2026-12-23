@@ -243,7 +243,7 @@ internal fun MusicApp(
         val account by auth.account.collectAsState()
         val syncState by driveSync.state.collectAsState()
 
-        var expanded by remember { mutableStateOf(startExpanded) }
+        var expanded by remember { mutableStateOf(startExpanded || DebugFlags.openPlayer) }
         var openArtist by remember { mutableStateOf(openArtistOnStart) }
         var openGenre by remember { mutableStateOf<com.youssef.mochimusic.Category?>(openGenreOnStart) }
         var genrePage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.GenrePageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
