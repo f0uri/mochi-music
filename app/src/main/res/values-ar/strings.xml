@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The sheet keeps the brand Latin in both languages (A-entry-*-ar.html draws "Mochi Music"),
-         so there is no Arabic app_name here: the default resource is what shows. -->
+    <!-- The sheet keeps the brand Latin in both languages (A-entry-*-ar.html draws "Mochi Music"). -->
+    <string name="app_name">Mochi Music</string>
 
     <string name="tab_home">الرئيسية</string>
     <string name="tab_search">البحث</string>
@@ -27,6 +27,10 @@
     <string name="search_no_results">لا توجد نتائج</string>
 
     <string name="library_title">مكتبتك</string>
+    <!-- Numbers stay 1234567890 in Arabic by his instruction ("الأرقام تبقاو 1234567890 حتى
+         فالعربية", Dec 23 2026), so every numeric placeholder is %s and prints the Int as it is.
+         The sheet's Arabic counters use Arabic-Indic digits; this is a deliberate deviation from
+         the sheet at his word, not an oversight. -->
     <string name="library_subtitle">%1$s قوائم تشغيل · %2$s ألبومات · %3$s فنانين</string>
     <string name="library_liked_songs">الأغاني المعجب بها</string>
     <string name="library_liked_subtitle">قائمة تشغيل · %1$s أغنية</string>
@@ -42,7 +46,7 @@
     <string name="quality_lossless">جودة عالية</string>
 
     <string name="account_title">الحساب</string>
-    <string name="account_sign_in">تسجيل الدخول بحساب Google</string>
+    <string name="account_sign_in">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="account_sign_out">تسجيل الخروج</string>
     <string name="account_section_library">المكتبة</string>
     <string name="account_section_playback">التشغيل</string>
@@ -121,6 +125,16 @@
     <string name="entry_sign_in_google">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="entry_continue_guest">المتابعة كضيف</string>
     <string name="profile_add_cover">أضف غلافاً</string>
+    <!-- The sheet draws these; the app has no cover picker or birthday source yet, so nothing
+         renders them. -->
+    <string name="profile_change_cover">تغيير الغلاف</string>
+    <string name="profile_photo_library">اختر من المكتبة</string>
+    <string name="profile_photo_camera">التقط صورة</string>
+    <string name="profile_photo_remove">حذف الصورة</string>
+    <string name="edit_profile_dob_label">تاريخ الميلاد</string>
+    <string name="profile_stat_likes">إعجابات</string>
+    <string name="profile_stat_reposts">إعادات</string>
+    <string name="profile_stat_plays">استماعات</string>
     <string name="profile_edit">تعديل الملف</string>
     <string name="profile_share">مشاركة</string>
     <string name="profile_tab_published">منشور</string>

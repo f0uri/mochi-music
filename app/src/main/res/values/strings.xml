@@ -116,6 +116,16 @@
     <string name="entry_sign_in_google">Sign in with Google</string>
     <string name="entry_continue_guest">Continue as guest</string>
     <string name="profile_add_cover">Add a cover</string>
+    <!-- The sheet draws these; the app has no cover picker or birthday source yet, so nothing
+         renders them. They are here so the string layer is the sheet's, not an invention later. -->
+    <string name="profile_change_cover">Change cover</string>
+    <string name="profile_photo_library">Choose from library</string>
+    <string name="profile_photo_camera">Take a photo</string>
+    <string name="profile_photo_remove">Remove photo</string>
+    <string name="edit_profile_dob_label">Date of birth</string>
+    <string name="profile_stat_likes">Likes</string>
+    <string name="profile_stat_reposts">Reposts</string>
+    <string name="profile_stat_plays">Plays</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_share">Share</string>
     <string name="profile_tab_published">Published</string>
@@ -145,7 +155,7 @@
     <string name="edit_profile_name_label">Name</string>
     <string name="edit_profile_name_placeholder">Your name</string>
     <string name="edit_profile_handle_label">Username</string>
-    <string name="edit_profile_handle_locked">Your username comes from your Google account and cannot be changed.</string>
+    <string name="edit_profile_handle_locked">from your Google account</string>
     <string name="profile_empty_published_body">Songs you publish show up here, on your profile.</string>
     <string name="profile_empty_liked_body">Songs you like show up here.</string>
     <string name="profile_empty_reposted_body">Songs you repost show up here.</string>
