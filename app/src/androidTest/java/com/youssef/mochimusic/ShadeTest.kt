@@ -65,7 +65,12 @@ class ShadeTest {
         // never seen. The app starts the service the same way, before it starts audio.
         val started = runCatching {
             instrumentation.runOnMainSync {
-                context.startService(Intent(context, PlaybackService::class.java))
+                // The same call the app makes now. startService was what the app did, and the
+                // service was created, started and never promoted, so media3 never posted.
+                androidx.core.content.ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, PlaybackService::class.java),
+                )
             }
         }.onFailure { notes.appendLine("service start failed: $it") }
         notes.appendLine("service start ok: ${started.isSuccess}")

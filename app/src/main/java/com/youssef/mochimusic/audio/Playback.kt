@@ -363,8 +363,23 @@ internal class ExoMusicPlayer(
         // The session service is started off the tap path. Its onCreate builds the media session
         // on the main thread, and doing that before the state changed meant the first frame of
         // the new screen waited for it: the tap looked dead for as long as it took.
+        //
+        // startForegroundService, not startService. A media session service posts its
+        // notification by going to the foreground, and the dumpsys of the failing run shows this
+        // one created, started and never promoted: startForegroundCount=0. The failure used to be
+        // swallowed by a runCatching, so "started" and "never started" looked the same from
+        // outside; the outcome is recorded now instead.
         scope.launch(Dispatchers.IO) {
-            runCatching { appContext.startService(android.content.Intent(appContext, PlaybackService::class.java)) }
+            val started = try {
+                androidx.core.content.ContextCompat.startForegroundService(
+                    appContext,
+                    android.content.Intent(appContext, PlaybackService::class.java),
+                )
+                "startForegroundService"
+            } catch (error: Throwable) {
+                "startForegroundService failed: ${error.javaClass.simpleName}: ${error.message?.take(120)}"
+            }
+            PlaybackDiagnostics.record("session service | $started")
         }
         this.queue = queue.ifEmpty { listOf(track) }
         this.sourceName = sourceName
