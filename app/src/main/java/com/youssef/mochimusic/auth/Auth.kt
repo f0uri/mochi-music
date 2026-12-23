@@ -117,12 +117,16 @@ internal class GoogleAuthGateway(
         ) {
             val googleAccount = GoogleIdTokenCredential.createFrom(credential.data)
             idToken = googleAccount.idToken
+            // One question to the service, not two: it answers the handle and the badge together.
+            val identity = IdentityClient.identity(googleAccount.idToken)
             Account(
                 id = googleAccount.uniqueId,
                 email = googleAccount.id,
                 displayName = googleAccount.displayName ?: googleAccount.id.substringBefore("@"),
-                // Fail closed: unless the service says so, there is no badge.
-                verified = IdentityClient.verified(googleAccount.idToken),
+                // The service owns the handle and the badge. No answer means the local
+                // fallback handle and no badge; nothing is invented here.
+                handle = identity?.handle,
+                verified = identity?.verified ?: false,
             ).also {
                 state.value = it
                 store?.save(it)
@@ -150,10 +154,10 @@ internal class GoogleAuthGateway(
         }
         val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
         idToken = token
-        // Only a real answer changes what is drawn.
-        val answer = IdentityClient.verifiedOrNull(token) ?: return
+        // Only a real answer changes what is drawn, and it carries the handle and the badge.
+        val identity = IdentityClient.identity(token) ?: return
         val current = state.value ?: return
-        val updated = current.copy(verified = answer)
+        val updated = current.copy(handle = identity.handle, verified = identity.verified)
         state.value = updated
         store?.save(updated)
     }

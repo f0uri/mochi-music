@@ -261,9 +261,16 @@ internal fun MusicApp(
         LaunchedEffect(account?.id) {
             val signedIn = account ?: return@LaunchedEffect
             val current = library.snapshot.value
-            if (current.handle == null) {
+            // The service's handle wins whenever it gave one. The local generator is the
+            // offline fallback only: it is why his handle read @mansouriyoussef070 in the first
+            // place, and it must not overwrite a real one.
+            val serviceHandle = signedIn.handle?.takeIf { it.isNotBlank() }
+            val wanted = serviceHandle
+                ?: current.handle
+                ?: com.youssef.mochimusic.data.generateHandle(signedIn.displayName, signedIn.email)
+            if (wanted != current.handle) {
                 library.updateProfile(
-                    handle = com.youssef.mochimusic.data.generateHandle(signedIn.displayName, signedIn.email),
+                    handle = wanted,
                     displayName = current.displayName ?: signedIn.displayName,
                 )
             }
