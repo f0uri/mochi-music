@@ -269,8 +269,9 @@ internal class ExoMusicPlayer(
                 }
                 // A dead stream URL is the one failure we can fix on the spot: drop the
                 // cached resolution and resolve the same track again, once.
-                if (problem == PlaybackProblem.Expired && !refreshedForCurrent) {
-                    refreshedForCurrent = true
+                val failing = current?.id
+                if (problem == PlaybackProblem.Expired && failing != null && refreshedTrackId != failing) {
+                    refreshedTrackId = failing
                     scope.launch {
                         val track = current ?: return@launch
                         resolvedByTrack.remove(track.id)
@@ -296,11 +297,12 @@ internal class ExoMusicPlayer(
         }
         this.queue = queue.ifEmpty { listOf(track) }
         this.sourceName = sourceName
+        // A different track is a fresh chance at one retry; the same track keeps its budget.
+        if (current?.id != track.id) refreshedTrackId = null
         current = track
         positionMs = 0L
         durationMs = track.durationMs
         problem = null
-        refreshedForCurrent = false
 
         // A tap supersedes whatever was resolving. Without this, a second tap's audio could land
         // after the first one's and the player would end up on the track nobody asked for last,
@@ -503,8 +505,13 @@ internal class ExoMusicPlayer(
         scope.cancel()
     }
 
-    /** True once a dead URL has been re-resolved for the current track. */
-    private var refreshedForCurrent = false
+    /**
+     * The track a dead URL has already been re-resolved for. It used to be a boolean that play()
+     * reset, so a retry cleared the flag it had just set and the app retried the same dead URL
+     * forever: the screen kept being wiped back to "nothing wrong" and the card never settled.
+     * Keyed on the track instead, so each track gets exactly one retry.
+     */
+    private var refreshedTrackId: String? = null
 
     private fun startTicker() {
         ticker?.cancel()
