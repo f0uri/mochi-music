@@ -72,7 +72,7 @@ class PlaybackResponsivenessTest {
     @Test
     fun aTapShowsItsStateBeforeTheAudioArrives() {
         val tone = instrumentation.context.assets.open("gate-tone.m4a").use { it.readBytes() }
-        val server = TimingToneServer(tone)
+        val server = ResponsivenessToneServer(tone)
         val slow = object : TrackResolver {
             override suspend fun resolve(track: Track): ResolvedAudio {
                 delay(5_000)
@@ -99,7 +99,7 @@ class PlaybackResponsivenessTest {
     @Test
     fun aSecondTapWinsOverASlowFirstOne() {
         val tone = instrumentation.context.assets.open("gate-tone.m4a").use { it.readBytes() }
-        val server = TimingToneServer(tone)
+        val server = ResponsivenessToneServer(tone)
         val resolver = object : TrackResolver {
             override suspend fun resolve(track: Track): ResolvedAudio {
                 return if (track.id == "slow-a") {
@@ -132,7 +132,7 @@ class PlaybackResponsivenessTest {
 }
 
 /** Minimal single-file HTTP server with Range support, so a local tone can be played. */
-private class TimingToneServer(private val bytes: ByteArray) : Closeable {
+private class ResponsivenessToneServer(private val bytes: ByteArray) : Closeable {
 
     private val socket = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
     val port: Int get() = socket.localPort

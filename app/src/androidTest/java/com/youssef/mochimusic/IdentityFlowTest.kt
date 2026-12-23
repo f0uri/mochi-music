@@ -105,7 +105,7 @@ class IdentityFlowTest {
         rule.onNodeWithTag("tab_reposted").performClick()
         waitFor("the reposted empty state") { exists(text(R.string.profile_empty_reposted)) }
         rule.onNodeWithTag("tab_published").performClick()
-        waitFor("the published empty state") { exists(text(R.string.profile_publish_song)) }
+        waitFor("the published empty state") { exists(text(R.string.profile_empty_published)) }
 
         // 6. An item's menu opens, and Repost marks the item and says who reposted it.
         rule.onNodeWithTag("tab_liked").performClick()
