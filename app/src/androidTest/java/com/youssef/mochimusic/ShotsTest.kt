@@ -267,7 +267,10 @@ class ShotsTest {
         } else if (what == "profile-actions") {
             // Open it the way he does: the pencil, then wait for the menu's own first row. The
             // launch flag this used to use is gone, because the menu is the page's own surface now.
-            rule.onAllNodesWithTag("profile_edit_top")[0].performTouchInput { click() }
+            // performClick, not a raw click inside performTouchInput: this Compose version has
+            // no click() in the touch scope, and the unresolved reference kept the whole
+            // instrumented source set from compiling, which is why no gate has run a test since.
+            rule.onAllNodesWithTag("profile_edit_top")[0].performClick()
             rule.waitForIdle()
             val deadline = System.currentTimeMillis() + 8_000L
             while (System.currentTimeMillis() < deadline) {
