@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -66,6 +72,20 @@ internal fun HomeScreen(
     // Near the bottom, ask for another page. The threshold is a screen and a half of content,
     // so the next page is already there before the last tile of this one is on screen, and
     // nothing visible stalls. The caller decides whether a request is already in flight.
+    // The scaffold rebuilds the page when another tab is drawn, so the list comes back shorter
+    // than the offset it left with and a plain restore clamps to the top. The offset is kept here
+    // and re-applied once the feed has enough content to hold it, which is the difference between
+    // "it stayed where I left it" and a list that jumps to the first card.
+    var savedOffset by rememberSaveable { mutableFloatStateOf(0f) }
+    LaunchedEffect(active) {
+        if (active) snapshotFlow { scrollState.value }.collect { savedOffset = it }
+    }
+    LaunchedEffect(active) {
+        if (!active || savedOffset <= 0f) return@LaunchedEffect
+        snapshotFlow { scrollState.maxValue }.first { it >= savedOffset }
+        scrollState.scrollTo(savedOffset.toInt())
+    }
+
     LaunchedEffect(scrollState.value, scrollState.maxValue, feed.size, active) {
         if (active && scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 1_400) {
             onLoadMore()
