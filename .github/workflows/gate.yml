@@ -220,6 +220,10 @@ jobs:
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot library-list -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot library-grid -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot share -e lang en
+            # The account sheet in both states: signed in, which is the state he is in, and as a
+            # guest. It had never been photographed at all.
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot account -e lang ar
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot account-guest -e lang en
             adb shell cmd uimode night yes
             sleep 3
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en

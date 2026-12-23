@@ -107,6 +107,10 @@ class ShotsTest {
             DebugFlags.librarySegment = if (what.startsWith("library")) 1 else 0
             DebugFlags.libraryGrid = what == "library-grid"
             DebugFlags.openShare = what == "share"
+            // The account sheet, in the state he is actually in (signed in) and as a guest. It was
+            // never photographed, which is how it shipped with rows missing.
+            DebugFlags.openAccount = what == "account" || what == "account-guest"
+            if (what == "account-guest") DebugFlags.previewAccount = false
             // Page shots run over the leak sentinel: if any of them shows magenta, the page is
             // not opaque and check-shots.py fails the job.
             // Pages only: a sheet is translucent over the page behind it by design, so the
@@ -202,6 +206,7 @@ class ShotsTest {
             DebugFlags.openArtist = null
             DebugFlags.openGenre = null
             DebugFlags.openShare = false
+            DebugFlags.openAccount = false
             DebugFlags.initialTab = 0
             DebugFlags.initialQuery = ""
             DebugFlags.librarySegment = 0
@@ -237,6 +242,10 @@ class ShotsTest {
             // waits on its own first row instead.
             "profile", "profile-grid", "profile-nocover", "profile-brightcover" -> null
             "profile-actions" -> context.getString(R.string.profile_edit)
+            // The account sheet: wait for the language row, one of the three that was missing on
+            // his phone. If the rows are not there the shot fails instead of photographing an
+            // empty sheet.
+            "account", "account-guest" -> context.getString(R.string.language_title)
             else -> context.getString(R.string.profile_tab_liked)
         }
         if (label != null) {

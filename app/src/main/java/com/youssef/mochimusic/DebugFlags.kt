@@ -36,6 +36,12 @@ internal object DebugFlags {
     /** Debug builds only: open the share sheet on launch, for its shot. */
     var openShare: Boolean = false
 
+    /**
+     * Debug builds only: open the account sheet on launch, for its shot. The sheet had never been
+     * photographed in either state, which is how it shipped with rows missing on his phone.
+     */
+    var openAccount: Boolean = false
+
 
     /** Debug builds only: which tab to open on launch: 0 home, 1 search, 2 library. */
     var initialTab: Int = 0

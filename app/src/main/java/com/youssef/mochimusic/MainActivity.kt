@@ -89,8 +89,9 @@ class MainActivity : ComponentActivity() {
                 skipEntry = previewAccount && !DebugFlags.forceEntry,
                 openProfilePageOnStart = previewAccount && !DebugFlags.forceEntry && !DebugFlags.forceHome &&
                     DebugFlags.openAlbumId == null && DebugFlags.openArtist == null &&
-                    DebugFlags.openGenre == null && !DebugFlags.openShare &&
+                    DebugFlags.openGenre == null && !DebugFlags.openShare && !DebugFlags.openAccount &&
                     DebugFlags.initialTab == 0,
+                openProfileOnStart = BuildConfig.DEBUG && DebugFlags.openAccount,
                 initialTab = if (BuildConfig.DEBUG) DebugFlags.initialTab else 0,
                 initialQuery = if (BuildConfig.DEBUG) DebugFlags.initialQuery else "",
                 initialLibrarySegment = if (BuildConfig.DEBUG) DebugFlags.librarySegment else 0,

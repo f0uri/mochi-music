@@ -663,26 +663,51 @@ private fun GlassCircle(
 @Composable
 private fun StatsRow(profile: ProfileUi) {
     val scheme = MochiTheme.colorScheme
-    // Forced left to right, so "right-aligned" means the right edge in Arabic too.
+    // His instruction: the four counters sit in the middle of the profile's width with even
+    // spacing between them, not crowded into a corner. SpaceEvenly gives each of the four the same
+    // slot whatever the numbers are.
+    // Forced left to right, so the order does not mirror in Arabic.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.End),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Stat(abbreviate(profile.playlists.toLong()), stringResource(R.string.profile_stat_playlists), scheme)
-        Stat(abbreviate(profile.liked.toLong()), stringResource(R.string.profile_stat_liked), scheme)
-        Stat(abbreviate(profile.followers), stringResource(R.string.profile_stat_followers), scheme)
-        Stat(abbreviate(profile.downloaded.toLong()), stringResource(R.string.profile_stat_downloaded), scheme)
+        Stat(abbreviate(profile.playlists.toLong()), stringResource(R.string.profile_stat_playlists), scheme, profile)
+        Stat(abbreviate(profile.liked.toLong()), stringResource(R.string.profile_stat_liked), scheme, profile)
+        Stat(abbreviate(profile.followers), stringResource(R.string.profile_stat_followers), scheme, profile)
+        Stat(abbreviate(profile.downloaded.toLong()), stringResource(R.string.profile_stat_downloaded), scheme, profile)
     }
     }
 }
 
 @Composable
-private fun Stat(value: String, label: String, scheme: ui.feice.mochi.theme.MochiColorScheme, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        Text(value, style = StatValueStyle, color = scheme.onSurface)
+private fun Stat(
+    value: String,
+    label: String,
+    scheme: ui.feice.mochi.theme.MochiColorScheme,
+    profile: ProfileUi,
+    modifier: Modifier = Modifier,
+) {
+    // Over a cover the counters were washed out: onSurfaceVariant is a grey that disappears into
+    // artwork. They carry the same soft shadow the name and handle carry over a cover, and the
+    // label takes the body colour instead of the grey, so all four read against whatever cover he
+    // picked. No cover, no shadow, exactly as the name does it.
+    val shadow = if (profile.coverUrl != null) {
+        androidx.compose.ui.graphics.Shadow(color = Color.Black.copy(alpha = 0.45f), blurRadius = 9f)
+    } else {
+        null
+    }
+    val valueStyle = if (shadow != null) StatValueStyle.copy(shadow = shadow) else StatValueStyle
+    val labelStyle = if (shadow != null) StatLabelStyle.copy(shadow = shadow) else StatLabelStyle
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = valueStyle, color = scheme.onBackground)
         Spacer(Modifier.height(1.dp))
-        Text(label, style = StatLabelStyle, color = scheme.onSurfaceVariant)
+        Text(
+            label,
+            style = labelStyle,
+            color = if (profile.coverUrl != null) scheme.onBackground else scheme.onSurfaceVariant,
+        )
     }
 }
 
