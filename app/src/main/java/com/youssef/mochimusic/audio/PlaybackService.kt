@@ -39,6 +39,8 @@ class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
     private var endWatcher: Player.Listener? = null
+    /** Whether the stand-in foreground notification is up, waiting for media3's own. */
+    private var placeholderShown = false
 
     override fun onCreate() {
         super.onCreate()
@@ -106,11 +108,62 @@ class PlaybackService : MediaSessionService() {
         // ForegroundServiceDidNotStartInTimeException in whatever runs next, which is how a scroll
         // test crashed. If nothing is playing shortly after the start, the service leaves instead
         // of waiting to be killed.
+        // One rule for both branches, two seconds after the start rather than four: the service
+        // guarantees its own foreground state whichever way it is going. Playing, or resolving and
+        // about to play, it takes the foreground itself and keeps it until media3 replaces the
+        // placeholder with the real notification; with nothing on the way it leaves. Four seconds
+        // was too late: the system's deadline is about five, and ShadeTest showed media3 can still
+        // not have posted by then even with audio running.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             val player = PlaybackHolder.music
-            // A resolve still in flight is playback on its way, not a service with nothing to do.
-            if (player?.isPlaying != true && player?.resolving != true) leaveQuietly()
-        }, 4_000L)
+            if (player?.isPlaying == true || player?.resolving == true) {
+                takeForegroundPlaceholder()
+            } else {
+                leaveQuietly()
+            }
+        }, 2_000L)
+    }
+
+    /**
+     * The foreground state the system is owed, taken by the service itself.
+     *
+     * Silent and minimal, and it exists only until media3 posts the real notification: the moment
+     * media3 does, [onUpdateNotification] takes the placeholder away, so it can never outlive the
+     * track it was standing in for.
+     */
+    private fun takeForegroundPlaceholder() {
+        runCatching {
+            val manager = getSystemService(android.app.NotificationManager::class.java)
+            val channelId = PLACEHOLDER_CHANNEL
+            if (manager.getNotificationChannel(channelId) == null) {
+                manager.createNotificationChannel(
+                    android.app.NotificationChannel(
+                        channelId,
+                        "Playback",
+                        android.app.NotificationManager.IMPORTANCE_LOW,
+                    ),
+                )
+            }
+            val placeholder = android.app.Notification.Builder(this, channelId)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle("Mochi")
+                .setSilent(true)
+                .build()
+            startForeground(PLACEHOLDER_NOTIFICATION_ID, placeholder)
+            placeholderShown = true
+        }
+    }
+
+    /** media3 has posted the real notification: the stand-in goes. */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        super.onUpdateNotification(session, startInForegroundRequired)
+        if (placeholderShown) {
+            runCatching {
+                getSystemService(android.app.NotificationManager::class.java)
+                    .cancel(PLACEHOLDER_NOTIFICATION_ID)
+            }
+            placeholderShown = false
+        }
     }
 
     /**
@@ -125,7 +178,7 @@ class PlaybackService : MediaSessionService() {
      */
     private fun leaveQuietly() {
         runCatching {
-            val channelId = "session-start"
+            val channelId = PLACEHOLDER_CHANNEL
             val manager = getSystemService(android.app.NotificationManager::class.java)
             if (manager.getNotificationChannel(channelId) == null) {
                 manager.createNotificationChannel(
@@ -213,6 +266,7 @@ class PlaybackService : MediaSessionService() {
     private companion object {
         const val STOP_ACTION = "com.youssef.mochimusic.STOP"
         const val PLACEHOLDER_NOTIFICATION_ID = 41
+        const val PLACEHOLDER_CHANNEL = "session-start"
     }
 }
 
