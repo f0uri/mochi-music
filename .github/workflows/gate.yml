@@ -64,6 +64,10 @@ jobs:
           # Pictures a test writes into the app's own files go with the results, otherwise a
           # screenshot test proves nothing because nobody can see the file.
           adb exec-out run-as com.youssef.mochimusic tar cf - -C files . > gate-out/app-files.tar || true
+          # The player writes its failures to a file as well as keeping them in memory, so a red
+          # run can say why instead of only that.
+          adb shell run-as com.youssef.mochimusic cat files/playback-diagnostics.txt > gate-out/playback-diagnostics.txt || true
+          cat gate-out/playback-diagnostics.txt || true
           find app/build/outputs/androidTest-results -type f -exec cp --parents {} gate-out/ \; || true
           find app/build/reports/androidTests -type f -exec cp --parents {} gate-out/ \; || true
 
@@ -79,6 +83,87 @@ jobs:
   # without frame-duration percentiles, which says nothing about a real phone. The :benchmark
   # module stays in the tree for the day there is a device to run it on; this workflow only
   # runs the gate now.
+
+  # The only question that matters, asked the way a person asks it: the real APK, no test harness,
+  # no debug seam, one tap on Home. It fails on the thing that would ruin his evening: the
+  # foreground-service crash in logcat.
+  #
+  # What it cannot do: YouTube bot-gates the runner's IP, so the tap resolves to a failure and no
+  # audio plays. The crash check is still valid, because that crash happens on the service start
+  # the tap makes, before any audio. The notification count is reported, not asserted, until
+  # something can play on this runner.
+  smoke:
+    name: smoke (real APK, no harness)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 36
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install, launch, tap a track
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x gradlew
+            ./gradlew :app:assembleDebug
+            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
+            adb shell wm size 1080x2400
+            adb shell wm density 440
+            adb shell am start -n com.youssef.mochimusic/.MainActivity
+            sleep 18
+            adb exec-out screencap -p > out-home.png || true
+            adb shell input tap 200 470
+            sleep 12
+            echo "=== diagnostics"
+            adb shell run-as com.youssef.mochimusic cat files/playback-diagnostics.txt || true
+            echo "=== notifications for the package"
+            adb shell dumpsys notification --noredact | grep -i -c mochimusic || true
+            echo "=== service state"
+            adb shell dumpsys activity services com.youssef.mochimusic | grep -E "isForeground|startForegroundCount" || true
+            adb exec-out screencap -p > out-after-tap.png || true
+            echo "=== crash check"
+            if adb logcat -d | grep -qi "ForegroundServiceDidNotStartInTimeException"; then
+              adb logcat -d | grep -i -B2 -A12 "ForegroundServiceDidNotStartInTimeException" || true
+              echo "::error::the foreground service crashed after a tap"
+              exit 1
+            fi
+            echo "no foreground-service crash after the tap"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: |
+            out-home.png
+            out-after-tap.png
+          if-no-files-found: warn
 
   profile-shots:
     name: profile screenshots (emulator)

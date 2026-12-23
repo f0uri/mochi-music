@@ -282,8 +282,12 @@ internal object PlaybackHolder {
     var music: ExoMusicPlayer? = null
         private set
 
-    fun ensure(context: Context): ExoMusicPlayer =
-        music ?: synchronized(this) {
+    fun ensure(context: Context): ExoMusicPlayer {
+        // The diagnostics go to a file as well as to the player's copy button, so a run nobody was
+        // watching can still say what happened.
+        PlaybackDiagnostics.attach(context)
+        return music ?: synchronized(this) {
             music ?: ExoMusicPlayer(context.applicationContext, RealTrackResolver()).also { music = it }
         }
+    }
 }

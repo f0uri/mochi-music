@@ -14,10 +14,22 @@ internal object PlaybackDiagnostics {
 
     private val records = ArrayDeque<String>()
 
+    /**
+     * The same records, on disk. He can copy them from the player, but a run that happens without
+     * him has to leave them somewhere the gate can read: this file is what CI pulls.
+     */
+    @Volatile
+    private var logFile: java.io.File? = null
+
+    fun attach(context: android.content.Context) {
+        logFile = java.io.File(context.applicationContext.filesDir, "playback-diagnostics.txt")
+    }
+
     @Synchronized
     fun record(entry: String) {
         records.addFirst(entry)
         while (records.size > KEEP) records.removeLast()
+        runCatching { logFile?.appendText(entry + "\n") }
     }
 
     /** Newest first, as one block of text he can copy in a single tap. */
