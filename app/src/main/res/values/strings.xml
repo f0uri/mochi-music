@@ -87,6 +87,10 @@
 <string name="load_failed">Could not reach the catalog</string>
     <string name="retry">Retry</string>
     <string name="library_empty">Nothing liked yet</string>
+    <!-- Ours, not the sheet's: the sheet has no artists empty state. Written in the register of
+         the library's other empties, one short line plus one sentence of what will appear. -->
+    <string name="library_artists_empty">No artists yet</string>
+    <string name="library_artists_empty_body">Artists you like show up here.</string>
     <string name="library_recent">Recently played</string>
     <string name="library_liked">Liked songs</string>
     <string name="playback_botgate">YouTube wants to check this is not a bot. Try again in a minute.</string>
