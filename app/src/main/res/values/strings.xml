@@ -90,6 +90,9 @@
     <!-- Ours, not the sheet's: the sheet has no artists empty state. Written in the register of
          the library's other empties, one short line plus one sentence of what will appear. -->
     <string name="library_artists_empty">No artists yet</string>
+    <!-- Ours, not the sheet's. The liked tab's second line is about keeping songs, where the
+         profile's line is about showing them on the profile; the two must not be the same words. -->
+    <string name="library_liked_empty_body">Songs you like are kept here.</string>
     <string name="library_artists_empty_body">Artists you like show up here.</string>
     <string name="library_recent">Recently played</string>
     <string name="library_liked">Liked songs</string>
