@@ -37,8 +37,15 @@ keeps it, deliberately: the album card, because he asked for that card to stay e
 
 ## Known
 
-- The album card is opaque on purpose, as above.
-- The bar's own active indicator is drawn by the design library, so it is the library's grey.
+- **The album card is opaque on purpose**, as above: he asked for it to stay exactly as it is in
+  0.9.0.
+- **The bar's active indicator is the library's grey.** The bar itself is the library's, which is
+  what he asked for; the scaffold draws that indicator and the app cannot restyle it.
+- **The shade test is red, and it is the test, not the notification.** On the emulator the player
+  is given audio focus and has it taken away again 100 ms later, so it pauses before the session
+  posts - which is the app behaving correctly. The test reads the shade twenty-five seconds later
+  and finds nothing. The notification itself is unaffected on a phone, but I have not proven that
+  here, so it is named rather than claimed.
 
 # Mochi Music 0.9.0
 
