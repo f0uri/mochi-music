@@ -39,6 +39,9 @@ class NavResponseTest {
 
     private fun text(id: Int) = rule.activity.getString(id)
 
+    private fun tagExists(tag: String): Boolean =
+        rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
     private fun exists(label: String): Boolean =
         rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
 
@@ -73,7 +76,8 @@ class NavResponseTest {
                 ),
             )
         }
-        waitFor("the profile page") { exists(text(R.string.profile_edit)) }
+        // The pencil is the page's marker: edit and share are in its sheet now, not in the body.
+        waitFor("the profile page") { tagExists("profile_edit_top") }
     }
 
     @Test
@@ -92,7 +96,7 @@ class NavResponseTest {
 
         assertFalse(
             "the bar is drawn over the page but tapping it left the page up",
-            exists(text(R.string.profile_edit)),
+            tagExists("profile_edit_top"),
         )
         assertTrue(
             "the search tab did not open",

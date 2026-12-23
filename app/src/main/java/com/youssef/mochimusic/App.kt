@@ -130,6 +130,7 @@ internal fun MusicApp(
     openArtistOnStart: com.youssef.mochimusic.ArtistUi? = null,
     openGenreOnStart: com.youssef.mochimusic.Category? = null,
     openShareOnStart: Boolean = false,
+    openProfileActionsOnStart: Boolean = false,
     initialLibraryScroll: Int = 0,
     language: String = LocaleStore.ARABIC,
     onLanguageChange: (String) -> Unit = {},
@@ -315,6 +316,7 @@ internal fun MusicApp(
 
         LaunchedEffect(Unit) {
             if (openShareOnStart) shareSheet.show()
+            if (openProfileActionsOnStart) profileActions.show()
             genreCovers = catching { repository.genreCovers() }.getOrDefault(emptyMap())
         }
 

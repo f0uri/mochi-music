@@ -51,6 +51,8 @@ class IdentityFlowTest {
     }
 
     private fun exists(label: String) = rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+    private fun tagExists(tag: String) =
+        rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun theNewScreensOpenFromRealTaps() {
@@ -97,7 +99,9 @@ class IdentityFlowTest {
 
         // 4. The account row opens the profile page.
         rule.onAllNodesWithText("Youssef", substring = true)[0].performTouchInput { click() }
-        waitFor("the profile page") { exists(text(R.string.profile_share)) }
+        // The pencil at the top right is the page's own marker now: edit and share left the body
+        // for its sheet, so the old Share row is not on the page any more.
+        waitFor("the profile page") { tagExists("profile_edit_top") }
 
         // 5. Each of the three tabs draws its own content.
         rule.onNodeWithTag("tab_liked").performClick()
@@ -127,7 +131,9 @@ class IdentityFlowTest {
         rule.onNodeWithText(text(R.string.menu_repost)).performClick()
         waitFor("the reposted line") { exists(text(R.string.profile_reposted_by)) }
 
-        // 7. The share sheet opens from the profile and says what leaves the phone.
+        // 7. The share sheet opens from the pencil's sheet and says what leaves the phone.
+        rule.onAllNodesWithTag("profile_edit_top")[0].performTouchInput { click() }
+        waitFor("the pencil's sheet") { exists(text(R.string.profile_edit)) }
         rule.onNodeWithText(text(R.string.profile_share)).performClick()
         waitFor("the share sheet") { exists(text(R.string.share_title)) }
         assertTrue("the share sheet does not name the link", exists(text(R.string.share_copy_link)))

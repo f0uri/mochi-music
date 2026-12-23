@@ -105,6 +105,9 @@ class ShotsTest {
             DebugFlags.librarySegment = if (what.startsWith("library")) 1 else 0
             DebugFlags.libraryGrid = what == "library-grid"
             DebugFlags.openShare = what == "share"
+            // The pencil's sheet, opened by the app's own flag: his instruction put edit and share
+            // there, so the shot that proves the body lost its button row also proves the sheet.
+            DebugFlags.openProfileActions = what == "profile-actions"
             // Page shots run over the leak sentinel: if any of them shows magenta, the page is
             // not opaque and check-shots.py fails the job.
             // Pages only: a sheet is translucent over the page behind it by design, so the
@@ -148,7 +151,7 @@ class ShotsTest {
             if (what == "profile-nocover") {
                 runCatching { com.youssef.mochimusic.data.ProfileImages(context).clear() }
             }
-            if (what == "profile" || what == "profile-grid") {
+            if (what == "profile" || what == "profile-grid" || what == "profile-actions") {
                 runCatching {
                     val file = java.io.File(context.cacheDir, "shot-cover.png")
                     if (!file.exists() || file.length() == 0L) {
@@ -213,7 +216,12 @@ class ShotsTest {
             // The tab screens are identified by the app's own tab labels, but the shot is of the
             // page, so nothing is waited on here: the settle below is the wait.
             "search", "results", "library-list", "library-grid", "share" -> null
-            else -> context.getString(R.string.profile_share)
+            // The profile page no longer carries a Share row (both actions moved under the
+            // pencil), so these wait on nothing and the settle below is the wait. The sheet shot
+            // waits on its own first row instead.
+            "profile", "profile-grid", "profile-nocover" -> null
+            "profile-actions" -> context.getString(R.string.profile_edit)
+            else -> context.getString(R.string.profile_tab_liked)
         }
         if (label != null) {
             val deadline = System.currentTimeMillis() + 12_000L

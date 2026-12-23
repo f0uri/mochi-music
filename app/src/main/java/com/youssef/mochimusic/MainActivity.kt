@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
                 initialLibrarySegment = if (BuildConfig.DEBUG) DebugFlags.librarySegment else 0,
                 initialLibraryGrid = BuildConfig.DEBUG && DebugFlags.libraryGrid,
                 openShareOnStart = BuildConfig.DEBUG && DebugFlags.openShare,
+                openProfileActionsOnStart = BuildConfig.DEBUG && DebugFlags.openProfileActions,
                 openAlbumOnStart = if (BuildConfig.DEBUG) DebugFlags.openAlbumId else null,
                 openArtistOnStart = if (BuildConfig.DEBUG) DebugFlags.openArtist else null,
                 openGenreOnStart = if (BuildConfig.DEBUG) DebugFlags.openGenre else null,
