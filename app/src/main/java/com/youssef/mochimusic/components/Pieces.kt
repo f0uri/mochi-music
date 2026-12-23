@@ -86,7 +86,11 @@ internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     GlassCard(modifier, corner = 12.dp) {
         Text(
             text.uppercase(),
-            style = microStyle(),
+            // Letter-spacing on a connected script breaks the joins, so an Arabic label takes
+            // none. The style's 0.9sp stays for Latin, where it is the sheet's tracking.
+            style = microStyle().copy(
+                letterSpacing = if (text.any { it.code in 0x0600..0x06FF }) 0.sp else 0.9.sp,
+            ),
             color = scheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
         )
