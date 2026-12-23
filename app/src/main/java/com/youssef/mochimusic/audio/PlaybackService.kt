@@ -27,7 +27,8 @@ import com.google.common.util.concurrent.ListenableFuture
  * replace a full set of transport buttons with a bare one.
  *
  * The app does post one notification of its own, and it is not a second player: it is a silent
- * IMPORTANCE_LOW placeholder on the `session-start` channel, which exists for one reason. A
+ * IMPORTANCE_LOW placeholder on the `session-start` channel, which carries the track that is
+ * playing (its title and artist) and exists for one reason. A
  * service started with startForegroundService owes the system a startForeground within about five
  * seconds, and media3 only calls it once it has a real notification to post, which needs something
  * playing. Started for a player that is still resolving, or for one that never starts, media3 may
@@ -187,13 +188,19 @@ class PlaybackService : MediaSessionService() {
                     ),
                 )
             }
-            val placeholder = android.app.Notification.Builder(this, channelId)
+            // What the shade shows is the track, not the app. media3's own notification carries
+            // the title and the artist from the MediaItem, but this placeholder is what the shade
+            // shows until media3 posts, and it used to read "Mochi" - the app's name where the
+            // song should be. Read from the player at the moment it is posted.
+            val playing = PlaybackHolder.music?.current
+            val builder = android.app.Notification.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("Mochi")
+                .setContentTitle(playing?.title?.takeIf { it.isNotBlank() } ?: "Mochi")
                 // Silent by channel: it is created at IMPORTANCE_LOW. setSilent is on the compat
                 // builder, not on the platform one this uses.
                 .setOnlyAlertOnce(true)
-                .build()
+            playing?.artist?.takeIf { it.isNotBlank() }?.let { builder.setContentText(it) }
+            val placeholder = builder.build()
             startForeground(PLACEHOLDER_NOTIFICATION_ID, placeholder)
             placeholderShown = true
         } catch (error: Throwable) {
@@ -245,10 +252,12 @@ class PlaybackService : MediaSessionService() {
                     ),
                 )
             }
-            val placeholder = android.app.Notification.Builder(this, channelId)
+            val leaving = PlaybackHolder.music?.current
+            val builder = android.app.Notification.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("Mochi")
-                .build()
+                .setContentTitle(leaving?.title?.takeIf { it.isNotBlank() } ?: "Mochi")
+            leaving?.artist?.takeIf { it.isNotBlank() }?.let { builder.setContentText(it) }
+            val placeholder = builder.build()
             startForeground(PLACEHOLDER_NOTIFICATION_ID, placeholder)
             stopForeground(STOP_FOREGROUND_REMOVE)
         } catch (error: Throwable) {
