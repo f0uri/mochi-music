@@ -370,6 +370,10 @@ internal class ExoMusicPlayer(
         // swallowed by a runCatching, so "started" and "never started" looked the same from
         // outside; the outcome is recorded now instead.
         scope.launch(Dispatchers.IO) {
+            // Only the shared player has a session behind it. A player a test built for itself has
+            // none, so starting the foreground service for it gives the system a service that can
+            // never post and dies with ForegroundServiceDidNotStartInTimeException.
+            if (PlaybackHolder.music !== this@ExoMusicPlayer) return@launch
             val started = try {
                 androidx.core.content.ContextCompat.startForegroundService(
                     appContext,
