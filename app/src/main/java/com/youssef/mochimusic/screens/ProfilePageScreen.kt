@@ -118,6 +118,8 @@ internal fun ProfilePageScreen(
     onToggleLike: (String) -> Unit,
     onShare: () -> Unit,
     onEdit: () -> Unit,
+    /* The pencil's own sheet: edit and share live there, not in the body and not in the menu. */
+    onOpenActions: () -> Unit = onEdit,
     onPickCover: () -> Unit = {},
     // The bar is drawn over this page and its glass samples the wash rather than what is behind
     // it, so a row that scrolls under it is hidden rather than frosted: the content ends above it.
@@ -239,7 +241,7 @@ internal fun ProfilePageScreen(
                     // the chevron on the other side is this page's way out.
                     GlassCircle(
                         Modifier.align(Alignment.TopEnd).padding(top = topInset + 9.dp, end = 7.dp).testTag("profile_edit_top"),
-                        onClick = { tap.tap(); onEdit() },
+                        onClick = { tap.tap(); onOpenActions() },
                     ) {
                         MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)
                     }
@@ -305,6 +307,13 @@ internal fun ProfilePageScreen(
                     Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
+                        // Opaque first, then the accent over it. The accent is a translucent
+                        // gradient and the ring was 0.92, so the cover's bottom edge, which runs
+                        // straight through the photo, showed through both: the top half of his
+                        // face sat on the darker cover and the bottom half on the lighter body,
+                        // with a seam between them. A solid disc under the photo and an opaque
+                        // ring are what stop that edge showing through the avatar.
+                        .background(scheme.background)
                         .background(
                             Brush.linearGradient(
                                 listOf(
@@ -313,7 +322,7 @@ internal fun ProfilePageScreen(
                                 ),
                             ),
                         )
-                        .border(3.dp, if (isDark) Color(0xFF101016).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.92f), CircleShape)
+                        .border(3.dp, if (isDark) Color(0xFF101016) else Color.White, CircleShape)
                         .clickable { tap.tap(); onEdit() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -362,46 +371,9 @@ internal fun ProfilePageScreen(
             StatsRow(profile)
             Spacer(Modifier.height(11.dp))
 
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // Primary: the accent, filled, with its own shadow.
-                // Glass with the accent carried through it, not a painted blue pill: the bar, the
-                // cards and the mini player are all glass, and a solid pill read as another app.
-                GlassCard(
-                    Modifier.weight(1f).height(38.dp),
-                    corner = 19.dp,
-                    tint = androidx.compose.ui.graphics.Brush.linearGradient(
-                        listOf(scheme.primary.copy(alpha = 0.42f), scheme.primary.copy(alpha = 0.18f)),
-                    ),
-                ) {
-                    Box(
-                        Modifier.fillMaxSize().clickable { tap.tap(); onEdit() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            MochiLucideIcon("pencil", tint = scheme.onSurface, size = 15.dp)
-                            Spacer(Modifier.width(7.dp))
-                            Text(stringResource(R.string.profile_edit), style = ButtonStyle, color = scheme.onSurface)
-                        }
-                    }
-                }
-                // Secondary: glass.
-                GlassCard(Modifier.weight(1f).height(38.dp), corner = 19.dp) {
-                    Row(
-                        Modifier.fillMaxSize().clickable { tap.tap(); onShare() },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MochiLucideIcon("share", tint = scheme.onSurface, size = 15.dp)
-                        Spacer(Modifier.width(7.dp))
-                        Text(stringResource(R.string.profile_share), style = ButtonStyle, color = scheme.onSurface)
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(11.dp))
+            // The Edit profile and Share row that sat here is gone: both actions moved under the
+            // pencil at the top right, which opens a small sheet with the two of them. The body
+            // now goes from the stats straight to the tab strip.
             // His tab row: icons in a floating glass strip, the active one stronger with an
             // underline under it, not filled pills with words. The order is his (like, save,
             // repost, lock, grid); we have content for three of the five, and the two without a

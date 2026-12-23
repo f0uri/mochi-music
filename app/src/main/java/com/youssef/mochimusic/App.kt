@@ -198,6 +198,11 @@ internal fun MusicApp(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
         )
+        // The pencil's sheet: Edit profile and Share profile. Small, two rows, nothing else.
+        val profileActions = rememberMochiSheetState(
+            detents = listOf(MochiSheetDetent.Medium),
+            initial = MochiSheetDetent.Medium,
+        )
         val shareSheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
@@ -643,6 +648,7 @@ internal fun MusicApp(
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onShare = { requireSignIn { shareSheet.show() } },
                     onEdit = { requireSignIn { editProfileOpen = true } },
+                    onOpenActions = { requireSignIn { profileActions.show() } },
                     onPickCover = { requireSignIn { askForCover() } },
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
@@ -901,21 +907,29 @@ internal fun MusicApp(
             }
         }
 
-        MochiSheet(state = profileMenu, onDismiss = { profileMenu.hide() }) {
-            // Only what exists: no entry here opens anything that is not already in the app.
+        MochiSheet(state = profileActions, onDismiss = { profileActions.hide() }) {
+            // The pencil's sheet: his instruction, the two actions live under the pencil and the
+            // body goes from the stats straight to the tabs.
             MochiListSection {
                 MochiListRow(
                     title = stringResource(R.string.profile_edit),
                     leading = { MochiLucideIcon("pencil", size = 18.dp) },
                     chevron = true,
-                    onClick = { profileMenu.hide(); editProfile.show() },
+                    onClick = { profileActions.hide(); editProfile.show() },
                 )
                 MochiListRow(
                     title = stringResource(R.string.profile_share),
                     leading = { MochiLucideIcon("share", size = 18.dp) },
                     chevron = true,
-                    onClick = { profileMenu.hide(); shareSheet.show() },
+                    onClick = { profileActions.hide(); shareSheet.show() },
                 )
+            }
+        }
+
+        MochiSheet(state = profileMenu, onDismiss = { profileMenu.hide() }) {
+            // The left menu is the account's own: account and settings, then sign out. Edit and
+            // share are not here any more, they are under the pencil.
+            MochiListSection {
                 MochiListRow(
                     title = stringResource(R.string.account_title),
                     leading = { MochiLucideIcon("settings", size = 18.dp) },
