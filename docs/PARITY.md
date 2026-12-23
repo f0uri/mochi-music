@@ -156,3 +156,18 @@ One place, so the answer to "why is this missing" is written down before the tag
 | The nav bar's 24 above the bottom edge | The sheet measures 24 from the bottom of its own frame, which draws the home indicator itself. | 24 above the system's navigation inset, so the capsule clears the gesture area on a gesture-nav phone. | deliberate: the phone draws its own indicator, so copying the 24 literally would put the bar inside the gesture area |
 | The tab bar drawn on the pages | A-11-artist-light and A-12-artist-dark both draw the glass bar with Search active and the mini player above it | the same bar over artist, album, genre and the profile page | matches the sheet: the bar is drawn over the page, which is safe because the page is the only content composed under it |
 | What sits in the 24 below the capsule | sheet-silent: the sheet's frame draws its own home indicator there, so nothing shows | the bar's block fades the content out, background at 72% over the middle of the block and solid at the bottom edge | sheet-silent, added because on a phone the content scrolls through that gap and poster titles stayed legible right up to the capsule, which reads as a bar you can see through |
+
+## The nav bar is full width, and that is his instruction
+
+The sheet draws the bar as a 274 x 62 capsule, radius 31, 24 above the bottom edge. v0.7.0 drew
+exactly that, and he asked for the bar he had before it back, in his words: "نافيغاتور باس التي
+اخبرتك انها مدهشة واحببتها غيرتها". The app draws the library's wide bar instead: full width
+minus a 12 side inset, 62 high, three equal tabs, 8 above the system navigation inset. This is
+a deliberate departure from the sheet made on the owner's instruction, not a parity gap.
+
+## The notification's cover is unproven
+
+The media item now carries the catalog's cover (Playback.playAudio passes the track's artUrl to
+YtMusicPlayerFactory.mediaSource). Nothing has yet driven that path on a device: ShadeTest builds
+its own MediaItem, so its artwork assertion could not fail and was removed rather than left as a
+green light nobody can trust. The skip actions in the notification are asserted and real.

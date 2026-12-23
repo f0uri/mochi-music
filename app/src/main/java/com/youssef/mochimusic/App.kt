@@ -198,6 +198,13 @@ internal fun MusicApp(
         val account by auth.account.collectAsState()
         val syncState by driveSync.state.collectAsState()
 
+        var history by remember {
+            mutableStateOf<com.youssef.mochimusic.data.Loadable<List<Track>>>(
+                com.youssef.mochimusic.data.Loadable.Ready(
+                    com.youssef.mochimusic.data.PlayLog.recent(context),
+                ),
+            )
+        }
         var expanded by remember { mutableStateOf(startExpanded) }
         var openArtist by remember { mutableStateOf(openArtistOnStart) }
         var openGenre by remember { mutableStateOf<com.youssef.mochimusic.Category?>(openGenreOnStart) }
@@ -333,6 +340,10 @@ internal fun MusicApp(
 
         val onPlay: (Track, List<Track>, String) -> Unit = { track, list, name ->
             player.play(track, list, name)
+            // The Library is the record of what he listened to, so the record is written where
+            // listening starts.
+            runCatching { com.youssef.mochimusic.data.PlayLog.record(context, track) }
+            history = com.youssef.mochimusic.data.PlayLog.recent(context)
             expanded = true
         }
 
@@ -463,6 +474,7 @@ internal fun MusicApp(
                                 onSegmentChange = { librarySegment = it },
                                 grid = libraryGrid,
                                 onGridChange = { libraryGrid = it },
+                                history = history,
                                 liked = likedTracks,
                                 // The Library's two other segments read the same sources as Home and the
                                 // likes, so they carry that read's state instead of a flat empty list.

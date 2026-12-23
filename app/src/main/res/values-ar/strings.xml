@@ -46,8 +46,9 @@
     <string name="quality_lossless">جودة عالية</string>
 
     <string name="account_title">الحساب</string>
+    <string name="account_signed_in_as">مسجّل الدخول</string>
+    <string name="account_sign_out">خروج من الحساب</string>
     <string name="account_sign_in">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
-    <string name="account_sign_out">تسجيل الخروج</string>
     <string name="account_section_library">المكتبة</string>
     <string name="account_section_playback">التشغيل</string>
     <string name="account_sync">مزامنة المكتبة</string>

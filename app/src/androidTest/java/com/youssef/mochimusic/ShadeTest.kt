@@ -136,10 +136,11 @@ class ShadeTest {
             "the shade has no skip buttons: " + actions.joinToString { it.title?.toString() ?: "?" },
             actions.size >= 3,
         )
-        assertTrue(
-            "the notification has no cover art",
-            media?.notification?.getLargeIcon() != null,
-        )
+        // The cover is deliberately not asserted here. This test builds its own MediaItem and
+        // sets its own artwork, so a non-null largeIcon would prove media3 draws a URI the test
+        // handed it, not that the app ever supplies one. See PARITY.md: the cover is unproven
+        // until something drives the app's own mediaSource call.
+
         assertTrue("the notification left the shade when playback was paused", notifiedWhilePaused)
     }
 

@@ -39,6 +39,7 @@ internal fun ProfileSheet(
     onClose: () -> Unit,
 ) {
     val tap = rememberTap()
+    val scheme = MochiTheme.colorScheme
     val profileTitle = stringResource(R.string.profile_title)
 
     MochiSheetHeader(
@@ -67,10 +68,11 @@ internal fun ProfileSheet(
                     chevron = true,
                     onClick = { tap.tap(); onOpenProfile() },
                 )
+                // The address is not printed anywhere in the app: the row above already says who
+                // this is, and an email on screen reads as if the sign-in had not taken.
                 MochiListRow(
-                    title = account.displayName,
-                    // An address is a Latin run inside an Arabic line: pinned left to right.
-                    subtitle = com.youssef.mochimusic.bidiLtr(account.email),
+                    title = stringResource(R.string.account_signed_in_as),
+                    subtitle = if (displayName.isBlank()) account.displayName else displayName,
                     leading = { MochiAvatar(initials = account.initial, size = 34.dp) },
                 )
             }

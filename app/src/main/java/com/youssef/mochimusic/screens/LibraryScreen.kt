@@ -44,6 +44,7 @@ internal fun LibraryScreen(
     onSegmentChange: (Int) -> Unit,
     grid: Boolean,
     onGridChange: (Boolean) -> Unit,
+    history: Loadable<List<Track>> = Loadable.Ready(emptyList()),
     liked: Loadable<List<Track>>,
     albums: Loadable<List<AlbumUi>>,
     artists: Loadable<List<String>>,
@@ -80,6 +81,32 @@ internal fun LibraryScreen(
             }
         },
     ) {
+        // What he listened to, newest first, and nothing else: the segments that used to live
+        // here (playlists, albums, artists) are gone by his instruction.
+        when (history) {
+            is Loadable.Loading -> {
+                Spacer(Modifier.height(16.dp))
+                SkeletonGrid(rows = 2)
+            }
+            is Loadable.Failed -> RetryCard(onRetry = onRetry)
+            is Loadable.Ready -> if (history.value.isEmpty()) {
+                LibraryEmpty(R.string.library_empty)
+            } else {
+                MochiListSection(header = stringResource(R.string.library_recent)) {
+                    history.value.forEachIndexed { index, track ->
+                        TrackRow(
+                            title = track.title,
+                            artist = track.artist,
+                            seed = track.artSeed,
+                            artUrl = track.artUrl,
+                            index = index + 1,
+                            onClick = { onPlay(track, history.value, stringResource(R.string.library_recent)) },
+                        )
+                    }
+                }
+            }
+        }
+        if (false) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             MochiSegmentedControl(
                 selectedIndex = segment,
@@ -183,6 +210,8 @@ internal fun LibraryScreen(
         }
 
         Spacer(Modifier.height(bottomInset))
+        }
+
     }
 }
 

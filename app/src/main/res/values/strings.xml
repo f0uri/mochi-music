@@ -41,8 +41,9 @@
     <string name="quality_lossless">Lossless</string>
 
     <string name="account_title">Account</string>
-    <string name="account_sign_in">Sign in with Google</string>
+    <string name="account_signed_in_as">Signed in</string>
     <string name="account_sign_out">Sign out</string>
+    <string name="account_sign_in">Sign in with Google</string>
     <string name="account_section_library">Library</string>
     <string name="account_section_playback">Playback</string>
     <string name="account_sync">Library sync</string>
