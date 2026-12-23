@@ -4,8 +4,10 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.youssef.mochimusic.audio.PlaybackHolder
@@ -105,9 +107,6 @@ class ShotsTest {
             DebugFlags.librarySegment = if (what.startsWith("library")) 1 else 0
             DebugFlags.libraryGrid = what == "library-grid"
             DebugFlags.openShare = what == "share"
-            // The pencil's sheet, opened by the app's own flag: his instruction put edit and share
-            // there, so the shot that proves the body lost its button row also proves the sheet.
-            DebugFlags.openProfileActions = what == "profile-actions"
             // Page shots run over the leak sentinel: if any of them shows magenta, the page is
             // not opaque and check-shots.py fails the job.
             // Pages only: a sheet is translucent over the page behind it by design, so the
@@ -265,6 +264,22 @@ class ShotsTest {
                 title != null && rule.onAllNodesWithText(title, substring = true)
                     .fetchSemanticsNodes().isNotEmpty(),
             )
+        } else if (what == "profile-actions") {
+            // Open it the way he does: the pencil, then wait for the menu's own first row. The
+            // launch flag this used to use is gone, because the menu is the page's own surface now.
+            rule.onAllNodesWithTag("profile_edit_top")[0].performTouchInput { click() }
+            rule.waitForIdle()
+            val deadline = System.currentTimeMillis() + 8_000L
+            while (System.currentTimeMillis() < deadline) {
+                rule.waitForIdle()
+                if (rule.onAllNodesWithText(context.getString(R.string.profile_edit))
+                        .fetchSemanticsNodes().isNotEmpty()
+                ) {
+                    break
+                }
+                Thread.sleep(150)
+            }
+            Thread.sleep(1_000)
         } else if (what == "search" || what == "share") {
             Thread.sleep(1_500)
         } else if (what == "home") {
