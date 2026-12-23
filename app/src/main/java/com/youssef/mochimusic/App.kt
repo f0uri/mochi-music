@@ -473,6 +473,8 @@ internal fun MusicApp(
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onShare = { requireSignIn { shareSheet.show() } },
                     onEdit = { requireSignIn { editProfileOpen = true } },
+                    // The bar is drawn over this page, so its content area ends above it.
+                    bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -556,12 +558,13 @@ internal fun MusicApp(
             }
 
             // The sheet keeps the bar on the pages: A-11 and A-12 draw it with Search active and
-            // the mini player above it. So the bar is drawn over whatever is on screen, not only
+            // the mini player above it, and A-18-player-dark draws the player full screen with no
+            // bar at all, so the guard is !expanded rather than no bar on pages. So the bar is drawn over whatever is on screen, not only
             // over the tab screens. That is safe because the page is still the only content
             // composed: the leak the sentinel guards against came from the tab screen being
             // composed underneath a page, not from the bar, and a bar over a page has nothing
             // behind it but that page's own wash.
-            if (!DebugFlags.leakSentinel) {
+            if (!expanded && !DebugFlags.leakSentinel) {
                 // The sheet's frame draws its own home indicator under the bar, so nothing shows
                 // in the 24 below the capsule. A phone draws no indicator there and content
                 // scrolls through that gap, which reads as a bar you can see through: poster
