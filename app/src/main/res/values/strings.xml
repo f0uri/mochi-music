@@ -102,6 +102,7 @@
     <string name="artist_top_tracks">Top tracks</string>
     <string name="artist_albums">Albums</string>
     <string name="artist_no_tracks">No tracks found for this artist</string>
+    <string name="genre_no_tracks">No tracks found in this genre</string>
     <string name="update_downloading_percent">Downloading %1$d%%</string>
     <string name="update_downloading_bytes">Downloading %1$s MB</string>
     <string name="update_failed_http">Download failed: server answered %1$s</string>
@@ -111,7 +112,7 @@
     <string name="update_failed_other">Download failed: %1$s</string>
     <string name="update_open_release">Open release page</string>
     <string name="covers_diagnostic">Covers: %1$d loaded, %2$d failed %3$s</string>
-    <string name="entry_tagline">Your music, in one quiet place.</string>
+    <string name="entry_tagline">Your library, on every device.</string>
     <string name="entry_sign_in_google">Sign in with Google</string>
     <string name="entry_continue_guest">Continue as guest</string>
     <string name="profile_edit">Edit profile</string>
