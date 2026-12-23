@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.BigTitleStyle
 import com.youssef.mochimusic.CatalogMap
+import com.youssef.mochimusic.bidiLtr
 import com.youssef.mochimusic.microStyle
 import com.youssef.mochimusic.TimeStyle
 import com.youssef.mochimusic.TrackMetaStyle
@@ -250,7 +251,9 @@ private fun ProgressBlock(player: PlayerApi) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(CatalogMap.fmt(position), style = TimeStyle, color = scheme.onSurfaceVariant)
         Text(
-            "-" + CatalogMap.fmt((duration - position).coerceAtLeast(0L)),
+            // The minus and the number are one left-to-right run: in Arabic the bidi algorithm
+            // would otherwise move the hyphen to the wrong side of the digits.
+            bidiLtr("-" + CatalogMap.fmt((duration - position).coerceAtLeast(0L))),
             style = TimeStyle,
             color = scheme.onSurfaceVariant,
         )

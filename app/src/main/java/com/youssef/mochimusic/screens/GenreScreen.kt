@@ -117,7 +117,7 @@ internal fun GenreScreen(
                         // The artist page's empty state, unchanged: a play control over an empty
                         // list is a button that does nothing, so the control goes and the
                         // section label carries the line instead.
-                        SectionLabel(stringResource(R.string.artist_top_tracks))
+                        SectionLabel(stringResource(R.string.genre_top_tracks))
                         Spacer(Modifier.height(6.dp))
                         Text(
                             stringResource(R.string.genre_no_tracks),
