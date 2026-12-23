@@ -106,119 +106,13 @@ internal fun LibraryScreen(
                 }
             }
         }
-        if (false) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            MochiSegmentedControl(
-                selectedIndex = segment,
-                onSelect = {
-                    tap.tick()
-                    onSegmentChange(it)
-                },
-                items = persistentListOf(
-                    stringResource(R.string.section_playlists),
-                    stringResource(R.string.section_albums),
-                    stringResource(R.string.section_artists),
-                ),
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            RoundIconButton(
-                glyph = if (grid) "list" else "layout-grid",
-                onClick = { onGridChange(!grid) },
-                size = 34.dp,
-                iconSize = 16.dp,
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-
-        when (segment) {
-            0 -> when (liked) {
-                is Loadable.Loading -> {
-                    Spacer(Modifier.height(16.dp))
-                    SkeletonGrid(rows = 2)
-                }
-                is Loadable.Failed -> RetryCard(onRetry = onRetry)
-                is Loadable.Ready -> if (liked.value.isEmpty()) {
-                    LibraryEmpty(R.string.library_empty)
-                } else {
-                    MochiListSection(header = stringResource(R.string.library_liked)) {
-                        liked.value.forEach { track ->
-                            TrackRow(
-                                title = track.title,
-                                artist = track.artist,
-                                seed = track.artSeed,
-                                artUrl = track.artUrl,
-                                duration = CatalogMap.fmt(track.durationMs),
-                                onClick = { onPlay(track, liked.value, likedLabel) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            1 -> when (albums) {
-                is Loadable.Loading -> {
-                    Spacer(Modifier.height(16.dp))
-                    SkeletonGrid(rows = 2)
-                }
-                is Loadable.Failed -> RetryCard(onRetry = onRetry)
-                is Loadable.Ready -> if (grid) {
-                    PosterGrid(albums.value.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) {
-                        val album = albums.value.firstOrNull { a -> a.title == it.title }
-                        if (album != null) onOpenAlbum(album.id, album.title)
-                    }
-                } else {
-                    MochiListSection(header = stringResource(R.string.library_recent)) {
-                        albums.value.forEach { album ->
-                            MochiListRow(
-                                title = album.title,
-                                subtitle = album.artist,
-                                leading = { ArtThumb(album.artSeed, size = 34.dp, radius = 8.dp, artUrl = album.artUrl) },
-                                chevron = true,
-                                onClick = { onOpenAlbum(album.id, album.title) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            else -> when (artists) {
-                is Loadable.Loading -> {
-                    Spacer(Modifier.height(16.dp))
-                    SkeletonGrid(rows = 2)
-                }
-                is Loadable.Failed -> RetryCard(onRetry = onRetry)
-                is Loadable.Ready -> if (artists.value.isEmpty()) {
-                    LibraryEmpty(R.string.library_artists_empty)
-                } else {
-                    MochiListSection(header = stringResource(R.string.section_artists)) {
-                        artists.value.forEach { name ->
-                            MochiListRow(
-                                title = name,
-                                subtitle = stringResource(R.string.library_artist),
-                                leading = { ArtistCircle(CatalogMap.seed(name), size = 34.dp) },
-                                chevron = true,
-                                onClick = {
-                                    val first = likedTracks.firstOrNull { it.artist == name }
-                                    if (first != null) onPlay(first, likedTracks, name)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(bottomInset))
-        }
 
     }
 }
 
 /**
- * An empty tab says two things: what is missing and what will appear there. The sheet never
- * drew a library empty state, so both lines are the app's own, one title and one sentence,
- * the same shape the profile page's empties use.
+ * An empty Library says what is missing, in a few words. No sentence under it: he asked for a
+ * hint, not an explanation of the screen.
  */
 @Composable
 private fun LibraryEmpty(@androidx.annotation.StringRes title: Int) {
@@ -229,5 +123,6 @@ private fun LibraryEmpty(@androidx.annotation.StringRes title: Int) {
             style = MochiTheme.textStyles.subhead,
             color = scheme.onSurface,
         )
+        Spacer(Modifier.height(bottomInset))
     }
 }
