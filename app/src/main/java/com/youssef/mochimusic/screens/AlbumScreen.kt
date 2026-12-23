@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.Artwork
 import com.youssef.mochimusic.CatalogMap
@@ -64,6 +67,7 @@ internal fun AlbumScreen(
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scheme = MochiTheme.colorScheme
     val page = (state as? Loadable.Ready)?.value
     // The caller knows the album's name before the page is read, so the title stands while the
@@ -96,7 +100,12 @@ internal fun AlbumScreen(
                     tap.open()
                     onBack()
                 }) {
-                    MochiLucideIcon("chevron-left")
+                    // tokens.md section 10: chevrons mirror in RTL, so back points at the
+                    // leading edge, which is the right-hand side in Arabic.
+                    MochiLucideIcon(
+                        "chevron-left",
+                        modifier = Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f),
+                    )
                 }
             },
         ) {

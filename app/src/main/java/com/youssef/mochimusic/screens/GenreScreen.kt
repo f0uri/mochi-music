@@ -12,8 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.Category
@@ -59,6 +62,7 @@ internal fun GenreScreen(
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val name = stringResource(category.nameRes)
     val page = (state as? Loadable.Ready)?.value
     // The genre has no artwork of its own in the sheet, so the wash takes the genre's cover.
@@ -82,7 +86,12 @@ internal fun GenreScreen(
                     tap.open()
                     onBack()
                 }) {
-                    MochiLucideIcon("chevron-left")
+                    // tokens.md section 10: chevrons mirror in RTL, so back points at the
+                    // leading edge, which is the right-hand side in Arabic.
+                    MochiLucideIcon(
+                        "chevron-left",
+                        modifier = Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f),
+                    )
                 }
             },
         ) {

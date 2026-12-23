@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.ArtistCircle
 import com.youssef.mochimusic.ArtistUi
@@ -53,6 +56,7 @@ internal fun ArtistScreen(
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scheme = MochiTheme.colorScheme
 
     Column(modifier.fillMaxSize()) {
@@ -67,7 +71,12 @@ internal fun ArtistScreen(
                     tap.open()
                     onBack()
                 }) {
-                    MochiLucideIcon("chevron-left")
+                    // tokens.md section 10: chevrons mirror in RTL, so back points at the
+                    // leading edge, which is the right-hand side in Arabic.
+                    MochiLucideIcon(
+                        "chevron-left",
+                        modifier = Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f),
+                    )
                 }
             },
         ) {
