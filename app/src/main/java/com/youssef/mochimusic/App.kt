@@ -185,6 +185,9 @@ internal fun MusicApp(
         var artistToken by remember { mutableIntStateOf(0) }
         // The album page: which album is open, what the catalog said about it, and a retry token.
         var openAlbumPage by remember { mutableStateOf(openAlbumOnStart) }
+        // The name the caller already knows. The page shows it until its own title arrives, so the
+        // header is not blank while the album is loading and is not lost if the read fails.
+        var openAlbumTitle by remember { mutableStateOf("") }
         var albumPage by remember { mutableStateOf<com.youssef.mochimusic.data.Loadable<com.youssef.mochimusic.data.AlbumPageData>>(com.youssef.mochimusic.data.Loadable.Loading) }
         var albumToken by remember { mutableIntStateOf(0) }
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -261,7 +264,10 @@ internal fun MusicApp(
 
         // Tapping an album opens its page. Playing on the tap skipped the page the design draws
         // and jumped straight into the player; the page's own play control starts the album now.
-        val openAlbum: (String, String) -> Unit = { id, _ -> openAlbumPage = id }
+        val openAlbum: (String, String) -> Unit = { id, title ->
+            openAlbumPage = id
+            openAlbumTitle = title
+        }
         val retryAll: () -> Unit = { reloadToken++ }
         var librarySegment by rememberSaveable { mutableIntStateOf(initialLibrarySegment) }
         var libraryGrid by rememberSaveable { mutableStateOf(initialLibraryGrid) }
@@ -501,6 +507,7 @@ internal fun MusicApp(
                 val albumIsCurrent = albumReady?.tracks?.any { it.id == player.current?.id } == true
                 AlbumScreen(
                     state = albumPage,
+                    title = openAlbumTitle,
                     playing = albumIsCurrent && player.isPlaying,
                     onPlayAll = { tracks, name ->
                         if (albumIsCurrent) {
