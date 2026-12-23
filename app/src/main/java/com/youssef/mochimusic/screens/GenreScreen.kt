@@ -22,6 +22,7 @@ import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.Category
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
+import com.youssef.mochimusic.TrackMetaStyle
 import com.youssef.mochimusic.components.Divider
 import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.components.PlayButton
@@ -36,8 +37,10 @@ import com.youssef.mochimusic.data.GenrePageData
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiLargeTitleScaffold
+import ui.feice.mochi.theme.MochiTheme
 
 /**
  * A browse genre's page: its name, its top tracks, and the albums the catalog answers with.
@@ -62,6 +65,7 @@ internal fun GenreScreen(
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
+    val scheme = MochiTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val name = stringResource(category.nameRes)
     val page = (state as? Loadable.Ready)?.value
@@ -108,15 +112,26 @@ internal fun GenreScreen(
 
                 is Loadable.Ready -> {
                     val genre = state.value
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                        PlayButton(
-                            playing = playing,
-                            onClick = { onPlayAll(genre.tracks, name) },
-                            size = 56.dp,
+                    if (genre.tracks.isEmpty()) {
+                        // The artist page's empty state, unchanged: a play control over an empty
+                        // list is a button that does nothing, so the control goes and the
+                        // section label carries the line instead.
+                        SectionLabel(stringResource(R.string.artist_top_tracks))
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            stringResource(R.string.genre_no_tracks),
+                            style = TrackMetaStyle,
+                            color = scheme.onSurfaceVariant,
                         )
-                    }
+                    } else {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                            PlayButton(
+                                playing = playing,
+                                onClick = { onPlayAll(genre.tracks, name) },
+                                size = 56.dp,
+                            )
+                        }
 
-                    if (genre.tracks.isNotEmpty()) {
                         Spacer(Modifier.height(18.dp))
                         SectionLabel(stringResource(R.string.artist_top_tracks))
                         Spacer(Modifier.height(10.dp))
