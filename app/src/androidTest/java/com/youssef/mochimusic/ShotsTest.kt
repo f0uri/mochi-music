@@ -104,8 +104,10 @@ class ShotsTest {
             DebugFlags.openShare = what == "share"
             // Page shots run over the leak sentinel: if any of them shows magenta, the page is
             // not opaque and check-shots.py fails the job.
+            // Pages only: a sheet is translucent over the page behind it by design, so the
+            // sentinel would be visible through the sheet's own dim and mean nothing.
             DebugFlags.leakSentinel = what == "album" || what == "artist" || what == "genre" ||
-                what == "profile" || what == "share"
+                what == "profile"
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 

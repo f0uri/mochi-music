@@ -151,7 +151,6 @@ PAGE_SHOTS = [
     "shot-genre-en-light.png", "shot-genre-en-dark.png",
     "shot-profile-en-light.png", "shot-profile-en-dark.png",
     "shot-profile-ar-light.png", "shot-profile-ar-dark.png",
-    "shot-share-en-light.png", "shot-share-en-dark.png",
 ]
 MAGENTA = (255, 0, 255)
 MAGENTA_TOLERANCE = 40
