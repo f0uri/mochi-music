@@ -742,7 +742,12 @@ internal fun MusicApp(
                     // in the semantics tree (clearAndSetSemantics, so neither a test nor TalkBack
                     // finds its text) and not focusable.
                     Box(Modifier.fillMaxSize()) {
-                    for (tabIndex in 0..2) {
+                    // The screen on show is drawn last, so it is on top and receives a tap before
+                    // the hidden wrappers below it: a hidden screen that is drawn over the visible
+                    // one swallows the tap meant for it, which is how the smoke job's tap on Home
+                    // stopped reaching the app.
+                    val order = (0..2).filter { it != index } + index
+                    for (tabIndex in order) {
                         val shown = tabIndex == index
                         Box(
                             Modifier
