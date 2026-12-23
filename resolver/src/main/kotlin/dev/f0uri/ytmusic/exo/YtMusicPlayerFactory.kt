@@ -42,10 +42,14 @@ class YtMusicPlayerFactory(
 ) {
     private val appContext = context.applicationContext
 
+    // The block size is the request size: the cache opens the upstream once per block, so this
+    // is what makes one request carry a chunk rather than the whole song, with the difference
+    // that the cache knows a block boundary is not the end of the file.
     private val cache: SimpleCache = SimpleCache(
         cacheDir,
         LeastRecentlyUsedCacheEvictor(maxCacheBytes),
-        StandaloneDatabaseProvider(context.applicationContext)
+        StandaloneDatabaseProvider(context.applicationContext),
+        CHUNK_BYTES.toInt(),
     )
 
     fun mediaSourceFor(videoId: String): MediaSource =
@@ -122,14 +126,14 @@ class YtMusicPlayerFactory(
             } else {
                 audio
             }
-            val start = dataSpec.position.coerceAtLeast(0L)
-            val asked = if (dataSpec.length == androidx.media3.common.C.LENGTH_UNSET.toLong()) {
-                Long.MAX_VALUE
-            } else {
-                dataSpec.length
-            }
-            val span = minOf(CHUNK_BYTES, asked)
-            dataSpec.withUri(Uri.parse(fresh.url)).subrange(start, span)
+            // The URL changes and nothing else does. This used to cut the request to a chunk
+            // with subrange(start, span), and that is what he hears as the song cutting: subrange
+            // does not mean "ask for at most a chunk", it tells media3 the stream is that long.
+            // Everything above believed the file ended at the edge of every 512 KiB and reported
+            // EOFException at 31 seconds, then ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE further
+            // on. The chunking lives in the cache, which opens the upstream once per block and
+            // knows a block boundary is a request boundary, not the end of the track.
+            dataSpec.withUri(Uri.parse(fresh.url))
         }
 
         return CacheDataSource.Factory()

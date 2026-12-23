@@ -92,6 +92,105 @@ class ChunkedStreamTest {
         )
     }
 
+    /**
+     * The regression test for the cut he reported.
+     *
+     * A 512 KiB chunk at this bitrate is about eleven seconds of audio. The old source told the
+     * player the file ended at every chunk edge, so playback died just past eleven seconds with
+     * EOFException and never reached the end. Nothing here misbehaves: the server answers exactly
+     * what was asked for. Only a source that keeps the stream open past its own chunk survives.
+     */
+    @Test
+    fun playbackRunsPastTheFirstChunkToTheEndOfTheTrack() {
+        val played = playThrough(RecordingServer(toneFile().readBytes()))
+        assertTrue(
+            "playback stopped at ${played}ms, which is inside the first chunk: the source ended the " +
+                "stream at a chunk edge instead of asking for the next one",
+            played > 15_000L,
+        )
+    }
+
+    /**
+     * A short body at the chunk boundary: the server returns less than it was asked for, which a
+     * real CDN does. Playback must ask for the rest and carry on, not treat the short read as the
+     * end of the track.
+     */
+    @Test
+    fun aShortBodyAtAChunkBoundaryDoesNotEndPlayback() {
+        val bytes = toneFile().readBytes()
+        val played = playThrough(RecordingServer(bytes, shortFirstBody = 128 * 1024))
+        assertTrue(
+            "playback stopped at ${played}ms after the server returned a short body: a short read " +
+                "was taken as the end of the track instead of a reason to ask for the rest",
+            played > 15_000L,
+        )
+    }
+
+    /**
+     * A range answered with 416: the server refuses the range the player asked for. The read has
+     * to resume at the position rather than end the song.
+     */
+    @Test
+    fun aRangeAnsweredWith416DoesNotEndPlayback() {
+        val bytes = toneFile().readBytes()
+        val played = playThrough(RecordingServer(bytes, four16FirstRange = true))
+        assertTrue(
+            "playback stopped at ${played}ms after a 416: a refused range ended the track instead " +
+                "of being retried at the position",
+            played > 5_000L,
+        )
+    }
+
+    /** Plays the tone through the real player and the real chain, and reports how far it got. */
+    private fun playThrough(server: RecordingServer): Long {
+        val context = instrumentation.targetContext
+        val url = "http://127.0.0.1:" + server.port + "/tone.wav"
+        val resolver = object : TrackResolver {
+            override suspend fun resolve(track: Track): ResolvedAudio {
+                val now = System.currentTimeMillis()
+                return ResolvedAudio(
+                    videoId = "chunk-" + track.id,
+                    title = track.title,
+                    uploader = track.artist,
+                    durationSec = 45,
+                    url = url,
+                    itag = 140,
+                    mimeType = "audio/wav",
+                    bitrateKbps = 352,
+                    codec = "pcm",
+                    source = "chunk:local",
+                    resolvedAtMs = now,
+                    expiresAtMs = now + 3_600_000L,
+                    hasThrottleParam = false,
+                )
+            }
+        }
+        val track = Track("c2", "Long", "Gate", "Gate", 45_000L, 1)
+        lateinit var player: ExoMusicPlayer
+        instrumentation.runOnMainSync {
+            player = ExoMusicPlayer(context, resolver, File(context.cacheDir, "chunk-cache-" + server.port))
+        }
+        instrumentation.runOnMainSync { player.play(track, listOf(track), "Chunk test") }
+        val deadline = System.currentTimeMillis() + 40_000
+        var best = 0L
+        val at = LongArray(1)
+        val failed = BooleanArray(1)
+        while (System.currentTimeMillis() < deadline && best < 20_000L) {
+            Thread.sleep(200)
+            // runOnMainSync returns Unit, so the values come back through these.
+            instrumentation.runOnMainSync {
+                at[0] = player.positionMs
+                failed[0] = player.problem != null
+            }
+            if (at[0] > best) best = at[0]
+            if (failed[0] && best < 15_000L) break
+        }
+        println("chunk playback: position=${best}ms ranges=${server.ranges()}")
+        instrumentation.runOnMainSync { player.exo.release() }
+        server.close()
+        return best
+    }
+
     /** A 45 second mono 16-bit WAV: big enough that chunking has to show up in the requests. */
     private fun toneFile(): File {
         val context = instrumentation.targetContext
@@ -120,8 +219,20 @@ class ChunkedStreamTest {
     }
 }
 
-/** Serves one file over HTTP and records every byte range it was asked for. */
-private class RecordingServer(private val bytes: ByteArray) : Closeable {
+/**
+ * Serves one file over HTTP and records every byte range it was asked for.
+ *
+ * [shortFirstBody] cuts the first response short of what was asked for, and [four16FirstRange]
+ * answers the first ranged request with 416. Both are things a real CDN does, and both used to end
+ * the song, because the source above them treated either as the end of the file.
+ */
+private class RecordingServer(
+    private val bytes: ByteArray,
+    private val shortFirstBody: Int = 0,
+    private val four16FirstRange: Boolean = false,
+) : Closeable {
+
+    private var first = true
 
     private val socket = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
     private val seen = Collections.synchronizedList(mutableListOf<Pair<Long, Long>>())
@@ -162,15 +273,29 @@ private class RecordingServer(private val bytes: ByteArray) : Closeable {
                 }
             }
             if (ranged) synchronized(seen) { seen.add(start to end) }
-            val length = (end - start + 1).toInt().coerceAtLeast(0)
+            val isFirst = synchronized(this) { val was = first; first = false; was }
+            if (ranged && isFirst && four16FirstRange) {
+                val out = sock.getOutputStream()
+                out.write(
+                    ("HTTP/1.1 416 Range Not Satisfiable\r\n" +
+                        "Content-Range: bytes */" + bytes.size + "\r\n" +
+                        "Content-Length: 0\r\nConnection: close\r\n\r\n").toByteArray(),
+                )
+                out.flush()
+                return
+            }
+            var length = (end - start + 1).toInt().coerceAtLeast(0)
+            if (isFirst && shortFirstBody > 0) length = minOf(length, shortFirstBody)
             val header = buildString {
                 append(if (ranged) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
                 append("Content-Type: audio/wav\r\n")
                 append("Accept-Ranges: bytes\r\n")
                 append("Content-Length: ").append(length).append("\r\n")
                 if (ranged) {
-                    append("Content-Range: bytes ").append(start).append('-').append(end)
-                        .append('/').append(bytes.size).append("\r\n")
+                    // The short body says so in its own header: a Content-Range that promises
+                    // more than the body carries is a different bug from the one under test.
+                    append("Content-Range: bytes ").append(start).append('-')
+                        .append(start + length - 1).append('/').append(bytes.size).append("\r\n")
                 }
                 append("Connection: close\r\n\r\n")
             }
