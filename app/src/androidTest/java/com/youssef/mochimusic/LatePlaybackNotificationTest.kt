@@ -45,18 +45,10 @@ class LatePlaybackNotificationTest {
         // foreground by now. Either way the promise to the system has been answered.
         Thread.sleep(3_500)
 
-        instrumentation.runOnMainSync {
-            player.exo.setMediaItem(
-                MediaItem.Builder()
-                    .setUri(Uri.fromFile(tone))
-                    .setMediaMetadata(
-                        MediaMetadata.Builder().setTitle("Late check").setArtist("Mochi").build(),
-                    )
-                    .build(),
-            )
-            player.exo.prepare()
-            player.exo.play()
-        }
+        // The app's own path, after the service has already come and gone once.
+        DebugFlags.localAudioUrl = Uri.fromFile(tone).toString()
+        val track = Track("late", "Late check", "Mochi", "Mochi", 20_000L, 1)
+        instrumentation.runOnMainSync { player.play(track, listOf(track), "Late check") }
 
         val manager = context.getSystemService(NotificationManager::class.java)
         val deadline = System.currentTimeMillis() + 25_000

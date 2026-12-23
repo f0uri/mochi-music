@@ -69,29 +69,12 @@ class ShadeTest {
         // before playback began.
         notes.appendLine("service start: deferred until playback begins")
 
-        instrumentation.runOnMainSync {
-            player.exo.setMediaItem(
-                MediaItem.Builder()
-                    .setUri(Uri.fromFile(tone))
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle("Shade check")
-                            .setArtist("Mochi")
-                            // The same field the player now fills from the catalog's cover.
-                            .setArtworkUri(Uri.fromFile(artworkFile()))
-                            .build(),
-                    )
-                    .build(),
-            )
-            player.exo.prepare()
-            player.exo.play()
-        }
-        instrumentation.runOnMainSync {
-            androidx.core.content.ContextCompat.startForegroundService(
-                context,
-                Intent(context, PlaybackService::class.java),
-            )
-        }
+        // The app's own entry point, not the player underneath it: play() resolves, playAudio
+        // starts the service and media3 posts from the session. Driving exo directly measured a
+        // path the app never takes, which is why this test was green once and red twice.
+        DebugFlags.localAudioUrl = Uri.fromFile(tone).toString()
+        val shadeTrack = Track("shade", "Shade check", "Mochi", "Mochi", 20_000L, 1)
+        instrumentation.runOnMainSync { player.play(shadeTrack, listOf(shadeTrack), "Shade check") }
         val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
 
         // A media session service posts its notification when it goes to the foreground, and

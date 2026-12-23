@@ -3,6 +3,7 @@ package com.youssef.mochimusic
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -63,10 +64,12 @@ class SavedStoreTest {
         }
         rule.waitForIdle()
         Thread.sleep(1_500)
-        // Open the profile page the way a person does rather than assuming it starts open.
-        rule.onNodeWithTag("home_settings").performClick()
-        rule.waitForIdle()
-        Thread.sleep(800)
+        // This configuration opens the profile page on start; if it did not, go there from Home.
+        if (rule.onAllNodesWithTag("tab_saved").fetchSemanticsNodes().isEmpty()) {
+            runCatching { rule.onNodeWithTag("home_settings").performClick() }
+            rule.waitForIdle()
+            Thread.sleep(800)
+        }
         val empty = rule.activity.getString(R.string.profile_empty_saved)
         rule.onNodeWithTag("tab_saved").performClick()
         rule.waitForIdle()

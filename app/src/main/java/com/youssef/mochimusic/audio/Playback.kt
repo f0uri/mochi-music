@@ -416,7 +416,11 @@ internal class ExoMusicPlayer(
                 PlaybackTrace.resolveStart()
                 var failure: Throwable? = null
                 val audio = try {
-                    resolver.resolve(track)
+                    // The debug seam: a test hands back a local file here so play() runs exactly as
+                    // it does on a tap. Null in every release run.
+                    com.youssef.mochimusic.DebugFlags.localAudioUrl
+                        ?.let { local -> localResolved(track, local) }
+                        ?: resolver.resolve(track)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Throwable) {
@@ -450,6 +454,26 @@ internal class ExoMusicPlayer(
                 if (current?.id == track.id) resolving = false
             }
         }
+    }
+
+    /** A resolved stream backed by a local file, for the debug seam above and nothing else. */
+    private fun localResolved(track: Track, url: String): ResolvedAudio {
+        val now = System.currentTimeMillis()
+        return ResolvedAudio(
+            videoId = "local-" + track.id,
+            title = track.title,
+            uploader = track.artist,
+            durationSec = (track.durationMs / 1000L).toInt(),
+            url = url,
+            itag = 140,
+            mimeType = "audio/wav",
+            bitrateKbps = 352,
+            codec = "pcm",
+            source = "debug:local",
+            resolvedAtMs = now,
+            expiresAtMs = now + 3_600_000L,
+            hasThrottleParam = false,
+        )
     }
 
     /**

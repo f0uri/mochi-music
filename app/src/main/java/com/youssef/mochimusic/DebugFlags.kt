@@ -14,6 +14,16 @@ internal object DebugFlags {
     /** Debug builds only: open on Home instead of the profile page, for the frost shot. */
     var forceHome: Boolean = false
 
+    /**
+     * Debug builds only: a local audio file to hand back where the resolver would hand back a
+     * stream. It exists so a test can run the app's own play() end to end, resolve included,
+     * instead of driving the player directly and measuring a path the app never takes.
+     *
+     * Null in every release run. When it is null it is not read on any path that matters: the
+     * resolver is asked exactly as before.
+     */
+    var localAudioUrl: String? = null
+
     /** Debug builds only: open this album page on launch, so the shot needs no taps. */
     var openAlbumId: String? = null
 
