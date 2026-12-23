@@ -729,54 +729,11 @@ internal fun MusicApp(
                     // With the sentinel on there is no tab screen: the flat magenta field behind
                     // this is what a page that is not opaque would show through.
                     if (DebugFlags.leakSentinel) return@MochiTabScaffold
-                    // All three tab screens stay composed and the ones not selected are hidden.
-                    // A screen torn down on every switch loses its scroll position for good: the
-                    // saved offset comes back into a feed that has not loaded its pages yet and
-                    // is clamped to zero, which is a fix that looks right in a test and wrong in
-                    // the hand the first time he scrolls deep and comes back. Kept composed there
-                    // is no re-measure, no clamp and no reload, and the next tab is instant.
-                    //
-                    // Hidden means hidden on all four counts. Not drawn (alpha 0, so it cannot
-                    // bleed through a translucent surface above it), no taps (the wrapper eats
-                    // every pointer event in the Initial pass, before a child can act on it), not
-                    // in the semantics tree (clearAndSetSemantics, so neither a test nor TalkBack
-                    // finds its text) and not focusable.
-                    Box(Modifier.fillMaxSize()) {
-                    // The three screens keep their places in the composition, always in tab
-                    // order. Reordering them so the visible one is drawn last gave it the taps,
-                    // but it also moved every screen to a different slot on every switch, which
-                    // Compose treats as a different composable: the scrollable came back as a new
-                    // node, which is the failure the test reports. The order is fixed now and the
-                    // visible screen is lifted with zIndex instead.
-                    for (tabIndex in 0..2) {
-                        val shown = tabIndex == index
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .zIndex(if (shown) 1f else 0f)
-                                .graphicsLayer { alpha = if (shown) 1f else 0f }
-                                .then(
-                                    if (shown) Modifier
-                                    else Modifier
-                                        .clearAndSetSemantics { }
-                                        // Measured but placed nowhere: the screen keeps its size,
-                                        // so its scroll state is never clamped, while it is not
-                                        // drawn and not hit-testable - a wrapper that ate pointer
-                                        // events instead would swallow the taps meant for the
-                                        // screen on show underneath it.
-                                        .layout { measurable, constraints ->
-                                            val placeable = measurable.measure(constraints)
-                                            layout(placeable.width, placeable.height) { }
-                                        }
-                                        .focusProperties { canFocus = false },
-                                ),
-                        ) {
-                    tabStates.SaveableStateProvider(tabIndex) {
-                        when (tabIndex) {
+                    tabStates.SaveableStateProvider(index) {
+                        when (index) {
                             0 -> HomeScreen(
                                 state = home,
                                 scrollState = homeScroll,
-                                active = shown,
                                 onPlay = onPlay,
                                 onOpenAlbum = openAlbum,
                                 onRetry = retryAll,
@@ -817,9 +774,6 @@ internal fun MusicApp(
                                 initialScroll = initialLibraryScroll,
                             )
                         }
-                    }
-                        }
-                    }
                     }
 
                 }
