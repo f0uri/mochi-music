@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.collectAsState
 import com.youssef.mochimusic.audio.PlayerApi
 import com.youssef.mochimusic.auth.AuthGateway
@@ -741,16 +742,18 @@ internal fun MusicApp(
                     // in the semantics tree (clearAndSetSemantics, so neither a test nor TalkBack
                     // finds its text) and not focusable.
                     Box(Modifier.fillMaxSize()) {
-                    // The screen on show is drawn last, so it is on top and receives a tap before
-                    // the hidden wrappers below it: a hidden screen that is drawn over the visible
-                    // one swallows the tap meant for it, which is how the smoke job's tap on Home
-                    // stopped reaching the app.
-                    val order = (0..2).filter { it != index } + index
-                    for (tabIndex in order) {
+                    // The three screens keep their places in the composition, always in tab
+                    // order. Reordering them so the visible one is drawn last gave it the taps,
+                    // but it also moved every screen to a different slot on every switch, which
+                    // Compose treats as a different composable: the scrollable came back as a new
+                    // node, which is the failure the test reports. The order is fixed now and the
+                    // visible screen is lifted with zIndex instead.
+                    for (tabIndex in 0..2) {
                         val shown = tabIndex == index
                         Box(
                             Modifier
                                 .fillMaxSize()
+                                .zIndex(if (shown) 1f else 0f)
                                 .graphicsLayer { alpha = if (shown) 1f else 0f }
                                 .then(
                                     if (shown) Modifier
