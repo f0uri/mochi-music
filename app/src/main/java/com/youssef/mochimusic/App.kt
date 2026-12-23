@@ -564,7 +564,10 @@ internal fun MusicApp(
             // composed: the leak the sentinel guards against came from the tab screen being
             // composed underneath a page, not from the bar, and a bar over a page has nothing
             // behind it but that page's own wash.
-            if (!expanded && !DebugFlags.leakSentinel) {
+            // The sentinel does not hide the bar: the bar adds no magenta, so a page that is
+            // not opaque still shows the sentinel around it, and the sheet draws the bar on these
+            // pages, so the shots have to show it to be comparable.
+            if (!expanded) {
                 // The sheet's frame draws its own home indicator under the bar, so nothing shows
                 // in the 24 below the capsule. A phone draws no indicator there and content
                 // scrolls through that gap, which reads as a bar you can see through: poster
