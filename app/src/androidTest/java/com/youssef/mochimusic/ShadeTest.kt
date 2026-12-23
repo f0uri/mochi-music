@@ -89,6 +89,12 @@ class ShadeTest {
         // path the app never takes, which is why this test was green once and red twice.
         DebugFlags.localAudioUrl = Uri.fromFile(tone).toString()
         val shadeTrack = Track("shade", "Shade check", "Mochi", "Mochi", 20_000L, 1)
+        // The tone is six seconds long and the shade is read over about twenty-five, so without
+        // this the track ends first and the test measures a player that has stopped: the session
+        // is released, the notification goes with it, and the failure reads "no notification while
+        // a track plays" when there was simply no track playing any more. Repeating the one item
+        // keeps the premise true without touching what the test asserts.
+        onMain { player.exo.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE }
         instrumentation.runOnMainSync { player.play(shadeTrack, listOf(shadeTrack), "Shade check") }
         val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
 
