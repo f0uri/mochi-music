@@ -137,14 +137,16 @@ jobs:
             adb shell am start -n com.youssef.mochimusic/.MainActivity
             sleep 18
             adb exec-out screencap -p > out-entry.png || true
-            # A fresh install opens on the entry screen, so the first tap is Continue as guest,
-            # at the centre of that button on this emulator's 1080x1920 display. The first run of
-            # this job tapped a Home tile that was not there yet.
-            adb shell input tap 537 1686
+            # The taps are computed from the display the emulator actually has, not from an assumed
+            # one: the first two runs tapped coordinates outside a 320x640 screen and hit nothing.
+            SIZE=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
+            W=${SIZE%x*}
+            H=${SIZE#*x}
+            echo "display ${W}x${H}"
+            adb shell input tap $((W / 2)) $((H * 88 / 100))
             sleep 10
             adb exec-out screencap -p > out-home.png || true
-            # The first recent tile on Home.
-            adb shell input tap 150 400
+            adb shell input tap $((W / 4)) $((H / 5))
             sleep 12
             echo "=== diagnostics"
             adb shell run-as com.youssef.mochimusic cat files/playback-diagnostics.txt || true
