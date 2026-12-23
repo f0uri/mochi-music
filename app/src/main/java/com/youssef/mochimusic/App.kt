@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -254,6 +255,11 @@ internal fun MusicApp(
         var update by remember { mutableStateOf<UpdateInfo?>(null) }
         var updateBanner by remember { mutableStateOf<UpdateBannerState>(UpdateBannerState.Idle) }
         var profilePageOpen by remember { mutableStateOf(openProfilePageOnStart) }
+        // Home's scroll lives here rather than inside the screen. The screen is torn down when
+        // another tab is drawn, and its own rememberScrollState came back at the top with a new
+        // list node - which is what he sees as the feed jumping back after a tab switch. Held at
+        // this level and saved, the position is the same value when the screen is rebuilt.
+        val homeScroll = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
         var editProfileOpen by remember { mutableStateOf(false) }
         var shareOpen by remember { mutableStateOf(false) }
         var genreCovers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -722,6 +728,7 @@ internal fun MusicApp(
                         when (index) {
                             0 -> HomeScreen(
                                 state = home,
+                                scrollState = homeScroll,
                                 onPlay = onPlay,
                                 onOpenAlbum = openAlbum,
                                 onRetry = retryAll,
