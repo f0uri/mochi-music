@@ -11,6 +11,16 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   that URL (the visionOS client on the NewPipe path, the Oculus VR client on the InnerTube
   fallback). This is the only change in this version.
 
+## Fixed in the gate, and what the gate was doing
+
+- **The shade test lied three times tonight.** It decides whether the phone is showing a
+  notification by running `dumpsys notification` through grep on every poll. While the shade is
+  open that dump is slow enough to hit the shell timeout, and the exception was swallowed into
+  "0", so a notification that was posted read as "no notification while a track plays". It now
+  asks the NotificationManager directly. The other two lies were the app's: the media notification
+  was being overwritten by our own foreground placeholder, and the placeholder read "Mochi" where
+  the track should be.
+
 ## Known
 
 - **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
