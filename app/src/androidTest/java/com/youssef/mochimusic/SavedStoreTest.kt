@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.youssef.mochimusic.audio.PreviewPlayer
+import com.youssef.mochimusic.auth.PreviewAccount
+import com.youssef.mochimusic.auth.PreviewAuthGateway
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.data.SavedStore
@@ -59,6 +61,10 @@ class SavedStoreTest {
                 dark = true,
                 skipEntry = true,
                 checkUpdates = false,
+                // The profile page is only drawn for a signed-in account, so without this the page
+                // never opens and this test waits for a tab that could not be on screen. That is
+                // how he sees it too: the profile is behind the account.
+                auth = PreviewAuthGateway(PreviewAccount),
                 openProfilePageOnStart = true,
             )
         }
