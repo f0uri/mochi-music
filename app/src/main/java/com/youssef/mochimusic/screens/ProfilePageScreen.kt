@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -128,13 +130,26 @@ internal fun ProfilePageScreen(
 
     // The page is opaque against everything except its own wash: the wash is translucent, so
     // without this base the tab screen underneath showed through the profile.
+    // The status bar is drawn over the cover, so the controls have to clear it, and the cover
+    // has to be tall enough that the avatar clears the controls.
+    val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars
+        .asPaddingValues().calculateTopPadding()
+    val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val coverHeight = maxOf(screenWidth * 0.26f, topInset + 96.dp)
     Box(modifier.fillMaxSize().background(scheme.background)) {
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
 
         Column(Modifier.fillMaxSize().padding(bottom = bottomInset).verticalScroll(rememberScrollState())) {
             // His screenshot measures the cover at 281px of a 1080px width, 0.26, and it starts at
             // y=0 behind the status bar. Ours was a flat 200dp, about twice as tall.
-            Box(Modifier.fillMaxWidth().aspectRatio(1f / 0.26f)) {
+            //
+            // The cover is never shorter than the header needs, though. His controls sit inside
+            // the status bar inset and his avatar starts about 24dp below them; at 0.26 of the
+            // width on a phone those two collide, which is what the first shots showed, the
+            // avatar drawn over the chevron. So the height is the larger of the ratio and the room
+            // the header needs: inset + button row + a 24dp gap + the 27dp the avatar hangs below
+            // the edge.
+            Box(Modifier.fillMaxWidth().height(coverHeight)) {
                 if (profile.coverUrl != null) {
                     AsyncImage(
                         model = profile.coverUrl,
@@ -202,7 +217,7 @@ internal fun ProfilePageScreen(
                 // Alignment.TopStart in RTL would put this circle on the right, so the cover's
                 // controls are laid out left to right whatever the language.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 33.dp, start = 7.dp).testTag("profile_close")) {
+                    GlassCircle(Modifier.align(Alignment.TopStart).padding(top = topInset + 9.dp, start = 7.dp).testTag("profile_close")) {
                         Box(if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier) {
                             MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 17.dp)
                         }
@@ -211,7 +226,7 @@ internal fun ProfilePageScreen(
                     // ellipsis that opened nothing) are gone: the pencil is the edit action, and
                     // the chevron on the other side is this page's way out.
                     GlassCircle(
-                        Modifier.align(Alignment.TopEnd).padding(top = 33.dp, end = 7.dp).testTag("profile_edit_top"),
+                        Modifier.align(Alignment.TopEnd).padding(top = topInset + 9.dp, end = 7.dp).testTag("profile_edit_top"),
                         onClick = { tap.tap(); onEdit() },
                     ) {
                         MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)

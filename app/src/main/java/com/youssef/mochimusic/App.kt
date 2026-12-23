@@ -40,7 +40,6 @@ import com.youssef.mochimusic.auth.AuthGateway
 import com.youssef.mochimusic.auth.authGateway
 import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
-import com.youssef.mochimusic.data.AlbumUi
 import com.youssef.mochimusic.data.DriveSync
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
@@ -362,7 +361,7 @@ internal fun MusicApp(
                 }
                 scope.launch {
                     val seeds = runCatching {
-                        com.youssef.mochimusic.data.PlayLog.recent(context).map { it.artistName }
+                        com.youssef.mochimusic.data.PlayLog.recent(context).map { it.artist }
                     }.getOrDefault(emptyList()).filter { it.isNotBlank() }.distinct()
                     val next = catching { repository.homePage(page, seeds, onScreen) }
                         .getOrDefault(emptyList())

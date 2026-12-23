@@ -25,7 +25,7 @@ import com.youssef.mochimusic.components.RecentTile
 import com.youssef.mochimusic.components.RetryCard
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.SkeletonGrid
-import com.youssef.mochimusic.data.AlbumUi
+import com.youssef.mochimusic.AlbumUi
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
