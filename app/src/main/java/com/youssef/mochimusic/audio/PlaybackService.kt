@@ -109,8 +109,41 @@ class PlaybackService : MediaSessionService() {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             val player = PlaybackHolder.music
             // A resolve still in flight is playback on its way, not a service with nothing to do.
-            if (player?.isPlaying != true && player?.resolving != true) stopSelf()
+            if (player?.isPlaying != true && player?.resolving != true) leaveQuietly()
         }, 4_000L)
+    }
+
+    /**
+     * Leaves when there is nothing to play, without breaking the promise a foreground service start
+     * makes.
+     *
+     * startForegroundService obliges the service to call startForeground within about five seconds,
+     * and stopping first does not cancel that obligation: the system throws
+     * ForegroundServiceDidNotStartInTimeException into whatever runs next, which is exactly what
+     * the gate caught in ShadeTest. So the service takes the foreground with a silent placeholder
+     * and removes it in the same breath. Nothing is left in the shade.
+     */
+    private fun leaveQuietly() {
+        runCatching {
+            val channelId = "session-start"
+            val manager = getSystemService(android.app.NotificationManager::class.java)
+            if (manager.getNotificationChannel(channelId) == null) {
+                manager.createNotificationChannel(
+                    android.app.NotificationChannel(
+                        channelId,
+                        "Playback",
+                        android.app.NotificationManager.IMPORTANCE_LOW,
+                    ),
+                )
+            }
+            val placeholder = android.app.Notification.Builder(this, channelId)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle("Mochi")
+                .build()
+            startForeground(PLACEHOLDER_NOTIFICATION_ID, placeholder)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
+        stopSelf()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -179,6 +212,7 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val STOP_ACTION = "com.youssef.mochimusic.STOP"
+        const val PLACEHOLDER_NOTIFICATION_ID = 41
     }
 }
 
