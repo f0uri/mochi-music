@@ -81,6 +81,7 @@ import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.navigation.MochiTabReselectHandler
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.navigation.MochiTabScaffold
@@ -582,6 +583,17 @@ internal fun MusicApp(
                         expanded = false
                     },
                 ) { index ->
+                    // A tap on the tab that is already selected does not come back through
+                    // onSelect: the scaffold reports a change, and there is no change. It calls a
+                    // reselect handler instead, so a page open over the tab closes here and the
+                    // tap lands on the tab's root - his words, and the case he hits most.
+                    MochiTabReselectHandler {
+                        profilePageOpen = false
+                        openArtist = null
+                        openGenre = null
+                        openAlbumPage = null
+                        expanded = false
+                    }
                     // Each tab's saveable state, scroll included, is kept across a switch: the
                     // screens are torn down when another tab is drawn, and rememberSaveable only
                     // survives while something holds its saved values.
