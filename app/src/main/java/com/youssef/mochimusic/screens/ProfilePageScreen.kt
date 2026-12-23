@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -142,15 +143,28 @@ internal fun ProfilePageScreen(
                     // passes no cover, so this is the state the page is actually in, not a corner
                     // case. The pill has nothing behind it yet: there is no cover picker in the app.
                     Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.linearGradient(
-                                listOf(
-                                    scheme.primary.copy(alpha = 0.62f),
-                                    scheme.primary.copy(alpha = 0.22f),
-                                    Color(0xFF7A5CFF).copy(alpha = 0.46f),
+                        Modifier.fillMaxSize().drawBehind {
+                            // base.py draws this cover gradient at 150deg, which is measured
+                            // clockwise from "up"; Compose's default linearGradient is 135, so the
+                            // direction is worked out here rather than left to the default.
+                            val angle = Math.toRadians(150.0)
+                            val dx = kotlin.math.sin(angle).toFloat()
+                            val dy = -kotlin.math.cos(angle).toFloat()
+                            val reach = kotlin.math.abs(dx) * size.width + kotlin.math.abs(dy) * size.height
+                            val start = Offset(size.width / 2f - dx * reach / 2f, size.height / 2f - dy * reach / 2f)
+                            val end = Offset(size.width / 2f + dx * reach / 2f, size.height / 2f + dy * reach / 2f)
+                            drawRect(
+                                Brush.linearGradient(
+                                    listOf(
+                                        scheme.primary.copy(alpha = 0.62f),
+                                        scheme.primary.copy(alpha = 0.22f),
+                                        Color(0xFF7A5CFF).copy(alpha = 0.46f),
+                                    ),
+                                    start = start,
+                                    end = end,
                                 ),
-                            ),
-                        ),
+                            )
+                        },
                         contentAlignment = Alignment.Center,
                     ) {
                         MochiLucideIcon("image", tint = Color.White.copy(alpha = 0.30f), size = 76.dp)
@@ -188,11 +202,14 @@ internal fun ProfilePageScreen(
                     Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    // The sheet draws an image control for the cover and a "..." overflow. The
+                    // pencil it used to draw was the same action as Edit profile below, and the
+                    // six-dot grip is not a control the sheet has.
                     GlassCircle(onClick = { tap.tap(); onEdit() }) {
-                        MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)
+                        MochiLucideIcon("image", tint = scheme.onSurface, size = 17.dp)
                     }
                     GlassCircle(onClick = { tap.tap(); onShare() }) {
-                        MochiLucideIcon("grip-vertical", tint = scheme.onSurface, size = 17.dp)
+                        MochiLucideIcon("ellipsis", tint = scheme.onSurface, size = 17.dp)
                     }
                 }
 
@@ -211,7 +228,9 @@ internal fun ProfilePageScreen(
                     Text(
                         profile.displayName,
                         style = NameStyle,
-                        color = Color.White,
+                        // tokens.md: --label, which is #0a0a0c in light and #fff in dark. White in
+                        // both modes put his own name on a cover fade that reaches near-white.
+                        color = scheme.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -231,7 +250,11 @@ internal fun ProfilePageScreen(
                         .align(Alignment.BottomStart)
                         .padding(start = 16.dp)
                         .offset(y = 46.dp)
-                        .size(92.dp)
+                        .size(92.dp),
+                ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
@@ -260,6 +283,22 @@ internal fun ProfilePageScreen(
                             style = TextStyle(fontSize = 30.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
                             color = Color.White,
                         )
+                    }
+                }
+                    // The sheet's camera chip: 28 at radius 14, a 2dp white .94 ring, a 14 plus,
+                    // its end 3 past the photo's and 2 above its bottom.
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 3.dp, y = (-2).dp)
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(scheme.primary)
+                            .border(2.dp, Color.White.copy(alpha = 0.94f), CircleShape)
+                            .clickable { tap.tap(); onEdit() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MochiLucideIcon("plus", tint = Color.White, size = 14.dp)
                     }
                 }
             }

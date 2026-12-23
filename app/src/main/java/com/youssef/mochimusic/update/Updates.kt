@@ -73,29 +73,39 @@ internal object Updates {
      * The check, with "could not tell" kept separate from "nothing newer".
      *
      * It asks the release page for its redirect first: github.com/<owner>/<repo>/releases/latest
-     * lands on .../releases/tag/<tag>, which needs no API and costs nothing against the anonymous
-     * quota. Only when that tag is newer does it spend an API call on the asset URL, so the common
-     * case, an up-to-date install on a throttled network, never touches api.github.com at all.
+     * answers 301 or 302 with a Location of .../releases/tag/<tag>, which needs no API and costs
+     * nothing against the anonymous quota. The Location header is read directly with redirects
+     * off, the way [download] does it: HttpURLConnection is not guaranteed to update its own URL
+     * to the redirect target, and betting on that would have made every launch answer "unknown".
+     *
+     * Only when that tag is newer does it spend one API call, for the APK asset and the release's
+     * own versionCode. A release that states a versionCode wins over the tag: a republished tag
+     * with a higher code is a newer build, and the tag alone would call it current.
      */
     suspend fun checkDetailed(current: String, currentVersionCode: Int = -1): UpdateCheck =
         withContext(Dispatchers.IO) {
             val tag = runCatching {
                 val conn = URL(RELEASE_PAGE).openConnection() as HttpURLConnection
-                conn.instanceFollowRedirects = true
+                conn.instanceFollowRedirects = false
                 conn.connectTimeout = 4_000
                 conn.readTimeout = 4_000
                 conn.setRequestProperty("User-Agent", "MochiMusic")
-                conn.connect()
-                val landed = conn.url.toString()
+                val code = conn.responseCode
+                val location = conn.getHeaderField("Location")
                 conn.disconnect()
-                Regex("/releases/tag/(.+)$").find(landed)?.groupValues?.getOrNull(1)
-            }.getOrNull() ?: return@withContext UpdateCheck.Unknown("the release page did not answer")
+                if (code in 300..399 && !location.isNullOrBlank()) {
+                    Regex("/releases/tag/(.+)$").find(location)?.groupValues?.getOrNull(1)
+                } else {
+                    null
+                }
+            }.getOrNull() ?: return@withContext UpdateCheck.Unknown("the release page did not point at a tag")
 
-            val readable = numeric(tag.removePrefix("v")) != null
-            if (!readable) return@withContext UpdateCheck.Unknown("the release tag '$tag' cannot be read")
+            if (numeric(tag) == null) {
+                return@withContext UpdateCheck.Unknown("the release tag '$tag' cannot be read")
+            }
             if (!isNewer(tag, current)) return@withContext UpdateCheck.Current
 
-            val apk = runCatching {
+            val release = runCatching {
                 val conn = URL("https://api.github.com/repos/$REPO/releases/latest")
                     .openConnection() as HttpURLConnection
                 conn.connectTimeout = 4_000
@@ -104,7 +114,8 @@ internal object Updates {
                 conn.setRequestProperty("User-Agent", "MochiMusic")
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 conn.disconnect()
-                val assets = JSONObject(body).optJSONArray("assets")
+                val json = JSONObject(body)
+                val assets = json.optJSONArray("assets")
                 var url: String? = null
                 for (i in 0 until (assets?.length() ?: 0)) {
                     val asset = assets!!.getJSONObject(i)
@@ -113,45 +124,17 @@ internal object Updates {
                         break
                     }
                 }
-                url
-            }.getOrNull() ?: return@withContext UpdateCheck.Unknown("$tag is out but its asset could not be read")
+                url to versionCodeIn(json.optString("body"))
+            }.getOrNull() ?: return@withContext UpdateCheck.Unknown("$tag is out but its release could not be read")
 
+            val apk = release.first
+                ?: return@withContext UpdateCheck.Unknown("$tag is out but carries no APK asset")
+            val remoteCode = release.second
+            if (remoteCode != null && currentVersionCode >= 0 && remoteCode <= currentVersionCode) {
+                return@withContext UpdateCheck.Current
+            }
             UpdateCheck.Available(UpdateInfo(tag, apk))
         }
-
-    @Suppress("unused")
-    private suspend fun checkByApi(current: String, currentVersionCode: Int = -1): UpdateInfo? = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = URL("https://api.github.com/repos/$REPO/releases/latest")
-                .openConnection() as HttpURLConnection
-            conn.connectTimeout = 4000
-            conn.readTimeout = 4000
-            conn.setRequestProperty("Accept", "application/vnd.github+json")
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            conn.disconnect()
-
-            val json = JSONObject(body)
-            val tag = json.optString("tag_name").removePrefix("v")
-            val assets = json.optJSONArray("assets") ?: return@runCatching null
-            var apk: String? = null
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                val name = asset.optString("name")
-                if (name.endsWith(".apk")) {
-                    apk = asset.optString("browser_download_url")
-                    break
-                }
-            }
-            if (apk == null || tag.isBlank()) return@runCatching null
-            val remoteCode = versionCodeIn(json.optString("body"))
-            val newer = if (remoteCode != null && currentVersionCode >= 0) {
-                remoteCode > currentVersionCode
-            } else {
-                isNewer(tag, current)
-            }
-            if (newer) UpdateInfo(tag, apk) else null
-        }.getOrNull()
-    }
 
     /** "versionCode: 11" in the release body, when the release states one. */
     private fun versionCodeIn(body: String): Int? =
