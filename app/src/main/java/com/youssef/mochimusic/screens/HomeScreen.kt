@@ -78,7 +78,7 @@ internal fun HomeScreen(
     // "it stayed where I left it" and a list that jumps to the first card.
     var savedOffset by rememberSaveable { mutableFloatStateOf(0f) }
     LaunchedEffect(active) {
-        if (active) snapshotFlow { scrollState.value }.collect { savedOffset = it }
+        if (active) snapshotFlow { scrollState.value }.collect { savedOffset = it.toFloat() }
     }
     LaunchedEffect(active) {
         if (!active || savedOffset <= 0f) return@LaunchedEffect
