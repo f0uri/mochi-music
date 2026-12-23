@@ -1,9 +1,7 @@
 package com.youssef.mochimusic.screens
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +27,6 @@ import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.TrackMetaStyle
-import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
 import com.youssef.mochimusic.components.RetryCard

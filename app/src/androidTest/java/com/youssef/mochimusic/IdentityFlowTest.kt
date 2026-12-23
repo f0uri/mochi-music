@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -113,15 +114,15 @@ class IdentityFlowTest {
         // carries a zero-sized overflow button: tapping its centre taps nothing, which is what the
         // measurement showed (bounds 0,0,0,0 before and after a swipe, and no menu row after the
         // tap). Take the first button that actually has a size.
-        val menus = rule.onAllNodesWithTag("poster_menu")
-        val bounds = (0 until menus.fetchSemanticsNodes().size).map {
-            menus[it].fetchSemanticsNode().boundsInRoot.toString()
-        }
-        println("MOCHI poster menus: $bounds")
-        val tappable = (0 until menus.fetchSemanticsNodes().size).firstOrNull {
-            menus[it].fetchSemanticsNode().boundsInRoot.width > 0f
-        } ?: throw AssertionError("no poster menu has a size: $bounds")
-        menus[tappable].performTouchInput { click() }
+        // The page ends its content above the bar, so the grid's first row starts below the fold
+        // and the overflow button has no visible bounds until it is scrolled to. The measurement
+        // from gate 51243767469: without the inset the buttons are 24x24 at y 564 and 565 on a
+        // 616-tall window, which is behind the bar; with it they are clipped to nothing.
+        val menu = rule.onAllNodesWithTag("poster_menu")[0]
+        menu.performScrollTo()
+        rule.waitForIdle()
+        println("MOCHI poster menu after scroll: " + menu.fetchSemanticsNode().boundsInRoot)
+        menu.performTouchInput { click() }
         waitFor("the item menu") { exists(text(R.string.menu_repost)) }
         rule.onNodeWithText(text(R.string.menu_repost)).performClick()
         waitFor("the reposted line") { exists(text(R.string.profile_reposted_by)) }

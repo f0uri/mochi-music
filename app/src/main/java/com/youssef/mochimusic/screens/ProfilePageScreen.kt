@@ -109,6 +109,9 @@ internal fun ProfilePageScreen(
     onToggleLike: (String) -> Unit,
     onShare: () -> Unit,
     onEdit: () -> Unit,
+    // The bar is drawn over this page and its glass samples the wash rather than what is behind
+    // it, so a row that scrolls under it is hidden rather than frosted: the content ends above it.
+    bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
@@ -124,7 +127,7 @@ internal fun ProfilePageScreen(
     Box(modifier.fillMaxSize().background(scheme.background)) {
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
 
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().padding(bottom = bottomInset).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(200.dp)) {
                 if (profile.coverUrl != null) {
                     AsyncImage(
