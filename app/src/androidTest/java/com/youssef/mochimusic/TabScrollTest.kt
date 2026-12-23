@@ -42,8 +42,13 @@ class TabScrollTest {
 
     // Home's own list, found by a section only Home draws: the library scaffold keeps a tab you
     // have visited in composition, so "the first scrollable on screen" is not necessarily Home's.
+    // Unmerged: in the merged tree the labels are folded into the list itself and there is no
+    // descendant left to match on, which is why the tagged and the merged attempts found nothing.
     private fun homeList() = rule
-        .onAllNodes(hasScrollAction() and hasAnyDescendant(hasText(text(R.string.section_made_for_you))))
+        .onAllNodes(
+            hasScrollAction() and hasAnyDescendant(hasText(text(R.string.section_made_for_you))),
+            useUnmergedTree = true,
+        )
         .onFirst()
 
     private fun homeScrollOffset(): Float =
