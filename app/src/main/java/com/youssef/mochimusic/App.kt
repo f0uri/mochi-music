@@ -586,6 +586,11 @@ internal fun MusicApp(
         MochiSheet(state = shareSheet, onDismiss = { shareSheet.hide() }) {
             com.youssef.mochimusic.screens.ShareSheet(
                 handle = accountHandle.orEmpty(),
+                // The card the sheet draws carries the account, so it gets the name the app
+                // actually knows: the profile's, else the signed-in account's. Nothing is
+                // invented when there is no account.
+                displayName = accountName?.ifBlank { null } ?: account?.displayName.orEmpty(),
+                photoUrl = profilePhotoUrl,
                 link = com.youssef.mochimusic.update.Updates.RELEASE_PAGE,
                 onCopy = {
                     runCatching {
