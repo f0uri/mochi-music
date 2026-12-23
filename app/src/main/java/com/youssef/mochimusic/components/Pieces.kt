@@ -78,31 +78,17 @@ internal data class PosterUi(
 @Composable
 internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     val scheme = MochiTheme.colorScheme
-    val shape = MochiRoundedRectangle(12.dp)
-    // base.py .seclabel: a 12dp pill, 6/11 padding, on a tinted pane with a 1px edge. Light is a
-    // white pane with a white edge and a soft drop; dark is a near-black pane with a faint edge.
-    val fill = if (scheme.isDark) Color(0xFF1A1A22).copy(alpha = 0.46f) else Color.White.copy(alpha = 0.72f)
-    val edge = if (scheme.isDark) Color.White.copy(alpha = 0.16f) else Color.White
-    Box(
-        modifier
-            .then(
-                if (scheme.isDark) Modifier
-                else Modifier.shadow(
-                    elevation = 6.dp,
-                    shape = shape,
-                    ambientColor = Color(0xFF1E1E46).copy(alpha = 0.08f),
-                    spotColor = Color(0xFF1E1E46).copy(alpha = 0.08f),
-                ),
-            )
-            .clip(shape)
-            .background(fill)
-            .border(1.dp, edge, shape)
-            .padding(horizontal = 11.dp, vertical = 6.dp),
-    ) {
+    // base.py .seclabel: a 12dp pill, 6/11 padding, on a tinted pane with a 1px edge. The pane
+    // was a flat near-black fill in dark and a flat white one in light, which is the "flat dark
+    // chip" he pointed at on the search screen. It is the app's glass card now, the same surface
+    // as every other chip and sheet, so the chip belongs to the screen instead of sitting on it.
+    // His instruction beats the sheet here; PARITY records it as his call.
+    GlassCard(modifier, corner = 12.dp) {
         Text(
             text.uppercase(),
             style = microStyle(),
             color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
         )
     }
 }
