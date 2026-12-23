@@ -109,17 +109,18 @@ class IdentityFlowTest {
         // 6. An item's menu opens, and Repost marks the item and says who reposted it.
         rule.onNodeWithTag("tab_liked").performClick()
         waitFor("the liked grid again") { exists("Song 1") }
-        // The sheet lets the grid run under the bar (A-64 draws posters behind it), so on this
-        // page the first row's overflow button can sit behind the bar and a tap there belongs to
-        // the bar. Scroll the page up the way a thumb would, then tap.
         // The page composes more than one grid, and a poster in a segment that is not laid out
         // carries a zero-sized overflow button: tapping its centre taps nothing, which is what the
         // measurement showed (bounds 0,0,0,0 before and after a swipe, and no menu row after the
         // tap). Take the first button that actually has a size.
         val menus = rule.onAllNodesWithTag("poster_menu")
-        val tappable = (0 until menus.fetchSemanticsNodes().size).first {
-            menus[it].fetchSemanticsNode().boundsInRoot.width > 0f
+        val bounds = (0 until menus.fetchSemanticsNodes().size).map {
+            menus[it].fetchSemanticsNode().boundsInRoot.toString()
         }
+        println("MOCHI poster menus: $bounds")
+        val tappable = (0 until menus.fetchSemanticsNodes().size).firstOrNull {
+            menus[it].fetchSemanticsNode().boundsInRoot.width > 0f
+        } ?: throw AssertionError("no poster menu has a size: $bounds")
         menus[tappable].performTouchInput { click() }
         waitFor("the item menu") { exists(text(R.string.menu_repost)) }
         rule.onNodeWithText(text(R.string.menu_repost)).performClick()

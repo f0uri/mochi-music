@@ -109,8 +109,6 @@ internal fun ProfilePageScreen(
     onToggleLike: (String) -> Unit,
     onShare: () -> Unit,
     onEdit: () -> Unit,
-    // The nav bar is drawn over this page, so the scrolling content ends above it.
-    bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
@@ -126,7 +124,7 @@ internal fun ProfilePageScreen(
     Box(modifier.fillMaxSize().background(scheme.background)) {
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
 
-        Column(Modifier.fillMaxSize().padding(bottom = bottomInset).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(200.dp)) {
                 if (profile.coverUrl != null) {
                     AsyncImage(

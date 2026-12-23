@@ -473,8 +473,6 @@ internal fun MusicApp(
                     onToggleLike = { id -> requireSignIn { scope.launch { library.toggleLike(id) } } },
                     onShare = { requireSignIn { shareSheet.show() } },
                     onEdit = { requireSignIn { editProfileOpen = true } },
-                    // The bar is drawn over this page, so its content area ends above it.
-                    bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
