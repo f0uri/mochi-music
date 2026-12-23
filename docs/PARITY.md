@@ -68,9 +68,15 @@ system accent on Android (`DynamicColorScheme.android.kt`, `SystemColor.system_p
 On a phone whose system accent is not blue, every accent use in the app (tab pill, toggles, links,
 update banner, play button) changes colour with it.
 
-Pinning the accent to the sheet's value is a `Theme.kt` change and a decision, not a value fix, so it
-is open rather than done. The play button stays on the app's single accent so there are not two blues
-in one screen.
+Pinned as of the theme commit: `MochiAppTheme` (Theme.kt) takes the library's iOS scheme and writes
+tokens.md section 1's values over it, so `primary` and its container are `#0A84FF` dark / `#007AFF`
+light, `surfaceTint` follows the accent, and `onSurface`, `onSurfaceVariant`, `outline` and `error`
+are the sheet's. Not pinned, deliberately: the surface ladder and the containers below primary,
+because the sheet's page is the artwork wash and tokens.md gives no page value. A teal tint on a shot
+after this is a named role rather than a mystery.
+
+Measured before the pin, for the record, from the profile screenshots: `#0091FF` dark / `#0088FF`
+light, i.e. the system accent.
 
 ## A standing constraint on proof
 

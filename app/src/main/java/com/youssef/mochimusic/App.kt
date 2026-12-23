@@ -66,7 +66,6 @@ import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.icons.MochiLucideIcon
-import ui.feice.mochi.ios.MochiIosTheme
 import ui.feice.mochi.navigation.MochiTabScaffold
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
@@ -116,7 +115,7 @@ internal fun MusicApp(
     }
     if (!entered) {
         val entryScope = rememberCoroutineScope()
-        MochiIosTheme(isDark = isDark, textStyles = TightTextStyles) {
+        MochiAppTheme(isDark = isDark) {
             Box(Modifier.fillMaxSize()) {
                 com.youssef.mochimusic.components.ArtworkWash(artUrl = null)
                 com.youssef.mochimusic.screens.EntryScreen(
@@ -138,7 +137,7 @@ internal fun MusicApp(
         return
     }
 
-    MochiIosTheme(isDark = isDark, textStyles = TightTextStyles) {
+    MochiAppTheme(isDark = isDark) {
         val homeLabel = stringResource(R.string.tab_home)
         val searchLabel = stringResource(R.string.tab_search)
         val libraryLabel = stringResource(R.string.tab_library)
