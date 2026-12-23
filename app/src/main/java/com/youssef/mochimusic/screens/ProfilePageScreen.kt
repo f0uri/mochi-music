@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -197,26 +198,31 @@ internal fun ProfilePageScreen(
 
                 // The sheet draws a back chevron here, not a down chevron, and chevrons mirror in
                 // RTL (tokens.md section 10), so the glyph flips instead of pointing the wrong way.
-                GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 33.dp, start = 7.dp).testTag("profile_close")) {
-                    Box(if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier) {
-                        MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 17.dp)
+                // His rule: the controls keep their sides in Arabic and only the text mirrors.
+                // Alignment.TopStart in RTL would put this circle on the right, so the cover's
+                // controls are laid out left to right whatever the language.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 33.dp, start = 7.dp).testTag("profile_close")) {
+                        Box(if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier) {
+                            MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 17.dp)
+                        }
                     }
-                }
-                // His layout: one control on the leading edge, the pencil on the trailing one.
-                // The two extra circles that used to sit here (a cover-image control and an
-                // ellipsis that opened nothing) are gone: the pencil is the edit action, and the
-                // chevron on the other side is this page's way out.
-                GlassCircle(
-                    Modifier.align(Alignment.TopEnd).padding(top = 33.dp, end = 7.dp).testTag("profile_edit_top"),
-                    onClick = { tap.tap(); onEdit() },
-                ) {
-                    MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)
+                    // The two extra circles that used to sit here (a cover-image control and an
+                    // ellipsis that opened nothing) are gone: the pencil is the edit action, and
+                    // the chevron on the other side is this page's way out.
+                    GlassCircle(
+                        Modifier.align(Alignment.TopEnd).padding(top = 33.dp, end = 7.dp).testTag("profile_edit_top"),
+                        onClick = { tap.tap(); onEdit() },
+                    ) {
+                        MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)
+                    }
                 }
 
                 // Name and handle stacked beside the avatar and vertically centred with it, as
                 // one block: his correction, twice, that they sit beside the photo and not under
                 // it. The avatar stays on the left in both directions, so this block is laid out
                 // from the leading edge in both; only the text inside follows the language.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column(
                     Modifier
                         .align(Alignment.BottomStart)
@@ -224,6 +230,7 @@ internal fun ProfilePageScreen(
                         .offset(y = 18.dp),
                     verticalArrangement = Arrangement.Top,
                 ) {
+                CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // After the name in both directions, which is where the sheet's own Arabic
                     // render puts it: A-101-profile-badge-light-ar.jpg draws the badge at the left
@@ -255,8 +262,11 @@ internal fun ProfilePageScreen(
                     color = scheme.onSurfaceVariant,
                 )
                 }
+                }
+                }
 
                 // The photo straddles the edge: half above, half below, on the leading side.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Box(
                     Modifier
                         .align(Alignment.BottomStart)
@@ -313,6 +323,7 @@ internal fun ProfilePageScreen(
                         MochiLucideIcon("plus", tint = Color.White, size = 14.dp)
                     }
                 }
+                }
             }
 
             // The avatar hangs 0.07 of the width below the cover edge; the block beside it ends
@@ -368,6 +379,8 @@ internal fun ProfilePageScreen(
             // section behind them are not drawn, because a tab that opens nothing is the dead
             // control he already complained about.
             GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(52.dp), corner = 26.dp) {
+                // His icon order does not mirror in Arabic: heart first, grid last, both ways.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -382,6 +395,7 @@ internal fun ProfilePageScreen(
                     TabItem("library", "tab_published", tab == ProfileTab.Published, Modifier.weight(1f)) {
                         tap.tick(); tab = ProfileTab.Published
                     }
+                }
                 }
             }
 
@@ -493,6 +507,8 @@ private fun GlassCircle(
 @Composable
 private fun StatsRow(profile: ProfileUi) {
     val scheme = MochiTheme.colorScheme
+    // Forced left to right, so "right-aligned" means the right edge in Arabic too.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.End),
@@ -501,6 +517,7 @@ private fun StatsRow(profile: ProfileUi) {
         Stat(abbreviate(profile.liked.toLong()), stringResource(R.string.profile_stat_liked), scheme)
         Stat(abbreviate(profile.followers), stringResource(R.string.profile_stat_followers), scheme)
         Stat(abbreviate(profile.downloaded.toLong()), stringResource(R.string.profile_stat_downloaded), scheme)
+    }
     }
 }
 
