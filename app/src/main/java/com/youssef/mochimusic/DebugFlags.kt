@@ -16,4 +16,7 @@ internal object DebugFlags {
 
     /** Debug builds only: open this album page on launch, so the shot needs no taps. */
     var openAlbumId: String? = null
+
+    /** Debug builds only: open this artist page on launch, for the same reason. */
+    var openArtist: com.youssef.mochimusic.ArtistUi? = null
 }

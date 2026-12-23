@@ -125,6 +125,8 @@ jobs:
             adb shell am force-stop com.youssef.mochimusic
             adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
             adb shell am force-stop com.youssef.mochimusic
+            adb shell am instrument -w -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
+            adb shell am force-stop com.youssef.mochimusic
             adb shell am instrument -w -e class com.youssef.mochimusic.ShadeTest com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner || true
             adb shell cmd uimode night yes
             sleep 3

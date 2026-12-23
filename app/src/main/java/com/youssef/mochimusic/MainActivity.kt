@@ -67,8 +67,9 @@ class MainActivity : ComponentActivity() {
                 // only ever set by the instrumentation test.
                 skipEntry = previewAccount && !DebugFlags.forceEntry,
                 openProfilePageOnStart = previewAccount && !DebugFlags.forceEntry && !DebugFlags.forceHome &&
-                    DebugFlags.openAlbumId == null,
+                    DebugFlags.openAlbumId == null && DebugFlags.openArtist == null,
                 openAlbumOnStart = if (BuildConfig.DEBUG) DebugFlags.openAlbumId else null,
+                openArtistOnStart = if (BuildConfig.DEBUG) DebugFlags.openArtist else null,
                 forceEntry = BuildConfig.DEBUG && DebugFlags.forceEntry,
                 auth = if (previewAccount) {
                     remember {

@@ -41,6 +41,17 @@ class ShotsTest {
             DebugFlags.forceHome = what == "home"
             // The album page opens on launch with a real album from the catalog, so the shot
             // needs no taps and no playback: the page supplies its own cover to the wash.
+            DebugFlags.openArtist = if (what == "artist") {
+                runBlocking {
+                    runCatching {
+                        val page = MusicRepository().home()
+                        val name = page.madeForYou.firstOrNull()?.artist ?: return@runCatching null
+                        MusicRepository().search(name).artists.firstOrNull()
+                    }.getOrNull()
+                }
+            } else {
+                null
+            }
             DebugFlags.openAlbumId = if (what == "album") {
                 runBlocking {
                     runCatching { MusicRepository().home().madeForYou.firstOrNull()?.id }.getOrNull()
@@ -56,6 +67,7 @@ class ShotsTest {
             DebugFlags.forceEntry = false
             DebugFlags.forceHome = false
             DebugFlags.openAlbumId = null
+            DebugFlags.openArtist = null
         }
     }
 
@@ -76,8 +88,8 @@ class ShotsTest {
             // whether the glass is actually frosting it. The tab label is always there; the
             // catalog needs a moment after it.
             "home" -> context.getString(R.string.tab_home)
-            // The album page covers the tab bar, so wait on nothing and let it settle instead.
-            "album" -> null
+            // These pages cover the tab bar, so wait on nothing and let them settle instead.
+            "album", "artist" -> null
             else -> context.getString(R.string.profile_share)
         }
         if (label != null) {
@@ -89,7 +101,7 @@ class ShotsTest {
             }
         }
         rule.waitForIdle()
-        if (what == "album") {
+        if (what == "album" || what == "artist") {
             // The catalog read is what the page waits on; give it time and then let it settle.
             Thread.sleep(6_000)
         } else if (what == "home") {
