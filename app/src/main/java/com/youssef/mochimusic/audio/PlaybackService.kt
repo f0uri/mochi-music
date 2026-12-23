@@ -187,6 +187,10 @@ class PlaybackService : MediaSessionService() {
             val alreadyPosted = manager.activeNotifications.any {
                 it.packageName == packageName && it.id != PLACEHOLDER_NOTIFICATION_ID
             }
+            PlaybackDiagnostics.record(
+                "session service | placeholder decision alreadyPosted=$alreadyPosted " +
+                    "active=${manager.activeNotifications.map { it.id to it.packageName }}",
+            )
             if (alreadyPosted) return
             val channelId = PLACEHOLDER_CHANNEL
             if (manager.getNotificationChannel(channelId) == null) {
@@ -229,6 +233,12 @@ class PlaybackService : MediaSessionService() {
 
     /** media3 has posted the real notification: the stand-in goes. */
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        // Recorded because a shade with only our placeholder in it means media3 never posted, and
+        // nothing in the app could say whether this was called at all. The gate pulls the file.
+        PlaybackDiagnostics.record(
+            "session service | onUpdateNotification startInForeground=$startInForegroundRequired " +
+                "placeholder=$placeholderShown",
+        )
         super.onUpdateNotification(session, startInForegroundRequired)
         if (placeholderShown) {
             runCatching {
