@@ -16,14 +16,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.youssef.mochimusic.ArtistCircle
@@ -43,7 +40,6 @@ import com.youssef.mochimusic.data.ArtistPageData
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiCompactTitleScaffold
 import ui.feice.mochi.theme.MochiTheme
 
@@ -67,7 +63,6 @@ internal fun ArtistScreen(
     modifier: Modifier = Modifier,
 ) {
     val tap = rememberTap()
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scheme = MochiTheme.colorScheme
 
     Column(modifier.fillMaxSize()) {

@@ -114,9 +114,17 @@ class IdentityFlowTest {
         // The sheet lets the grid run under the bar (A-64 draws posters behind it), so on this
         // page the first row's overflow button can sit behind the bar and a tap there belongs to
         // the bar. Scroll the page up the way a thumb would, then tap.
+        val beforeTap = rule.onAllNodesWithTag("poster_menu")[0].fetchSemanticsNode().boundsInRoot
         rule.onRoot().performTouchInput { swipeUp() }
         rule.waitForIdle()
+        val afterSwipe = rule.onAllNodesWithTag("poster_menu")[0].fetchSemanticsNode().boundsInRoot
+        println("MOCHI bounds before=$beforeTap afterSwipe=$afterSwipe root=${rule.onRoot().fetchSemanticsNode().boundsInRoot}")
         rule.onAllNodesWithTag("poster_menu")[0].performTouchInput { click() }
+        rule.waitForIdle()
+        println(
+            "MOCHI afterTap repost=${exists(text(R.string.menu_repost))} " +
+                "like=${exists(text(R.string.menu_like))} save=${exists(text(R.string.menu_save))}",
+        )
         waitFor("the item menu") { exists(text(R.string.menu_repost)) }
         rule.onNodeWithText(text(R.string.menu_repost)).performClick()
         waitFor("the reposted line") { exists(text(R.string.profile_reposted_by)) }
