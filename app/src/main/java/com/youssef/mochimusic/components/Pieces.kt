@@ -117,7 +117,20 @@ internal fun PosterCard(
     val source = remember { MutableInteractionSource() }
     // The design draws a poster as a glass card with the art inset inside it, so the frost ring
     // around the cover is part of the card, not a gap.
-    GlassCard(modifier, corner = 20.dp) {
+    //
+    // His instruction: the cards that carry a cover, its name and its artist are glass and
+    // floating, with a transparent background. The pane is a light tint rather than the 72% white
+    // the default card uses, so the wash reads through the card and the title and the artist sit
+    // on glass instead of on a white tile. The rim, the hairline and the shadow are the card's
+    // own, which is what makes it float.
+    val cardScheme = MochiTheme.colorScheme
+    val posterTint = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = if (cardScheme.isDark) 0.10f else 0.24f),
+            Color.White.copy(alpha = if (cardScheme.isDark) 0.04f else 0.10f),
+        ),
+    )
+    GlassCard(modifier, corner = 20.dp, tint = posterTint) {
         Column(
             Modifier
                 .clickable(interactionSource = source, indication = null) {
