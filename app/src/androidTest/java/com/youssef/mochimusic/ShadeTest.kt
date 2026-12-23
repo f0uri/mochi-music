@@ -94,7 +94,10 @@ class ShadeTest {
         // is released, the notification goes with it, and the failure reads "no notification while
         // a track plays" when there was simply no track playing any more. Repeating the one item
         // keeps the premise true without touching what the test asserts.
-        onMain { player.exo.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE }
+        // The app's own control, not the player underneath it: two cycles take it Off -> All ->
+        // One, which is exactly what a listener does with the repeat button. Reaching into exo
+        // would pass today and lie the day the app's repeat stops meaning the same thing.
+        onMain { player.cycleRepeat(); player.cycleRepeat() }
         instrumentation.runOnMainSync { player.play(shadeTrack, listOf(shadeTrack), "Shade check") }
         val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
 

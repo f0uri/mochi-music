@@ -1,3 +1,45 @@
+# Mochi Music 0.10.0
+
+The song does not stop, and the app is glass.
+
+## What this version is for
+
+Two things, and one of them is not a design change even though it looks like one.
+
+**The cut is fixed.** A CDN that answers a request with a shorter body than it was asked for used
+to end the track: the player learned the length of the song from the first response, so a short
+first body became the whole song. A source between the cache and the network now reports the real
+length from the response's own Content-Range and keeps asking for the rest when a body ends early.
+Two regression tests cover it - a short body at a chunk boundary, and a range answered with 416 -
+and the first one failed at 2,980 ms on every build before this one.
+
+**Every surface in the app is see-through for the first time.** Every card used to paint the page
+colour underneath itself before drawing anything, so nothing behind a card was ever visible
+through it and the count of genuinely see-through surfaces was zero. That fill is gone. One card
+keeps it, deliberately: the album card, because he asked for that card to stay exactly as it is in
+0.9.0.
+
+## In this version
+
+- **The stream survives a short body.** See above.
+- **The cache still works.** The fix costs one extra small request per track, which is what keeps
+  the disk cache able to recognise what it already holds, so a replay does not go back to the
+  network.
+- **The bar is the library's again, with its movement**, at his instruction, and the two controls
+  at the top of Home and the one in the Library header are glass rather than flat grey discs.
+- **Now playing is water.** The cover is a floating glass card - artwork under a pane, a rim that
+  catches the light along the top edge, a soft shadow - and the transport and quality capsules are
+  the same family below it.
+- **The error log lives on the phone.** The last 50 errors and playback failures are kept across
+  restarts and sent best effort, with a switch in the account sheet that says what leaves the
+  phone. When the Worker route exists they go out on their own.
+- **Edge to edge**, with the system bar icons following the app's theme rather than the phone's.
+
+## Known
+
+- The album card is opaque on purpose, as above.
+- The bar's own active indicator is drawn by the design library, so it is the library's grey.
+
 # Mochi Music 0.9.0
 
 A song no longer stops on its own, and the profile page is rebuilt to his own measurements.
