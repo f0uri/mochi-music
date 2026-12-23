@@ -78,6 +78,7 @@ private val TabStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp, fontWei
 private val TileTitleStyle = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
 private val TileMetaStyle = TextStyle(fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium)
 private val CountStyle = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium)
+private val RepostedByStyle = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal)
 private val EmptyTitleStyle = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
 private val EmptyBodyStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
 
@@ -316,6 +317,8 @@ internal fun ProfilePageScreen(
                                             liked = true,
                                             reposted = track.id in reposted,
                                             saved = track.id in saved,
+                                            profileName = profile.displayName,
+                                            profilePhotoUrl = profile.photoUrl,
                                             onLike = { tap.tap(); onToggleLike(track.id) },
                                             onRepost = { tap.tap(); reposted = reposted.toggle(track.id) },
                                             onSave = { tap.tap(); saved = saved.toggle(track.id) },
@@ -419,6 +422,8 @@ private fun ProfileTile(
     liked: Boolean,
     reposted: Boolean,
     saved: Boolean,
+    profileName: String,
+    profilePhotoUrl: String?,
     onLike: () -> Unit,
     onRepost: () -> Unit,
     onSave: () -> Unit,
@@ -514,8 +519,14 @@ private fun ProfileTile(
                     corner = 16.dp,
                 ) {
                     Column(Modifier.padding(vertical = 4.dp)) {
-                        MenuRow(stringResource(R.string.menu_like), liked) { tap.tap(); onLike(); menuOpen = false }
-                        MenuRow(stringResource(R.string.menu_repost), reposted) { tap.tap(); onRepost(); menuOpen = false }
+                        MenuRow(
+                            label = stringResource(if (liked) R.string.menu_unlike else R.string.menu_like),
+                            checked = liked,
+                        ) { tap.tap(); onLike(); menuOpen = false }
+                        MenuRow(
+                            label = stringResource(if (reposted) R.string.menu_unrepost else R.string.menu_repost),
+                            checked = reposted,
+                        ) { tap.tap(); onRepost(); menuOpen = false }
                         MenuRow(stringResource(R.string.menu_save), saved) { tap.tap(); onSave(); menuOpen = false }
                     }
                 }
@@ -526,12 +537,45 @@ private fun ProfileTile(
         Text(track.title, style = TileTitleStyle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(1.dp))
         Text(track.artist, style = TileMetaStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The sheet's own line: the reposter's 22dp avatar, then the label at 11/14 in label2.
+        // No handle, because on your own profile the reposter is you.
         if (reposted) {
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                com.youssef.mochimusic.components.RepostMark(tint = scheme.primary, size = 10.dp)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.profile_reposted_by), style = CountStyle, color = scheme.primary)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(scheme.primary.copy(alpha = 0.70f), scheme.primary.copy(alpha = 0.34f)),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (profilePhotoUrl != null) {
+                        AsyncImage(
+                            model = profilePhotoUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text(
+                            com.youssef.mochimusic.initialsOf(profileName),
+                            style = TextStyle(fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.profile_reposted_by),
+                    style = RepostedByStyle,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

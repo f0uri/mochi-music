@@ -139,10 +139,12 @@
     <string name="share_via">مشاركة عبر…</string>
     <string name="share_on_mochi">على &#x2066;Mochi Music&#x2069;</string>
     <string name="share_no_web_profile">&#x2066;Mochi&#x2069; ماعندهاش صفحة على الويب، لهادا غادي تتشارك اسمك ورابط التطبيق.</string>
-    <string name="menu_like">إعجاب</string>
+    <string name="menu_like">أعجبني</string>
+    <string name="menu_unlike">إلغاء الإعجاب</string>
     <string name="menu_repost">إعادة نشر</string>
-    <string name="menu_save">حفظ</string>
-    <string name="profile_reposted_by">أعاد النشر @f0uri</string>
+    <string name="menu_unrepost">إلغاء النشر</string>
+    <string name="menu_save">حفظ فالمكتبة</string>
+    <string name="profile_reposted_by">عاود نشرها</string>
     <string name="edit_profile_title">تعديل الملف</string>
     <string name="edit_profile_name_label">الاسم</string>
     <string name="edit_profile_name_placeholder">اسمك</string>

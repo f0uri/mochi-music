@@ -135,9 +135,11 @@
     <string name="share_on_mochi">on Mochi Music</string>
     <string name="share_no_web_profile">Mochi has no web profile yet, so this shares your handle and the app link.</string>
     <string name="menu_like">Like</string>
+    <string name="menu_unlike">Unlike</string>
     <string name="menu_repost">Repost</string>
-    <string name="menu_save">Save</string>
-    <string name="profile_reposted_by">Reposted by @f0uri</string>
+    <string name="menu_unrepost">Undo repost</string>
+    <string name="menu_save">Save to Library</string>
+    <string name="profile_reposted_by">Reposted by</string>
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_name_label">Name</string>
     <string name="edit_profile_name_placeholder">Your name</string>
