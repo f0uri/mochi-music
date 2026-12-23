@@ -217,3 +217,11 @@ the queue; the service stops on that record. Repeat stays ExoPlayer's own loop.
 The end state is the queue living in the player through `setMediaItems`, which makes gapless
 playback and the notification's skip buttons one thing instead of two workarounds. That is a
 structural change and it is not in this release.
+
+## The Home recent tiles are glass, and that is his instruction
+
+base.py draws the recent tile with no background at all: the art and the title sit straight on the
+wash. The tiles are glass capsules now. That is a deliberate departure from the sheet made on his
+instruction that the whole app is glass and only a surface with a reason is opaque, not a parity
+match. The two surfaces that stay solid are the accent ones, the album's play control and the
+accent Edit profile button, because they are the actions those pages exist for.
