@@ -2,6 +2,8 @@
 # One instrument run, checked. The emulator action runs each script line in its own shell, so
 # the check lives in a file instead of a function.
 set -u
+# Each call stands alone: the app is stopped first so every shot starts from a cold process.
+adb shell am force-stop com.youssef.mochimusic || true
 adb shell am instrument -w "$@" com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.log 2>&1
 rc=$?
 tail -40 /tmp/instrument.log
