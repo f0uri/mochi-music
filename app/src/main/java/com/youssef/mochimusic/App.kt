@@ -92,7 +92,6 @@ private val BarMargin = 10.dp
 /** The mini player's side inset, tokens.md: 14 on each side. */
 private val MiniPlayerSideInset = 14.dp
 
-@Composable
 /**
  * runCatching, with one difference that matters: a cancelled coroutine stays cancelled.
  *
