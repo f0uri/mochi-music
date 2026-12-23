@@ -8,13 +8,34 @@ on:
 permissions:
   contents: write
 
-env:
-  VERSION_NAME: "0.6.3"
-  TAG: "v0.6.3"
-
+# The version is not written here. It is read from the module that ships it, so a release
+# cannot be labelled with a number the APK does not carry: the workflow said 0.6.3 while the
+# app was 0.8.0, and the asset, the tag and the notes all repeated the wrong number.
 jobs:
+  version:
+    name: version from gradle
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.read.outputs.name }}
+      code: ${{ steps.read.outputs.code }}
+      tag: ${{ steps.read.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
+          CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -1)
+          if [ -z "$NAME" ] || [ -z "$CODE" ]; then
+            echo "could not read versionName/versionCode from app/build.gradle.kts"; exit 1
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NAME" >> "$GITHUB_OUTPUT"
+          echo "version $NAME ($CODE)"
+
   apk:
     name: release APK (JDK 17, Group B)
+    needs: [version]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -139,7 +160,7 @@ jobs:
 
   release:
     name: publish
-    needs: [apk]
+    needs: [version, apk]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -147,15 +168,45 @@ jobs:
         with:
           path: artifacts
 
+      # The APK being built is not the release condition: the emulator gate is. A publish that
+      # only waits for the APK shipped a build whose own tests were red.
+      - name: Wait for the gate on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$GITHUB_SHA"
+          for i in $(seq 1 90); do
+            json=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=gate.yml --commit "$sha" --limit 1 --json status,conclusion)
+            status=$(printf '%s' "$json" | jq -r '.[0].status // "missing"')
+            conclusion=$(printf '%s' "$json" | jq -r '.[0].conclusion // ""')
+            if [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then echo "gate green on $sha"; exit 0; fi
+              echo "gate is '$conclusion' on $sha; not publishing"; exit 1
+            fi
+            echo "gate on $sha: $status ($i/90)"
+            sleep 30
+          done
+          echo "gate did not finish within 45 minutes; not publishing"; exit 1
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+          VERSION_CODE: ${{ needs.version.outputs.code }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           mkdir -p out
           cp artifacts/apk/*.apk "out/mochi-music-${VERSION_NAME}.apk"
           if compgen -G "artifacts/screenshots/*.png" > /dev/null; then cp artifacts/screenshots/*.png out/; else echo "no renders this run; publishing the APK alone"; fi
+          # The notes are a file, not a paragraph buried in this workflow: the old one still
+          # described 0.6.2 two releases later. A release with no file says only what it is.
+          if [ -f docs/RELEASE_NOTES.md ]; then
+            NOTES=(--notes-file docs/RELEASE_NOTES.md)
+          else
+            NOTES=(--notes "Mochi Music $VERSION_NAME, version code $VERSION_CODE.")
+          fi
           gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           gh release create "$TAG" out/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Mochi Music $VERSION_NAME" \
-            --notes "Mochi Music 0.6.2. Real catalog from Deezer, real audio through the bundled YouTube resolver, playback that survives leaving the app (media session, notification, lock screen, audio focus, pauses when headphones come out). Search answers a name search in music-app order: artists first with photos, then albums, then songs, and an artist opens a page with their top tracks and albums. Every playback failure says what happened, in Arabic or English, instead of blaming the connection. Proven in CI on an Android 14 emulator: the player and disk-cache chain decodes a served file, reaches READY, advances, and replays from cache without refetching; chart albums carry cover URLs and the image loader fetches them. Not proven in CI: live YouTube resolution (YouTube refuses cloud IPs with a sign-in bot check) and audible playback, which only a phone on a normal network can prove."
+            --title "Mochi Music $VERSION_NAME (version code $VERSION_CODE)" \
+            "${NOTES[@]}"
