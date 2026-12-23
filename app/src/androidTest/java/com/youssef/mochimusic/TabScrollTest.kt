@@ -1,0 +1,85 @@
+package com.youssef.mochimusic
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.youssef.mochimusic.audio.PreviewPlayer
+import com.youssef.mochimusic.data.HomeData
+import com.youssef.mochimusic.data.Loadable
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Switching tabs and coming back keeps the tab where it was.
+ *
+ * The sheet's nav bar replaced the library's tab scaffold, which kept all three screens composed.
+ * Ours draws one screen at a time, so each tab's scroll has to be held somewhere else. This
+ * scrolls Home, leaves for Library, comes back, and fails unless Home is still scrolled.
+ */
+@RunWith(AndroidJUnit4::class)
+class TabScrollTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val tracks = (1..8).map { i ->
+        Track("t$i", "Song $i", "Artist $i", "Album", 180_000L, i)
+    }
+
+    private fun text(id: Int) = rule.activity.getString(id)
+
+    private fun homeScrollOffset(): Float {
+        val node = rule.onAllNodes(hasScrollAction()).onFirst().fetchSemanticsNode()
+        return node.config[SemanticsProperties.VerticalScrollAxisRange].value()
+    }
+
+    @Test
+    fun aTabKeepsItsScrollAcrossASwitch() {
+        rule.setContent {
+            MusicApp(
+                player = PreviewPlayer(initialQueue = tracks),
+                initialHome = Loadable.Ready(
+                    HomeData(
+                        shortcuts = tracks,
+                        madeForYou = tracks.map {
+                            AlbumUi(id = it.id, title = it.title, artist = it.artist, year = "2024", artSeed = it.artSeed)
+                        },
+                        topMixes = emptyList(),
+                        newReleases = emptyList(),
+                    ),
+                ),
+                initialLiked = Loadable.Ready(tracks),
+                dark = true,
+                skipEntry = true,
+                checkUpdates = false,
+            )
+        }
+        rule.waitForIdle()
+
+        val before = homeScrollOffset()
+        rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        val scrolled = homeScrollOffset()
+        assertTrue("Home did not scroll at all ($before -> $scrolled)", scrolled > before)
+
+        rule.onNodeWithText(text(R.string.tab_library)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.tab_home)).performClick()
+        rule.waitForIdle()
+
+        val after = homeScrollOffset()
+        assertTrue(
+            "Home came back at the top: $scrolled before the switch, $after after",
+            after >= scrolled - 1f,
+        )
+    }
+}

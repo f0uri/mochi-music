@@ -29,6 +29,16 @@ import ui.feice.mochi.theme.MochiTheme
 
 // tokens.md section 6: the bar is 274 x 62 at radius 31 and sits 24 above the bottom edge; each
 // tab is 86 x 50 at radius 25; the label is 10/600.
+/** The bar's drawn height, tokens.md section 6. */
+internal val NavBarHeight = 62.dp
+
+/**
+ * The bar's gap above the bottom edge: the sheet's 24, measured above the system's own
+ * navigation inset rather than from the raw window bottom. The sheet's frame draws its home
+ * indicator inside that 24, so on a gesture-nav phone the 24 goes above the gesture area.
+ */
+internal val NavBarBottomGap = 24.dp
+
 private val NavLabelStyle = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
 
 /**
@@ -52,7 +62,7 @@ internal fun MochiNavBar(
         stringResource(R.string.tab_search) to "search",
         stringResource(R.string.tab_library) to "library",
     )
-    GlassCard(modifier.width(274.dp).height(62.dp), corner = 31.dp) {
+    GlassCard(modifier.width(274.dp).height(NavBarHeight), corner = 31.dp) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,

@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,8 @@ import com.youssef.mochimusic.components.UpdateBannerState
 import com.youssef.mochimusic.screens.HomeScreen
 import com.youssef.mochimusic.screens.LibraryScreen
 import com.youssef.mochimusic.screens.MiniPlayer
+import com.youssef.mochimusic.components.NavBarBottomGap
+import com.youssef.mochimusic.components.NavBarHeight
 import com.youssef.mochimusic.screens.MiniPlayerHeight
 import com.youssef.mochimusic.screens.NowPlayingScreen
 import com.youssef.mochimusic.screens.QueueSheet
@@ -64,14 +67,13 @@ import kotlinx.coroutines.launch
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
-import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiTabScaffold
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
-/** Gap between the floating tab bar and the bottom of the screen. */
+/** Gap between the mini player and the top of the nav bar. */
 private val BarMargin = 8.dp
 
 @Composable
@@ -152,6 +154,8 @@ internal fun MusicApp(
         }
         // The tab the user is on. The library's scaffold owned this; our own bar owns it now.
         var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+        // Holds each tab's saved state while another tab is drawn.
+        val tabStates = rememberSaveableStateHolder()
         val sheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
@@ -278,9 +282,9 @@ internal fun MusicApp(
         // mini player's measured height plus a margin. Content padding and the mini player's
         // resting position are both derived from these, so nothing can end up underneath them.
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val tabBarHeight = MochiTabBarDefaults.behavior().height
-        val barBlock = tabBarHeight + BarMargin + navBottom
-        val miniPlayerRest = barBlock + 8.dp
+        // The bar we draw, not the library's: 62 high, NavBarBottomGap above the navigation inset.
+        val barBlock = NavBarHeight + NavBarBottomGap + navBottom
+        val miniPlayerRest = barBlock + BarMargin
         val hasPlayer = player.current != null
         val bottomInset = if (hasPlayer) miniPlayerRest + MiniPlayerHeight + 12.dp else barBlock + 14.dp
 
@@ -352,54 +356,60 @@ internal fun MusicApp(
             // so nothing from the tab screen is composed underneath a page.
             if (!pageOpen && !DebugFlags.leakSentinel) {
                 Box(Modifier.fillMaxSize()) {
-                    when (tab) {
-                        0 -> HomeScreen(
-                            state = home,
-                            onPlay = onPlay,
-                            onOpenAlbum = openAlbum,
-                            onRetry = retryAll,
-                            bottomInset = bottomInset,
-                            onOpenProfile = { profileSheet.show() },
-                            onOpenQueue = { sheet.show() },
-                        )
-                        1 -> SearchScreen(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            state = searchState,
-                            onPlay = onPlay,
-                            onOpenAlbum = openAlbum,
-                            onOpenArtist = { artist -> openArtist = artist },
-                            onOpenGenre = { genre -> openGenre = genre },
-                            genreCovers = genreCovers,
-                            onRetry = retryAll,
-                            bottomInset = bottomInset,
-                        )
-                        else -> LibraryScreen(
-                            segment = librarySegment,
-                            onSegmentChange = { librarySegment = it },
-                            grid = libraryGrid,
-                            onGridChange = { libraryGrid = it },
-                            liked = likedTracks,
-                            // The Library's two other segments read the same sources as Home and the
-                            // likes, so they carry that read's state instead of a flat empty list.
-                            albums = home.map { it.madeForYou },
-                            artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
-                            onPlay = onPlay,
-                            onOpenAlbum = openAlbum,
-                            onOpenProfile = { profileSheet.show() },
-                            onRetry = retryAll,
-                            bottomInset = bottomInset,
-                            initialScroll = initialLibraryScroll,
-                        )
+                    // Each tab's saveable state, scroll included, is kept across a switch: the
+                    // screens are torn down when another tab is drawn, and rememberSaveable only
+                    // survives while something holds its saved values.
+                    tabStates.SaveableStateProvider(tab) {
+                        when (tab) {
+                            0 -> HomeScreen(
+                                state = home,
+                                onPlay = onPlay,
+                                onOpenAlbum = openAlbum,
+                                onRetry = retryAll,
+                                bottomInset = bottomInset,
+                                onOpenProfile = { profileSheet.show() },
+                                onOpenQueue = { sheet.show() },
+                            )
+                            1 -> SearchScreen(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                state = searchState,
+                                onPlay = onPlay,
+                                onOpenAlbum = openAlbum,
+                                onOpenArtist = { artist -> openArtist = artist },
+                                onOpenGenre = { genre -> openGenre = genre },
+                                genreCovers = genreCovers,
+                                onRetry = retryAll,
+                                bottomInset = bottomInset,
+                            )
+                            else -> LibraryScreen(
+                                segment = librarySegment,
+                                onSegmentChange = { librarySegment = it },
+                                grid = libraryGrid,
+                                onGridChange = { libraryGrid = it },
+                                liked = likedTracks,
+                                // The Library's two other segments read the same sources as Home and the
+                                // likes, so they carry that read's state instead of a flat empty list.
+                                albums = home.map { it.madeForYou },
+                                artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
+                                onPlay = onPlay,
+                                onOpenAlbum = openAlbum,
+                                onOpenProfile = { profileSheet.show() },
+                                onRetry = retryAll,
+                                bottomInset = bottomInset,
+                                initialScroll = initialLibraryScroll,
+                            )
+                        }
                     }
 
-                    // tokens.md section 6: the sheet's own bar, over the wash, 24 above the edge.
+                    // tokens.md section 6: the sheet's own bar, over the wash, its 24 above the
+                    // system's navigation inset so the capsule clears the gesture area.
                     com.youssef.mochimusic.components.MochiNavBar(
                         selected = tab,
                         onSelect = { tab = it },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 24.dp),
+                            .padding(bottom = NavBarBottomGap + navBottom),
                     )
                 }
 

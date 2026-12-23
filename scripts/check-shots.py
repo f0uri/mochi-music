@@ -131,7 +131,8 @@ def main(out_dir):
         ratio = banding_ratio(width, height, channels, pixels)
         if ratio < BANDING_RATIO:
             failures.append(
-                line + " - row luminance repeats every 7 rows (ratio %.2f): that is veil banding" % ratio)
+                line + " - row luminance repeats every %d rows (ratio %.2f): that is veil banding"
+                % (BAND_LAG, ratio))
             continue
         print("ok   " + line + ", banding ratio %.2f" % ratio)
     if failures:
@@ -154,6 +155,7 @@ PAGE_SHOTS = [
 ]
 MAGENTA = (255, 0, 255)
 MAGENTA_TOLERANCE = 40
+BAND_LAG = 7
 MAGENTA_MAX_PIXELS = 0
 
 # The veil was once drawn as 96 overlapping bands of band + 1f height, which striped every
@@ -188,13 +190,22 @@ def row_means(width, height, channels, pixels):
 
 
 def banding_ratio(width, height, channels, pixels):
+    """How strongly row luminance repeats every BAND_LAG rows, against row-to-row change.
+
+    What this guards, exactly: the veil as it was drawn before b1b79f4, 96 bands of band+1
+    pixels, which is a 7-row repeat on a 640-tall shot. It is a one-period check. A search over
+    every period from 4 to 40 rows was tried and does not work on these shots: the row means are
+    dominated by the artwork, so a general detector scores content, not banding, and either fires
+    on clean screens or never fires. So the guard stays at one lag and says so here instead of
+    pretending to be general. A veil banded at another period needs BAND_LAG changed with it.
+    """
     means = row_means(width, height, channels, pixels)
 
     def mean_difference(lag):
         total = sum(abs(means[i] - means[i + lag]) for i in range(len(means) - lag))
         return total / max(1, len(means) - lag)
 
-    return mean_difference(7) / max(mean_difference(1), 1e-6)
+    return mean_difference(BAND_LAG) / max(mean_difference(1), 1e-6)
 
 
 if __name__ == "__main__":
