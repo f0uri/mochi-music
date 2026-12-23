@@ -22,18 +22,30 @@ import com.google.common.util.concurrent.ListenableFuture
  * one queue. media3 draws the media notification and holds the foreground service; the
  * player handles audio focus and pausing when headphones are unplugged.
  *
- * There is exactly one thing that builds the notification and it is media3's own provider,
- * fed from this session's current commands. Nothing in the app posts a notification of its
- * own, so no code path exists that can replace a full set of transport buttons with a bare
- * one on a playback tick: every update is the same builder reading the same session.
+ * The notification he sees is media3's own provider, fed from this session's current commands,
+ * so every update is the same builder reading the same session and a playback tick cannot
+ * replace a full set of transport buttons with a bare one.
+ *
+ * The app does post one notification of its own, and it is not a second player: it is a silent
+ * IMPORTANCE_LOW placeholder on the `session-start` channel, which exists for one reason. A
+ * service started with startForegroundService owes the system a startForeground within about five
+ * seconds, and media3 only calls it once it has a real notification to post, which needs something
+ * playing. Started for a player that is still resolving, or for one that never starts, media3 may
+ * not have posted in time, and the system throws ForegroundServiceDidNotStartInTimeException in
+ * whatever runs next. So the service takes the foreground itself with the placeholder two seconds
+ * in, whichever way it is going, and the placeholder never outlives the reason for it: media3
+ * posting the real notification cancels it in [onUpdateNotification], and the branch that has
+ * nothing to play removes it and stops in the same breath.
  *
  * Two behaviours are decided here rather than left to defaults:
  *
- * - Paused keeps the notification. Only a real end of playback takes it away: the queue ran
- *   out with repeat off, or the user pressed the stop action. Stopping the service is what
- *   removes it, so the shade never shows a dead player.
- * - Stop is a button in the notification's action row, not just a word. It is a custom
- *   session command because the platform has no stop action of its own.
+ * - Paused keeps the notification. Only a real end of playback takes it away: the queue ran out
+ *   with repeat off, or the user pressed stop. Stopping the service is what removes it, so the
+ *   shade never shows a dead player.
+ * - Stop is a session command, not a button. The session accepts `com.youssef.mochimusic.STOP`
+ *   from a controller, and the service stops on a real end of playback. No custom action row is
+ *   shipped: one was tried, nothing has ever seen it render, and an unproven button in the shade
+ *   is worse than none.
  */
 class PlaybackService : MediaSessionService() {
 
