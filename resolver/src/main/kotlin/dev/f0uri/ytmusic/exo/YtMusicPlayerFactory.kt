@@ -139,7 +139,9 @@ class YtMusicPlayerFactory(
 
         return CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(refreshing)
+            // Between the cache and the network: a short body must not tell the cache how long
+            // the track is. See FillingDataSource for the mechanism.
+            .setUpstreamDataSourceFactory(FillingDataSourceFactory(refreshing))
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 
