@@ -162,7 +162,10 @@ class ShotsTest {
                     // an earlier shot had written into the same cache and photographed it, so the
                     // pale case was never actually photographed.
                     val file = java.io.File(context.cacheDir, "shot-cover-$what.png")
-                    if (!file.exists() || file.length() == 0L) {
+                    // Always rewritten: a stale file from an earlier run is how the bright-cover
+                    // shot ended up photographed with a dark cover, and then with no cover at all.
+                    file.delete()
+                    if (true) {
                         val bitmap = android.graphics.Bitmap.createBitmap(1080, 620, android.graphics.Bitmap.Config.ARGB_8888)
                         val canvas = android.graphics.Canvas(bitmap)
                         val paint = android.graphics.Paint()
@@ -311,6 +314,11 @@ class ShotsTest {
             val seen = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
             assertTrue("$what: '$text' belongs to the tab screen and is in this picture", !seen)
         }
+        // The cover is read from disk by the app after it composes, so a capture taken straight
+        // after the save photographs the page before its cover exists - which is exactly the
+        // bright-cover shot the reviewer asked for, arriving with no cover on it.
+        rule.waitForIdle()
+        Thread.sleep(2_500)
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
             ?: throw AssertionError("the device refused a screenshot")
         File(context.filesDir, "shot-$what-$lang-${mode()}.png").outputStream().use { out ->

@@ -236,7 +236,7 @@ internal fun MusicApp(
         // fixed half-screen detent whatever its two rows need. That is the full-height black panel
         // with two rows and a large empty area he sent at 10:04pm. It is the app's glass sheet now,
         // which sizes to its rows.
-        var menuOpen by remember { mutableStateOf(false) }
+        var menuOpen by remember { mutableStateOf(DebugFlags.openMenu) }
         val libraryState by library.snapshot.collectAsState()
         val accountHandle = libraryState.handle
         val accountName = libraryState.displayName

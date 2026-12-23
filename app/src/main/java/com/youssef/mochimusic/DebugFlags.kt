@@ -42,6 +42,9 @@ internal object DebugFlags {
      */
     var openAccount: Boolean = false
 
+    /** Debug builds only: open the left menu on launch, so the sheet he called opaque is shot. */
+    var openMenu: Boolean = false
+
 
     /** Debug builds only: which tab to open on launch: 0 home, 1 search, 2 library. */
     var initialTab: Int = 0
