@@ -2,6 +2,7 @@ package com.youssef.mochimusic.screens
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,7 +109,6 @@ internal fun ArtistScreen(
                     artist.name,
                     style = ArtistNameStyle,
                     color = scheme.onSurface,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
 
