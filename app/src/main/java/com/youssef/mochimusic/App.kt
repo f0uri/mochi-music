@@ -77,6 +77,8 @@ import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.navigation.MochiTabScaffold
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
@@ -345,18 +347,6 @@ internal fun MusicApp(
         }
         val retryAll: () -> Unit = { reloadToken++ }
 
-        // One definition of signing out, so the drawer and the account sheet cannot drift: the
-        // identity, the handle and name, the listening record and the two picked pictures all go.
-        val signOutEverything: () -> Unit = {
-            auth.signOut()
-            profileImages.clear()
-            coverUrl = null
-            photoUrl = null
-            scope.launch { library.forgetAccount() }
-            com.youssef.mochimusic.data.clearPlayLog(context)
-            history = com.youssef.mochimusic.data.Loadable.Ready(emptyList())
-        }
-
         // Home's feed pages in as he scrolls. There is no end state to reach: a page that comes
         // back with nothing new moves the cursor on to the next query rather than stopping, and
         // nothing already on screen is repeated, so the same six albums cannot appear twice.
@@ -407,6 +397,18 @@ internal fun MusicApp(
             mutableStateOf<com.youssef.mochimusic.data.Loadable<List<Track>>>(
                 com.youssef.mochimusic.data.Loadable.Loading,
             )
+        }
+
+        // One definition of signing out, so the drawer and the account sheet cannot drift: the
+        // identity, the handle and name, the listening record and the two picked pictures all go.
+        val signOutEverything: () -> Unit = {
+            auth.signOut()
+            profileImages.clear()
+            coverUrl = null
+            photoUrl = null
+            scope.launch { library.forgetAccount() }
+            com.youssef.mochimusic.data.clearPlayLog(context)
+            history = com.youssef.mochimusic.data.Loadable.Ready(emptyList())
         }
         // The badge is asked for again on every launch, so a cached answer cannot become a
         // permanent one. Until the fresh answer arrives the cached value is what is drawn.
