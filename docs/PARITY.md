@@ -86,11 +86,13 @@ player, the queue sheet, the media notification and Home with a track playing. T
 proven on his phone. Nothing in this app is designed around that; it only changes what CI can
 claim.
 
-The shade test does open the notification shade in CI and photograph it, which is not the same
-thing: no notification of ours appears in that shot. On his phone, with a track playing and the
-playback service started, `dumpsys notification` listed no Mochi Music notification at all, so the
-shade shot is a picture of an empty shade and proves nothing about the notification. The media
-notification stays unproven until it exists.
+The shade test opens the notification shade in CI, photographs it, and asserts that the system holds
+a notification for this package while a track plays and still holds it after a pause. That is what
+ships: media3's own provider fed from the session.
+
+**Not shipped: a stop action in the notification.** A custom `setCustomLayout` stop button was built
+and never seen to render, so it is gone rather than shipped unproven. If the shade shot ever comes
+back empty, the notification itself is the bug and the test says so.
 
 ## Not verified yet
 

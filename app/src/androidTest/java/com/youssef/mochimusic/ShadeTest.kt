@@ -77,11 +77,12 @@ class ShadeTest {
         assertTrue("playback never started", playingNow)
 
         device.openNotification()
-        // The player is posted a moment after playback starts, so wait for the row itself
-        // rather than for a fixed sleep: a shade captured too early shows only system notices.
-        val stopWhilePlaying = waitUntil(20_000) { findStop(device) }
+        // What ships is media3's own notification, so that is what is asserted: the system holds a
+        // notification for this package while a track plays. Waited for, not slept on, because the
+        // player is posted a moment after playback starts.
+        val notifiedWhilePlaying = waitUntil(25_000) { hasOurNotification(device) }
         // What the system thinks it is showing, not what the test hopes it shows.
-        notes.appendLine("stop node while playing: $stopWhilePlaying")
+        notes.appendLine("notification while playing: $notifiedWhilePlaying")
         notes.appendLine(
             runCatching {
                 device.executeShellCommand("dumpsys notification --noredact | grep -i -A2 mochimusic | head -40")
@@ -104,12 +105,13 @@ class ShadeTest {
         instrumentation.runOnMainSync { player.exo.pause() }
         device.waitForIdle()
         Thread.sleep(1_200)
-        val stopWhilePaused = findStop(device)
+        val notifiedWhilePaused = hasOurNotification(device)
+        notes.appendLine("notification while paused: $notifiedWhilePaused")
         device.takeScreenshot(File(context.filesDir, "shot-notification-shade-paused.png"))
 
         device.pressBack()
-        assertTrue("no stop action in the shade while a track plays", stopWhilePlaying)
-        assertTrue("the notification left the shade when playback was paused", stopWhilePaused)
+        assertTrue("no notification while a track plays", notifiedWhilePlaying)
+        assertTrue("the notification left the shade when playback was paused", notifiedWhilePaused)
     }
 
     /** CI hides stdout, so what the test saw goes to a file the workflow pulls. */
@@ -119,10 +121,12 @@ class ShadeTest {
         }
     }
 
-    /** The stop button is a custom layout button, so its label is its display name. */
-    private fun findStop(device: UiDevice): Boolean {
-        val label = context.getString(R.string.notif_stop)
-        return device.findObject(By.desc(label)) != null || device.findObject(By.text(label)) != null
+    /** Whether the system holds a notification for this package, asked of the system itself. */
+    private fun hasOurNotification(device: UiDevice): Boolean {
+        val dump = runCatching {
+            device.executeShellCommand("dumpsys notification --noredact | grep -c com.youssef.mochimusic")
+        }.getOrElse { "0" }
+        return (dump.trim().toIntOrNull() ?: 0) > 0
     }
 
     private fun <T> onMain(block: () -> T): T {

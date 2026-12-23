@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.media3.common.Player
-import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -77,16 +76,9 @@ class PlaybackService : MediaSessionService() {
                 }
             })
             .build()
-        // The stop button sits at the end of the action row: previous, play/pause, next, stop.
-        built.setCustomLayout(
-            listOf(
-                CommandButton.Builder()
-                    .setSessionCommand(stop)
-                    .setDisplayName(getString(R.string.notif_stop))
-                    .setIconResId(R.drawable.ic_stop)
-                    .build(),
-            ),
-        )
+        // No custom layout: the notification is media3's own provider fed from this session, so
+        // every control in it is one the session actually supports. A stop button was tried and is
+        // not shipped: nothing has ever seen it render, and an unproven button is worse than none.
         session = built
 
         val watcher = object : Player.Listener {

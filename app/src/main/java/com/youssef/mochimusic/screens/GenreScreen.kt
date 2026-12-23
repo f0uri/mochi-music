@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -74,7 +75,7 @@ internal fun GenreScreen(
     val subtitle = if (page == null) {
         ""
     } else {
-        stringResource(R.plurals.songs_count, page.tracks.size, page.tracks.size)
+        pluralStringResource(R.plurals.songs_count, page.tracks.size, page.tracks.size)
     }
 
     Column(modifier.fillMaxSize()) {
