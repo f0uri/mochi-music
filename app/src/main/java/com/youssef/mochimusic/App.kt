@@ -399,7 +399,9 @@ internal fun MusicApp(
         val barScheme = ui.feice.mochi.theme.MochiTheme.colorScheme
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // The bar we draw, not the library's: 62 high, NavBarBottomGap above the navigation inset.
-        val barBlock = NavBarHeight + NavBarBottomGap + navBottom
+        // The library's bar is what is drawn now, so the space reserved for it is the library's
+        // own height rather than the 62 of the bar we used to draw.
+        val barBlock = ui.feice.mochi.basic.MochiTabBarDefaults.behavior().height + BarMargin + navBottom
         val miniPlayerRest = barBlock + BarMargin
         val hasPlayer = player.current != null
         val bottomInset = if (hasPlayer) miniPlayerRest + MiniPlayerHeight + 12.dp else barBlock + 14.dp
@@ -542,12 +544,27 @@ internal fun MusicApp(
             // One layer at a time: a page replaces the tab screen instead of covering it,
             // so nothing from the tab screen is composed underneath a page.
             if (!pageOpen && !DebugFlags.leakSentinel) {
-                Box(Modifier.fillMaxSize()) {
+                // The library's own tab bar, which is the bar he picked and then asked for by
+                // name: it came from the reference family, and its indicator travels between
+                // tabs. 156153b replaced it with ours; this puts it back with its movement
+                // intact. The scaffold owns the bar and the content together, so the content is
+                // handed to it and our own bar is no longer drawn.
+                val tabState = rememberMochiTabScaffoldState(tab)
+                MochiTabScaffold(
+                    items = tabs,
+                    adaptiveNavigation = false,
+                    state = tabState,
+                    // Its own background is opaque and would hide the wash behind the tab area.
+                    background = Color.Transparent,
+                ) { index ->
+                    // Our own tab index follows what the scaffold shows, so pages and the mini
+                    // player keep reading the same state they always did.
+                    androidx.compose.runtime.LaunchedEffect(index) { if (tab != index) tab = index }
                     // Each tab's saveable state, scroll included, is kept across a switch: the
                     // screens are torn down when another tab is drawn, and rememberSaveable only
                     // survives while something holds its saved values.
-                    tabStates.SaveableStateProvider(tab) {
-                        when (tab) {
+                    tabStates.SaveableStateProvider(index) {
+                        when (index) {
                             0 -> HomeScreen(
                                 state = home,
                                 onPlay = onPlay,
@@ -759,26 +776,8 @@ internal fun MusicApp(
                 // bar. The bar is glass and it samples what is behind it, so it needs no opaque
                 // backing. His rule: the content runs under the surface and the screen edge cuts
                 // it.
-                // tokens.md section 6: the sheet's own bar, over the wash, its 24 above the
-                // system's navigation inset so the capsule clears the gesture area.
-                com.youssef.mochimusic.components.MochiNavBar(
-                    selected = tab,
-                    // The bar is drawn over the pages, so a tab tap has to leave the page as
-                    // well. Before this it changed a tab nothing could see, because a page
-                    // replaces the tab screen, and the buttons read as dead.
-                    onSelect = { picked ->
-                        tab = picked
-                        profilePageOpen = false
-                        openArtist = null
-                        openGenre = null
-                        openAlbumPage = null
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        // v0.6.4 ran the capsule closer to the edges; 12 was ours.
-                        .padding(horizontal = 8.dp)
-                        .padding(bottom = NavBarBottomGap + navBottom),
-                )
+                // Our own bar used to be drawn here. It is gone: the library's tab bar is drawn
+                // by MochiTabScaffold above the tab screens now, with the movement he picked.
                 // Not on the profile page: A-64-profile-grid-light draws the bar there with no
                 // mini player above it, and the sheet draws it on the artist page (A-11, A-12).
                 if (!expanded && hasPlayer && !profilePageOpen) {
