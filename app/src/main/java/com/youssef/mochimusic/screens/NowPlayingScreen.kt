@@ -226,8 +226,11 @@ internal fun NowPlayingScreen(
 
             Spacer(Modifier.height(16.dp))
 
+            // The bottom row was the one thing on this screen floating on bare background: the
+            // capsule above it has a panel and this did not. Same surface, same family.
+            GlassCard(Modifier.fillMaxWidth(), corner = 22.dp) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -235,6 +238,7 @@ internal fun NowPlayingScreen(
                 // The cast button is gone: it played a tap sound and cast nothing. A control
                 // that does not do its job is the dead control he complained about elsewhere.
                 RoundIconButton("list-music", onClick = onOpenQueue, size = 34.dp, iconSize = 18.dp)
+            }
             }
             Spacer(Modifier.height(12.dp))
         }

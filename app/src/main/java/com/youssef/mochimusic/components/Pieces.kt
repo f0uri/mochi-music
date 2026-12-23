@@ -495,6 +495,47 @@ internal fun PlayButton(
     }
 }
 
+/**
+ * The app's switch.
+ *
+ * The design library's switch draws in its own green, which made it the only control in the app
+ * that was not the accent. This is the same shape with the app's colour: the track fills with
+ * the accent when it is on, the knob is white, and the travel is a short spring so the tap is
+ * felt rather than seen popping.
+ */
+@Composable
+internal fun GlassSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MochiTheme.colorScheme
+    val travel by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (checked) 22.dp else 2.dp,
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 160),
+        label = "switch",
+    )
+    Box(
+        modifier
+            .size(width = 46.dp, height = 28.dp)
+            .clip(CircleShape)
+            .background(
+                if (checked) scheme.primary else scheme.onSurfaceVariant.copy(alpha = 0.26f),
+            )
+            .clickable { onCheckedChange(!checked) },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .padding(start = travel)
+                .size(24.dp)
+                .shadow(2.dp, CircleShape)
+                .clip(CircleShape)
+                .background(Color.White),
+        )
+    }
+}
+
 @Composable
 internal fun QualityChip(text: String, modifier: Modifier = Modifier) {
     val scheme = MochiTheme.colorScheme

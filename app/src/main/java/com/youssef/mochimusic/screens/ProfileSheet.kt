@@ -21,7 +21,7 @@ import ui.feice.mochi.basic.MochiAvatar
 import com.youssef.mochimusic.components.GlassListRow
 import com.youssef.mochimusic.components.GlassListSection
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.basic.MochiSwitch
+import com.youssef.mochimusic.components.GlassSwitch
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.theme.MochiTheme
 
@@ -77,7 +77,7 @@ internal fun ProfileSheet(
                 GlassListRow(
                     title = stringResource(R.string.account_sync),
                     trailing = {
-                        MochiSwitch(
+                        GlassSwitch(
                             checked = syncState !is SyncState.Off,
                             onCheckedChange = { tap.tap(); onSyncChange(it) },
                         )
@@ -103,7 +103,7 @@ internal fun ProfileSheet(
                 title = stringResource(R.string.account_error_reports),
                 subtitle = stringResource(R.string.account_error_reports_footer),
                 trailing = {
-                    MochiSwitch(
+                    GlassSwitch(
                         checked = reportsOn,
                         onCheckedChange = {
                             tap.tap()

@@ -148,7 +148,10 @@ internal fun ProfilePageScreen(
     androidx.activity.compose.BackHandler(enabled = actionsOpen) { actionsOpen = false }
 
     Box(modifier.fillMaxSize().background(scheme.background)) {
-        com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
+        // No veil here: the veil fades the artwork into the page towards the bottom, and on a
+        // grid that runs to the edge it dissolved the last cards into the background instead of
+        // letting the screen edge cut them.
+        com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl, withVeil = false)
 
         Column(Modifier.fillMaxSize().padding(bottom = bottomInset).verticalScroll(rememberScrollState())) {
             // His screenshot measures the cover at 281px of a 1080px width, 0.26, and it starts at
