@@ -40,6 +40,21 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Two calls, deliberately. The library helper is kept because the rest of the app is
+        // built against its numbers, and androidx's own is called explicitly because the library
+        // one cannot be inspected from here and a no-op would leave the system drawing an opaque
+        // strip behind the status bar, which is the black band he photographed. enableEdgeToEdge
+        // is idempotent: decorFitsSystemWindows(false) plus transparent bars either way.
+        androidx.activity.enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+            navigationBarStyle = androidx.activity.SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+        )
         mochiEnableEdgeToEdge()
         super.onCreate(savedInstanceState)
         TapSound.init(this)

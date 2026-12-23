@@ -1,5 +1,7 @@
 package com.youssef.mochimusic
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
 import com.youssef.mochimusic.screens.LanguageSheet
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -145,6 +147,18 @@ internal fun MusicApp(
     profilePhotoUrl: String? = null,
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
+
+    // The system bar icons follow the app's theme, not the phone's: the app can be dark while the
+    // phone is light, and a white-on-white status bar is the same defect as a black band. This
+    // runs on every theme change and is the only place the window's appearance is set.
+    val barView = androidx.compose.ui.platform.LocalView.current
+    SideEffect {
+        val window = (barView.context as? android.app.Activity)?.window ?: return@SideEffect
+        androidx.core.view.WindowCompat.getInsetsController(window, barView).apply {
+            isAppearanceLightStatusBars = !isDark
+            isAppearanceLightNavigationBars = !isDark
+        }
+    }
 
     // First run only: the entry screen. Guest entry is a real choice and never nags again.
     val entryContext = LocalContext.current
