@@ -192,7 +192,7 @@ internal fun LibraryScreen(
  * the same shape the profile page's empties use.
  */
 @Composable
-private fun LibraryEmpty(title: Int, body: Int) {
+private fun LibraryEmpty(@androidx.annotation.StringRes title: Int, @androidx.annotation.StringRes body: Int) {
     val scheme = MochiTheme.colorScheme
     Column(Modifier.padding(top = 10.dp)) {
         Text(

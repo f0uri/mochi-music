@@ -1,29 +1,33 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.youssef.mochimusic.ArtistCircle
 import com.youssef.mochimusic.ArtistUi
-import com.youssef.mochimusic.BigTitleStyle
 import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
-import com.youssef.mochimusic.components.WashArtSource
 import com.youssef.mochimusic.TrackMetaStyle
 import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
@@ -39,6 +43,9 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiLargeTitleScaffold
 import ui.feice.mochi.theme.MochiTheme
+
+// tokens.md section 8: the artist's name is 24/28 at weight 700.
+private val ArtistNameStyle = TextStyle(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
 
 /**
  * The artist page: photo, name, top tracks, albums.
@@ -56,10 +63,6 @@ internal fun ArtistScreen(
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
-    // tokens.md section 3: the screen's background is the current artwork, and the sheet draws
-    // the artist page over the artist's own photo. Without a source this page fell back to the
-    // playing track or the gradient.
-    WashArtSource(artist.pictureUrl)
     val tap = rememberTap()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scheme = MochiTheme.colorScheme
@@ -85,21 +88,28 @@ internal fun ArtistScreen(
                 }
             },
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                ArtistCircle(artist.artSeed, size = 64.dp, artUrl = artist.pictureUrl)
-                Spacer(Modifier.height(0.dp))
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(
-                        artist.name,
-                        style = BigTitleStyle,
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        stringResource(R.string.library_artist),
-                        style = TrackMetaStyle,
-                        color = scheme.onSurfaceVariant,
-                    )
+            // tokens.md section 8, the artist page as drawn: a centred column, the 112dp circle
+            // with its hairline and its shadow, then the name at 24/28 at 700. The sheet draws
+            // no subtitle line under the name, so neither do we.
+            Column(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .size(112.dp)
+                        .shadow(elevation = 18.dp, shape = CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
+                ) {
+                    ArtistCircle(artist.artSeed, size = 112.dp, artUrl = artist.pictureUrl)
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    artist.name,
+                    style = ArtistNameStyle,
+                    color = scheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
             }
 
             when (state) {
