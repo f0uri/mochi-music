@@ -147,6 +147,7 @@
     <string name="profile_empty_published">مازال مانشرتي والو</string>
     <string name="profile_empty_liked">مازال ماعجبك والو</string>
     <string name="profile_empty_reposted">مازال ماعاودتي نشرتي والو</string>
+    <string name="profile_empty_saved">مازال ماحفظتي والو</string>
     <string name="profile_stat_playlists">قوائم</string>
     <string name="profile_stat_liked">أعجبني</string>
     <string name="profile_stat_followers">متابعون</string>

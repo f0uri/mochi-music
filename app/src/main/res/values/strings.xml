@@ -138,6 +138,7 @@
     <string name="profile_empty_published">Nothing published yet</string>
     <string name="profile_empty_liked">Nothing liked yet</string>
     <string name="profile_empty_reposted">Nothing reposted yet</string>
+    <string name="profile_empty_saved">Nothing saved yet</string>
     <string name="profile_stat_playlists">Playlists</string>
     <string name="profile_stat_liked">Liked</string>
     <string name="profile_stat_followers">Followers</string>

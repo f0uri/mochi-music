@@ -80,7 +80,7 @@ internal data class ProfileUi(
     val verified: Boolean = false,
 )
 
-private enum class ProfileTab { Published, Liked, Reposted }
+private enum class ProfileTab { Liked, Saved, Reposted, Published }
 
 // Values are the approved sheet's own: tokens.md section 7, and the profile page CSS.
 private val NameStyle = TextStyle(fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
@@ -401,8 +401,13 @@ internal fun ProfilePageScreen(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // His four, in his order: like, save, repost, publish. There is no lock
+                    // tab: he took it out of the row himself.
                     TabItem("heart", "tab_liked", tab == ProfileTab.Liked, Modifier.weight(1f)) {
                         tap.tick(); tab = ProfileTab.Liked
+                    }
+                    TabItem("bookmark", "tab_saved", tab == ProfileTab.Saved, Modifier.weight(1f)) {
+                        tap.tick(); tab = ProfileTab.Saved
                     }
                     TabItem("repeat", "tab_reposted", tab == ProfileTab.Reposted, Modifier.weight(1f)) {
                         tap.tick(); tab = ProfileTab.Reposted
@@ -425,6 +430,16 @@ internal fun ProfilePageScreen(
                 )
                 ProfileTab.Reposted -> EmptyTab(
                     text = stringResource(R.string.profile_empty_reposted),
+                    action = null,
+                    onAction = {},
+                )
+                // Saved is a real screen with a real empty state. It is empty because the app has
+                // no save action yet: nothing anywhere writes a saved item, so nothing can appear
+                // here. The tab is drawn because he asked for it; the store behind it is the next
+                // piece of work, and until it exists this says so rather than showing a second
+                // copy of liked.
+                ProfileTab.Saved -> EmptyTab(
+                    text = stringResource(R.string.profile_empty_saved),
                     action = null,
                     onAction = {},
                 )
