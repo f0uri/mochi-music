@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">موتشي ميوزيك</string>
+    <!-- The sheet keeps the brand Latin in both languages (A-entry-*-ar.html draws "Mochi Music"),
+         so there is no Arabic app_name here: the default resource is what shows. -->
 
     <string name="tab_home">الرئيسية</string>
     <string name="tab_search">البحث</string>
@@ -106,6 +107,7 @@
     <string name="artist_top_tracks">أبرز الأغاني</string>
     <string name="artist_albums">الألبومات</string>
     <string name="artist_no_tracks">لا توجد أغانٍ لهذا الفنان</string>
+    <string name="genre_no_tracks">لا توجد أغانٍ لهذا النوع</string>
     <string name="update_downloading_percent">جارٍ التنزيل %1$d%%</string>
     <string name="update_downloading_bytes">جارٍ التنزيل %1$s ميغابايت</string>
     <string name="update_failed_http">تعذّر التنزيل: استجاب الخادم بـ %1$s</string>
@@ -115,8 +117,8 @@
     <string name="update_failed_other">تعذّر التنزيل: %1$s</string>
     <string name="update_open_release">افتح صفحة الإصدار</string>
     <string name="covers_diagnostic">الأغلفة: %1$d ناجحة، %2$d فاشلة %3$s</string>
-    <string name="entry_tagline">موسيقاك في مكان واحد هادئ.</string>
-    <string name="entry_sign_in_google">تابع باستخدام Google</string>
+    <string name="entry_tagline">مكتبتك، على كل أجهزتك.</string>
+    <string name="entry_sign_in_google">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="entry_continue_guest">المتابعة كضيف</string>
     <string name="profile_edit">تعديل الملف</string>
     <string name="profile_share">مشاركة</string>
