@@ -544,8 +544,11 @@ internal fun MusicApp(
                 Box(Modifier.fillMaxSize().background(Color(0xFFFF00FF)))
             }
             // One layer at a time: a page replaces the tab screen instead of covering it,
-            // so nothing from the tab screen is composed underneath a page.
-            if (!pageOpen && !DebugFlags.leakSentinel) {
+            // so nothing from the tab screen is composed underneath a page. The scaffold stays
+            // composed while a page is open, because the bar it draws has to sit over the page:
+            // the sheet draws it there (A-11, A-12, A-64), and only the full-screen player
+            // (A-18-player-dark) takes the bar away.
+            if (!expanded && !DebugFlags.leakSentinel) {
                 // The library's own tab bar, which is the bar he picked and then asked for by
                 // name: it came from the reference family, and its indicator travels between
                 // tabs. 156153b replaced it with ours; this puts it back with its movement
@@ -578,91 +581,12 @@ internal fun MusicApp(
                     // Each tab's saveable state, scroll included, is kept across a switch: the
                     // screens are torn down when another tab is drawn, and rememberSaveable only
                     // survives while something holds its saved values.
-                    tabStates.SaveableStateProvider(index) {
-                        when (index) {
-                            0 -> HomeScreen(
-                                state = home,
-                                onPlay = onPlay,
-                                onOpenAlbum = openAlbum,
-                                onRetry = retryAll,
-                                bottomInset = bottomInset,
-                                onOpenProfile = { accountSheetOpen = true },
-                                onOpenQueue = { sheet.show() },
-                                feed = feedPages,
-                                onLoadMore = loadMore,
-                            )
-                            1 -> SearchScreen(
-                                query = searchQuery,
-                                onQueryChange = { searchQuery = it },
-                                state = searchState,
-                                onPlay = onPlay,
-                                onOpenAlbum = openAlbum,
-                                onOpenArtist = { artist -> openArtist = artist },
-                                onOpenGenre = { genre -> openGenre = genre },
-                                genreCovers = genreCovers,
-                                onRetry = retryAll,
-                                bottomInset = bottomInset,
-                            )
-                            else -> LibraryScreen(
-                                segment = librarySegment,
-                                onSegmentChange = { librarySegment = it },
-                                grid = libraryGrid,
-                                onGridChange = { libraryGrid = it },
-                                history = history,
-                                liked = likedTracks,
-                                // The Library's two other segments read the same sources as Home and the
-                                // likes, so they carry that read's state instead of a flat empty list.
-                                albums = home.map { it.madeForYou },
-                                artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
-                                onPlay = onPlay,
-                                onOpenAlbum = openAlbum,
-                                onOpenProfile = { accountSheetOpen = true },
-                                onRetry = retryAll,
-                                bottomInset = bottomInset,
-                                initialScroll = initialLibraryScroll,
-                            )
-                        }
-                    }
-
-                }
-
-                if (!expanded && update != null) {
-                    UpdateBanner(
-                        version = update!!.versionName,
-                        state = updateBanner,
-                        onInstall = {
-                            val info = update
-                            if (info != null && updateBanner !is UpdateBannerState.Downloading) {
-                                scope.launch {
-                                    updateBanner = UpdateBannerState.Downloading(
-                                        context.getString(R.string.update_downloading_bytes, "0.0"),
-                                    )
-                                    val result = Updates.download(context, info.apkUrl, info.versionName) { read, total ->
-                                        updateBanner = UpdateBannerState.Downloading(progressLabel(context, read, total))
-                                    }
-                                    when (result) {
-                                        is UpdateDownload.Done -> {
-                                            updateBanner = UpdateBannerState.Idle
-                                            update = null
-                                            Updates.install(context, result.file)
-                                        }
-                                        is UpdateDownload.Failed -> {
-                                            updateBanner = UpdateBannerState.Failed(failureLabel(context, result))
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        onOpenRelease = { Updates.openReleasePage(context) },
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .windowInsetsPadding(WindowInsets.systemBars)
-                            .padding(horizontal = 14.dp)
-                            .padding(top = 6.dp),
-                    )
-                }
-            }
-
+                    if (pageOpen) {
+                        // The bar is drawn over the pages, as the sheet draws them: the scaffold
+                        // composes the bar after this content, so a page handed to the scaffold
+                        // sits under the bar instead of covering it. The page replaces the tab
+                        // screen rather than covering it, so only one layer is composed.
+                        Box(Modifier.fillMaxSize()) {
             val signedInAccount = account
             if (profilePageOpen && !expanded && signedInAccount != null) {
                 ProfilePageScreen(
@@ -769,6 +693,94 @@ internal fun MusicApp(
                     bottomInset = bottomInset,
                     modifier = Modifier.fillMaxSize(),
                 )
+                }
+            }
+
+                        }
+                        return@MochiTabScaffold
+                    }
+                    tabStates.SaveableStateProvider(index) {
+                        when (index) {
+                            0 -> HomeScreen(
+                                state = home,
+                                onPlay = onPlay,
+                                onOpenAlbum = openAlbum,
+                                onRetry = retryAll,
+                                bottomInset = bottomInset,
+                                onOpenProfile = { accountSheetOpen = true },
+                                onOpenQueue = { sheet.show() },
+                                feed = feedPages,
+                                onLoadMore = loadMore,
+                            )
+                            1 -> SearchScreen(
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                state = searchState,
+                                onPlay = onPlay,
+                                onOpenAlbum = openAlbum,
+                                onOpenArtist = { artist -> openArtist = artist },
+                                onOpenGenre = { genre -> openGenre = genre },
+                                genreCovers = genreCovers,
+                                onRetry = retryAll,
+                                bottomInset = bottomInset,
+                            )
+                            else -> LibraryScreen(
+                                segment = librarySegment,
+                                onSegmentChange = { librarySegment = it },
+                                grid = libraryGrid,
+                                onGridChange = { libraryGrid = it },
+                                history = history,
+                                liked = likedTracks,
+                                // The Library's two other segments read the same sources as Home and the
+                                // likes, so they carry that read's state instead of a flat empty list.
+                                albums = home.map { it.madeForYou },
+                                artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
+                                onPlay = onPlay,
+                                onOpenAlbum = openAlbum,
+                                onOpenProfile = { accountSheetOpen = true },
+                                onRetry = retryAll,
+                                bottomInset = bottomInset,
+                                initialScroll = initialLibraryScroll,
+                            )
+                        }
+                    }
+
+                }
+
+                if (!expanded && update != null) {
+                    UpdateBanner(
+                        version = update!!.versionName,
+                        state = updateBanner,
+                        onInstall = {
+                            val info = update
+                            if (info != null && updateBanner !is UpdateBannerState.Downloading) {
+                                scope.launch {
+                                    updateBanner = UpdateBannerState.Downloading(
+                                        context.getString(R.string.update_downloading_bytes, "0.0"),
+                                    )
+                                    val result = Updates.download(context, info.apkUrl, info.versionName) { read, total ->
+                                        updateBanner = UpdateBannerState.Downloading(progressLabel(context, read, total))
+                                    }
+                                    when (result) {
+                                        is UpdateDownload.Done -> {
+                                            updateBanner = UpdateBannerState.Idle
+                                            update = null
+                                            Updates.install(context, result.file)
+                                        }
+                                        is UpdateDownload.Failed -> {
+                                            updateBanner = UpdateBannerState.Failed(failureLabel(context, result))
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        onOpenRelease = { Updates.openReleasePage(context) },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.systemBars)
+                            .padding(horizontal = 14.dp)
+                            .padding(top = 6.dp),
+                    )
                 }
             }
 

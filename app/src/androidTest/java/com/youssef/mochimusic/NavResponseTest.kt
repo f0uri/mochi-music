@@ -3,8 +3,9 @@ package com.youssef.mochimusic
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.youssef.mochimusic.audio.PreviewPlayer
@@ -45,6 +46,14 @@ class NavResponseTest {
 
     private fun exists(label: String): Boolean =
         rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+
+    /**
+     * The library's tab cell clears the drawn label from the merged tree and publishes the same
+     * string as the tab's contentDescription, which is the name a screen reader reads out. The tab
+     * is found by that name; the label text is only in the unmerged tree.
+     */
+    private fun tabExists(label: String): Boolean =
+        rule.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
 
     private fun waitFor(label: String, block: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 8_000L
@@ -87,12 +96,12 @@ class NavResponseTest {
 
         // The search field's own placeholder exists on the Search screen and nowhere else, so
         // this can only pass if the tab really changed. Both tab labels exist on every screen
-        // and could not fail.
+        // and could not fail, so the tap goes to the tab by the name it exposes.
         assertFalse(
             "the search screen was already up before the tap",
             exists(text(R.string.search_placeholder)),
         )
-        rule.onNodeWithText(text(R.string.tab_search)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.tab_search)).performClick()
         rule.waitForIdle()
 
         assertFalse(
@@ -118,7 +127,7 @@ class NavResponseTest {
         )
         assertTrue(
             "back closed the app instead of the page",
-            exists(text(R.string.tab_home)) || exists(text(R.string.tab_search)),
+            tabExists(text(R.string.tab_home)) || tabExists(text(R.string.tab_search)),
         )
     }
 }

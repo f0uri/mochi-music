@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -71,9 +71,12 @@ class TabScrollTest {
         val scrolled = homeScrollOffset()
         assertTrue("Home did not scroll at all ($before -> $scrolled)", scrolled > before)
 
-        rule.onNodeWithText(text(R.string.tab_library)).performClick()
+        // The library's tab cell clears the drawn label from the merged tree and publishes the
+        // same string as the tab's contentDescription, which is what a screen reader reads. The
+        // label text still exists in the unmerged tree; the tab is found by the name it exposes.
+        rule.onNodeWithContentDescription(text(R.string.tab_library)).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(text(R.string.tab_home)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.tab_home)).performClick()
         rule.waitForIdle()
 
         val after = homeScrollOffset()
