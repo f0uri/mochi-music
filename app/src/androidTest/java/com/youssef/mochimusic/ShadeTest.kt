@@ -88,24 +88,6 @@ class ShadeTest {
             player.exo.play()
         }
         val playingNow = waitUntil(25_000) { onMain { player.exo.isPlaying } }
-        notes.appendLine("playing: $playingNow state: ${onMain { player.exo.playbackState }}")
-        writeNotes()
-        assertTrue("playback never started", playingNow)
-
-        // The notification itself, read from the system rather than from the shade: the actions
-        // it offers and whether it has a cover. A player that holds one track at a time used to
-        // report no next command, so the shade had play and pause and nothing to skip with.
-        val manager = context.getSystemService(android.app.NotificationManager::class.java)
-        var media: android.service.notification.StatusBarNotification? = null
-        waitUntil(25_000) {
-            media = manager.activeNotifications.firstOrNull {
-                it.packageName == context.packageName && it.notification.actions?.isNotEmpty() == true
-            }
-            media != null
-        }
-        notes.appendLine("notification actions: " + media?.notification?.actions?.joinToString { it.title?.toString() ?: "?" })
-        notes.appendLine("notification largeIcon: " + (media?.notification?.getLargeIcon() != null))
-        writeNotes()
 
         // A media session service posts its notification when it goes to the foreground, and
         // while the app is visible the system can treat it differently. So the app is sent to the
@@ -123,6 +105,25 @@ class ShadeTest {
                 device.executeShellCommand("dumpsys notification --noredact | grep -i -c mochimusic")
             }.getOrElse { "dumpsys notification failed: $it" },
         )
+        writeNotes()
+
+        notes.appendLine("playing: $playingNow state: ${onMain { player.exo.playbackState }}")
+        writeNotes()
+        assertTrue("playback never started", playingNow)
+
+        // The notification itself, read from the system rather than from the shade: the actions
+        // it offers and whether it has a cover. A player that holds one track at a time used to
+        // report no next command, so the shade had play and pause and nothing to skip with.
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        var media: android.service.notification.StatusBarNotification? = null
+        waitUntil(25_000) {
+            media = manager.activeNotifications.firstOrNull {
+                it.packageName == context.packageName && it.notification.actions?.isNotEmpty() == true
+            }
+            media != null
+        }
+        notes.appendLine("notification actions: " + media?.notification?.actions?.joinToString { it.title?.toString() ?: "?" })
+        notes.appendLine("notification largeIcon: " + (media?.notification?.getLargeIcon() != null))
         writeNotes()
 
         device.openNotification()
