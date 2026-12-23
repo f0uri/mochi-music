@@ -36,10 +36,19 @@ internal object ErrorLog {
     private const val KEEP = 50
 
     /**
-     * The Worker path, owned by the identity service. Empty means the send is a no-op and the
-     * entries wait on the phone, which is the honest state until that agent publishes the route.
+     * The Worker path, owned by the identity service: POST, 204 on success, 401 for a bad
+     * token, 413 over 65 KB, 429 at six reports an hour per install. Its contract is why the
+     * file is only cleared on a 2xx and the batch is capped below its limit.
      */
-    private const val ENDPOINT = ""
+    private const val ENDPOINT = "https://mochi-handles.mansouriyoussef070.workers.dev/v1/reports"
+
+    /**
+     * The Worker refuses a body over 65 KB with a 413. The batch is capped under that with
+     * room for the JSON around it, newest entries kept: an oversized report would be refused
+     * for ever, so the oldest entries wait for the next send instead of the whole log
+     * being stuck.
+     */
+    private const val MAX_BATCH_CHARS = 60_000
 
     /**
      * A per-install token, minted once on the phone and kept in the app's own preferences. It is
@@ -111,7 +120,16 @@ internal object ErrorLog {
     fun flush() {
         val context = app ?: return
         if (ENDPOINT.isEmpty() || !isEnabled(context)) return
-        val pending = entries()
+        val all = entries()
+        if (all.isEmpty()) return
+        // Newest first under the Worker body limit, then back to oldest-first order.
+        val pending = ArrayDeque<String>()
+        var batchChars = 0
+        for (entry in all.asReversed()) {
+            if (batchChars + entry.length + 1 > MAX_BATCH_CHARS) break
+            pending.addFirst(entry)
+            batchChars += entry.length + 1
+        }
         if (pending.isEmpty()) return
         thread(isDaemon = true, name = "error-log-send") {
             try {
