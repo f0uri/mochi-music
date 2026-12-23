@@ -38,8 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
@@ -757,13 +756,14 @@ internal fun MusicApp(
                                     if (shown) Modifier
                                     else Modifier
                                         .clearAndSetSemantics { }
-                                        .pointerInput(Unit) {
-                                            awaitPointerEventScope {
-                                                while (true) {
-                                                    awaitPointerEvent(PointerEventPass.Initial)
-                                                        .changes.forEach { it.consume() }
-                                                }
-                                            }
+                                        // Measured but placed nowhere: the screen keeps its size,
+                                        // so its scroll state is never clamped, while it is not
+                                        // drawn and not hit-testable - a wrapper that ate pointer
+                                        // events instead would swallow the taps meant for the
+                                        // screen on show underneath it.
+                                        .layout { measurable, constraints ->
+                                            val placeable = measurable.measure(constraints)
+                                            layout(placeable.width, placeable.height) { }
                                         }
                                         .focusProperties { canFocus = false },
                                 ),
