@@ -99,6 +99,16 @@ class PlaybackService : MediaSessionService() {
         }
         music.exo.addListener(watcher)
         endWatcher = watcher
+
+        // A service started with startForegroundService has five seconds to call startForeground,
+        // and media3 only does that when it has a notification to post, which needs something
+        // playing. Started for a player that never starts, it throws
+        // ForegroundServiceDidNotStartInTimeException in whatever runs next, which is how a scroll
+        // test crashed. If nothing is playing shortly after the start, the service leaves instead
+        // of waiting to be killed.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (PlaybackHolder.music?.isPlaying != true) stopSelf()
+        }, 4_000L)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
