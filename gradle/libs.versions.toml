@@ -1,5 +1,4 @@
 [versions]
-haze = "1.7.3"
 agp = "8.9.1"
 kotlin = "2.3.21"
 composeBom = "2026.02.00"
@@ -21,7 +20,6 @@ robolectric = "4.17"
 roborazzi = "1.82.0"
 
 [libraries]
-haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

@@ -1,7 +1,5 @@
 package com.youssef.mochimusic
 
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
 import com.youssef.mochimusic.screens.LanguageSheet
@@ -525,10 +523,7 @@ internal fun MusicApp(
             }
         }
 
-        // One Haze state for the whole composition: the content is the source, the bar and the
-        // sheets sample it. Two glass surfaces on screen at most, which is the measured budget.
-        val hazeState = remember { HazeState() }
-        Box(Modifier.fillMaxSize().then(Modifier.hazeSource(hazeState))) {
+        Box(Modifier.fillMaxSize()) {
             val pageOpen = expanded || profilePageOpen || openArtist != null ||
                 openGenre != null || openAlbumPage != null
             // The wash sits under everything: the playing track's artwork, blurred and dimmed.
@@ -768,7 +763,6 @@ internal fun MusicApp(
                 // system's navigation inset so the capsule clears the gesture area.
                 com.youssef.mochimusic.components.MochiNavBar(
                     selected = tab,
-                    haze = hazeState,
                     // The bar is drawn over the pages, so a tab tap has to leave the page as
                     // well. Before this it changed a tab nothing could see, because a page
                     // replaces the tab screen, and the buttons read as dead.

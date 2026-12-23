@@ -57,7 +57,6 @@ internal fun MochiNavBar(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    haze: dev.chrisbanes.haze.HazeState? = null,
 ) {
     val scheme = MochiTheme.colorScheme
     val tap = rememberTap()
@@ -69,9 +68,6 @@ internal fun MochiNavBar(
     GlassCard(
         modifier.fillMaxWidth().height(NavBarHeight),
         corner = 31.dp,
-        // The haze stays: it is what makes this pane glass rather than a tinted capsule. Nothing
-        // about the bar's shape, fill or movement is touched.
-        haze = haze,
     ) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),

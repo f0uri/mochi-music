@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.SideEffect
@@ -45,7 +46,7 @@ class MainActivity : ComponentActivity() {
         // one cannot be inspected from here and a no-op would leave the system drawing an opaque
         // strip behind the status bar, which is the black band he photographed. enableEdgeToEdge
         // is idempotent: decorFitsSystemWindows(false) plus transparent bars either way.
-        androidx.activity.enableEdgeToEdge(
+        enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT,
