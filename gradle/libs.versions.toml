@@ -1,5 +1,5 @@
 [versions]
-haze = "2.3.0"
+haze = "1.7.3"
 agp = "8.9.1"
 kotlin = "2.3.21"
 composeBom = "2026.02.00"
