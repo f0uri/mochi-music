@@ -64,7 +64,15 @@ class ShadeTest {
             enabled,
         )
 
-        val tone = toneFile()
+        // The same MP4 tone the other playback tests use: the seam hands it to the same
+        // factory, so the extractor has to match the bytes.
+        val tone = java.io.File(context.cacheDir, "seam-tone.m4a").also { file ->
+            if (!file.exists() || file.length() == 0L) {
+                instrumentation.context.assets.open("gate-tone.m4a").use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+        }
         val device = UiDevice.getInstance(instrumentation)
         val player = PlaybackHolder.ensure(context)
         // The service first, then playback: media3 posts the notification when the session's

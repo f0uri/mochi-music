@@ -466,9 +466,15 @@ internal class ExoMusicPlayer(
             durationSec = track.durationMs / 1000L,
             url = url,
             itag = 140,
-            mimeType = "audio/wav",
+            // The mime type follows the file the seam was given: media3 picks its extractor from
+            // it, and an explicit type that does not match the bytes fails to open.
+            mimeType = when {
+                url.endsWith(".m4a", true) || url.endsWith(".mp4", true) -> "audio/mp4"
+                url.endsWith(".wav", true) -> "audio/wav"
+                else -> "audio/mp4"
+            },
             bitrateKbps = 352,
-            codec = "pcm",
+            codec = "aac",
             source = "debug:local",
             resolvedAtMs = now,
             expiresAtMs = now + 3_600_000L,
