@@ -41,6 +41,12 @@ keeps it, deliberately: the album card, because he asked for that card to stay e
   0.9.0.
 - **The bar's active indicator is the library's grey.** The bar itself is the library's, which is
   what he asked for; the scaffold draws that indicator and the app cannot restyle it.
+- **A tab switch can send Home back to the top.** `TabScrollTest.aTabKeepsItsScrollAcrossASwitch`
+  fails on the emulator: scroll Home, leave for Library, come back, and the list is at the top
+  again - the failure reads `2142.0 before the switch, 0.0 after`, and that list is the only
+  scrollable on screen, so it is the app and not the measurement. The bar is the library's
+  scaffold now and it holds each tab's page state itself; the scroll is not surviving that. We are
+  still measuring it, and it is named here rather than claimed fixed.
 - **The shade test is red on the emulator, and the log does not name who takes the audio focus.**
   The app asks for focus itself at the moment playback starts, the system takes it away 57 ms
   later, and the player gives it up:
