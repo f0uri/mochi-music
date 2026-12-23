@@ -150,7 +150,8 @@ internal fun MusicApp(
                 MochiTabItem(libraryLabel) { tint -> MochiLucideIcon("library", tint = tint) },
             )
         }
-        val tabState = rememberMochiTabScaffoldState(initialTab)
+        // The tab the user is on. The library's scaffold owned this; our own bar owns it now.
+        var tab by rememberSaveable { mutableIntStateOf(initialTab) }
         val sheet = rememberMochiSheetState(
             detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
             initial = MochiSheetDetent.Medium,
@@ -350,15 +351,8 @@ internal fun MusicApp(
             // One layer at a time: a page replaces the tab screen instead of covering it,
             // so nothing from the tab screen is composed underneath a page.
             if (!pageOpen && !DebugFlags.leakSentinel) {
-                MochiTabScaffold(
-                    items = tabs,
-                    adaptiveNavigation = false,
-                    state = tabState,
-                    // Same reason as the page scaffolds: its own background is opaque and would hide
-                    // the wash behind the whole tab area.
-                    background = Color.Transparent,
-                ) { index ->
-                    when (index) {
+                Box(Modifier.fillMaxSize()) {
+                    when (tab) {
                         0 -> HomeScreen(
                             state = home,
                             onPlay = onPlay,
@@ -398,6 +392,15 @@ internal fun MusicApp(
                             initialScroll = initialLibraryScroll,
                         )
                     }
+
+                    // tokens.md section 6: the sheet's own bar, over the wash, 24 above the edge.
+                    com.youssef.mochimusic.components.MochiNavBar(
+                        selected = tab,
+                        onSelect = { tab = it },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 24.dp),
+                    )
                 }
 
                 if (!expanded && hasPlayer) {
