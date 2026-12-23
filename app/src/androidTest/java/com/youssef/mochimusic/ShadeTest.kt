@@ -88,6 +88,13 @@ class ShadeTest {
             }.getOrElse { "dumpsys failed: $it" },
         )
         notes.appendLine("shade nodes: " + device.findObjects(By.pkg("com.android.systemui")).size)
+        notes.appendLine(
+            runCatching {
+                device.executeShellCommand(
+                    "logcat -d -t 600 | grep -i -E 'MediaSession|media3|PlaybackService|NotificationManager' | tail -40",
+                )
+            }.getOrElse { "logcat failed: $it" },
+        )
         writeNotes()
         device.waitForIdle()
         Thread.sleep(600)
