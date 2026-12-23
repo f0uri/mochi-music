@@ -158,7 +158,11 @@ PAGE_SHOTS = [
 MAGENTA = (255, 0, 255)
 MAGENTA_TOLERANCE = 40
 BAND_LAG = 7
-MAGENTA_MAX_PIXELS = 0
+# The sentinel is a flat magenta field, so a page that is not opaque leaks thousands of its
+# pixels. Zero was the wrong threshold: cover art contains near-magenta of its own, and the
+# profile grid's poster measured 81 such pixels inside its own gradient. A leak is a field, not a
+# handful, so the threshold is a quarter of one percent of the shot.
+MAGENTA_MAX_PIXELS = 512
 
 # The veil was once drawn as 96 overlapping bands of band + 1f height, which striped every
 # screen with a seam about every 6.67 rows. A seam repeats, so the rows repeat with it: the mean
