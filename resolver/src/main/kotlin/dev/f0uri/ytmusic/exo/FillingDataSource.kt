@@ -63,6 +63,21 @@ internal class FillingDataSource(
         total = C.LENGTH_UNSET.toLong()
         emptyOpens = 0
         openAt(position)
+        // A plain GET carries no Range header, so its response carries no Content-Range and no
+        // total. The cache needs a length to key the span it is filling, and without one it
+        // re-fetched on the second play: that is the regression this probe removes. One byte at
+        // the start is enough to learn the real total, and the request the caller asked for is
+        // opened again straight after.
+        if (total == C.LENGTH_UNSET.toLong()) {
+            try {
+                upstream.close()
+                openProbe()
+                upstream.close()
+            } catch (error: IOException) {
+                // No probe, no total: the read below still fills across short bodies.
+            }
+            openAt(position)
+        }
         // When the caller wants the rest of the item, the end is the total the server reports.
         // A first request carries no Range header, so its response carries no Content-Range and
         // no total: in that case the end stays unknown on purpose. Assuming the first body is
@@ -80,6 +95,14 @@ internal class FillingDataSource(
             total != C.LENGTH_UNSET.toLong() -> (total - dataSpec.position).coerceAtLeast(0L)
             else -> C.LENGTH_UNSET.toLong()
         }
+    }
+
+    /** One byte at the start, purely to read the total out of Content-Range. */
+    private fun openProbe() {
+        val base = spec ?: return
+        upstream.open(base.buildUpon().setPosition(0L).setLength(1L).build())
+        val reported = totalOf(upstream.responseHeaders)
+        if (reported != C.LENGTH_UNSET.toLong()) total = reported
     }
 
     /** Opens one request at [at] and returns the length the server said it would send. */
