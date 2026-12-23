@@ -175,6 +175,13 @@
     <string name="notif_stop">إيقاف</string>
     <string name="player_copy_details">انسخ تفاصيل التشغيل</string>
     <string name="player_copy_done">تم النسخ</string>
+    <!-- Ours, not the sheet's: the sheet has no artists empty state. Same register as the
+         library's other empties (لا أغاني معجب بها بعد), not the profile's Darija. -->
+    <string name="library_artists_empty">لا يوجد فنانون بعد</string>
+    <string name="library_artists_empty_body">الفنانون الذين تعجبك أعمالهم يظهرون هنا.</string>
+    <!-- Ours, not the sheet's. Library register (MSA), not the profile's Darija line, and about
+         keeping songs rather than publishing them. -->
+    <string name="library_liked_empty_body">الأغاني التي تعجبك تبقى محفوظة هنا.</string>
 </resources>
 
 
