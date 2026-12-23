@@ -659,20 +659,27 @@ internal fun MusicApp(
                 // scrolls through that gap, which reads as a bar you can see through: poster
                 // titles stay legible right up to the capsule and below it. So the bar's block
                 // fades the content out before it gets there. Sheet-silent, in PARITY.md.
+                // The block starts above the mini player now, not at the bar. He photographed the
+                // strip between the two floating capsules with a poster title legible in it: the
+                // fade only covered from the bar up, so everything between the mini player and the
+                // bar was still the grid. It also means the mini player's own glass has the fade
+                // behind it instead of artwork, which is why cards read faintly through it.
+                val fadeBlock = NavBarHeight + NavBarBottomGap + navBottom +
+                    if (hasPlayer) MiniPlayerHeight + BarMargin else 0.dp
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(NavBarHeight + NavBarBottomGap + navBottom)
+                        .height(fadeBlock)
                         .background(
-                            // Solid by the time it reaches the capsule's bottom edge: the strip
-                            // between the capsule and the screen edge is where content was still
-                            // legible (a poster's title showing through at 72%), and the sheet
-                            // shows nothing there at all.
+                            // Transparent at the very top, solid well before the first capsule:
+                            // nothing behind either one is legible, and it still reads as a fade
+                            // rather than a slab.
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.35f to barScheme.background.copy(alpha = 0.85f),
-                                0.55f to barScheme.background,
+                                0.18f to barScheme.background.copy(alpha = 0.55f),
+                                0.34f to barScheme.background.copy(alpha = 0.94f),
+                                0.44f to barScheme.background,
                                 1f to barScheme.background,
                             ),
                         ),
