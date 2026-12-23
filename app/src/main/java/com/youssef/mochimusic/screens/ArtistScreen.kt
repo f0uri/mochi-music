@@ -44,7 +44,7 @@ import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
-import ui.feice.mochi.navigation.MochiLargeTitleScaffold
+import ui.feice.mochi.navigation.MochiCompactTitleScaffold
 import ui.feice.mochi.theme.MochiTheme
 
 // tokens.md section 8: the artist's name is 24/28 at weight 700.
@@ -71,21 +71,18 @@ internal fun ArtistScreen(
     val scheme = MochiTheme.colorScheme
 
     Column(modifier.fillMaxSize()) {
-        MochiLargeTitleScaffold(
+        MochiCompactTitleScaffold(
             // The scaffold's own background is opaque, which hid the wash on every screen. A
             // transparent one lets the app-level wash show through, under the title too.
             background = Color.Transparent,
-            // The sheet's artist page draws no large title: a back control, then the circle and
-            // the name. The scaffold's title band is left empty and the header is drawn below.
+            // The sheet's artist page draws no large title at all: a fixed bar with the back
+            // control, then the circle and the name. MochiCompactTitleScaffold is the library's
+            // scaffold for exactly this (its own doc: no body large title and no placeholder),
+            // and navigationIcon is its leading slot, so the control stays in the bar instead of
+            // scrolling away with the tracks.
             title = "",
-            contentSpacing = 10.dp,
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                // The back control sits at the leading edge, as the sheet draws it, not in the
-                // scaffold's trailing actions. tokens.md section 10: the glyph mirrors in RTL.
+            navigationIcon = {
+                // tokens.md section 10: the glyph mirrors in RTL.
                 Box(Modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f)) {
                     // The sheet draws a 36dp glass circle at radius 18, not a bare chevron: the
                     // target has to be visible on the wash.
@@ -106,7 +103,9 @@ internal fun ArtistScreen(
                         }
                     }
                 }
-            }
+            },
+            contentSpacing = 10.dp,
+        ) {
             // tokens.md section 8, the artist page as drawn: a centred column, the 112dp circle
             // with its hairline and its shadow, then the name at 24/28 at 700. The sheet draws
             // no subtitle line under the name, so neither do we.
