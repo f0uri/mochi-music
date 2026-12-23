@@ -81,9 +81,19 @@ internal fun HomeScreen(
     // emitted the clamped-to-zero value at the first frame and wiped the offset before the
     // restore could read it, which is why the list still came back at the top.
     LaunchedEffect(Unit) {
+        // Recorded because the restore has now failed twice on the device with nothing to say
+        // why: the saved offset, the state's own value and its maxValue at the moment the screen
+        // comes back are the three numbers that separate "the state was lost" from "the state is
+        // right and the list clamped it".
+        com.youssef.mochimusic.audio.PlaybackDiagnostics.record(
+            "home restore | enter saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
+        )
         if (savedOffset > 0f) {
             snapshotFlow { scrollState.maxValue }.first { it >= savedOffset }
             scrollState.scrollTo(savedOffset.toInt())
+            com.youssef.mochimusic.audio.PlaybackDiagnostics.record(
+                "home restore | applied saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
+            )
         }
         snapshotFlow { scrollState.value }.collect { savedOffset = it.toFloat() }
     }
