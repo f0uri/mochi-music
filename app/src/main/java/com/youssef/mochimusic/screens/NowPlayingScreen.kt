@@ -1,5 +1,7 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import com.youssef.mochimusic.audio.PlaybackProblem
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -135,17 +137,77 @@ internal fun NowPlayingScreen(
 
             Spacer(Modifier.height(18.dp))
 
-            Artwork(
-                seed = seed,
-                // Under water: the cover is softened a little and the glass over it carries the
-                // sharp edge, so the artwork reads as seen through the surface.
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).blur(1.5.dp),
-                // tokens.md section 5: art 353 square, radius 26.
-                radius = 26.dp,
-                glyphSize = 96.dp,
-                glyphAlpha = 0.16f,
-                artUrl = track?.artUrl,
-            )
+            // The cover is the primary glass surface on this screen, not a photo with rounded
+            // corners: the artwork sits under a pane, a hairline rim catches the light along the
+            // top edge, a soft shadow lifts the whole card off the page, and the wash runs behind
+            // it. His instruction, three times in different words.
+            val coverShape = ui.feice.mochi.shape.MochiRoundedRectangle(26.dp)
+            val coverLift = if (scheme.isDark) {
+                Color.Black.copy(alpha = 0.48f)
+            } else {
+                Color(0xFF1E1E46).copy(alpha = 0.20f)
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .shadow(
+                        elevation = if (scheme.isDark) 24.dp else 20.dp,
+                        shape = coverShape,
+                        clip = false,
+                        ambientColor = coverLift,
+                        spotColor = coverLift,
+                    )
+                    .clip(coverShape),
+            ) {
+                Artwork(
+                    seed = seed,
+                    // Softened under the pane, so the artwork reads as seen through the surface.
+                    modifier = Modifier.fillMaxSize().blur(1.5.dp),
+                    // tokens.md section 5: art 353 square, radius 26.
+                    radius = 26.dp,
+                    glyphSize = 96.dp,
+                    glyphAlpha = 0.16f,
+                    artUrl = track?.artUrl,
+                )
+                // The pane: brightest at the top, where a real pane catches the room.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = if (scheme.isDark) 0.16f else 0.24f),
+                            0.35f to Color.White.copy(alpha = if (scheme.isDark) 0.05f else 0.07f),
+                            1f to Color.White.copy(alpha = if (scheme.isDark) 0.03f else 0.04f),
+                        ),
+                    ),
+                )
+                // The rim, brighter along the top edge and dimmer at the bottom, which is what
+                // makes the edge read as glass rather than as a cut-out.
+                Box(
+                    Modifier.fillMaxSize().border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = 0.90f),
+                            0.22f to Color.White.copy(alpha = 0.38f),
+                            0.62f to Color.White.copy(alpha = 0.12f),
+                            1f to Color.White.copy(alpha = if (scheme.isDark) 0.18f else 0.32f),
+                        ),
+                        shape = coverShape,
+                    ),
+                )
+                // The specular highlight, a short soft band at the top of the pane.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = if (scheme.isDark) 0.14f else 0.22f),
+                                1f to Color.Transparent,
+                            ),
+                        ),
+                )
+            }
 
             Spacer(Modifier.weight(1f))
 
