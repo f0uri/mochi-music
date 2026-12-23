@@ -34,6 +34,7 @@ import androidx.activity.result.IntentSenderRequest
 import com.youssef.mochimusic.data.DriveSync
 import com.youssef.mochimusic.data.HomeData
 import com.youssef.mochimusic.data.Loadable
+import com.youssef.mochimusic.data.map
 import com.youssef.mochimusic.data.MusicRepository
 import com.youssef.mochimusic.data.SearchData
 import com.youssef.mochimusic.data.LibraryRepository
@@ -373,7 +374,10 @@ internal fun MusicApp(
                         grid = libraryGrid,
                         onGridChange = { libraryGrid = it },
                         liked = likedTracks,
-                        recent = (home as? Loadable.Ready)?.value?.madeForYou.orEmpty(),
+                        // The Library's two other segments read the same sources as Home and the
+                        // likes, so they carry that read's state instead of a flat empty list.
+                        albums = home.map { it.madeForYou },
+                        artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
                         onPlay = onPlay,
                         onOpenAlbum = openAlbum,
                         onOpenProfile = { profileSheet.show() },

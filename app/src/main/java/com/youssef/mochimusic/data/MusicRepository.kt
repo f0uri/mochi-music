@@ -17,6 +17,18 @@ internal sealed interface Loadable<out T> {
     data class Failed(val retryable: Boolean) : Loadable<Nothing>
 }
 
+/**
+ * A Loadable carried through a pure transform: a screen that is loading or has failed stays
+ * loading or failed, and a value that has arrived is transformed. Used where a screen's source
+ * is a slice of a bigger read, so the slice keeps the state of the read it came from instead of
+ * being flattened to an empty list.
+ */
+internal fun <T, R> Loadable<T>.map(transform: (T) -> R): Loadable<R> = when (this) {
+    is Loadable.Loading -> Loadable.Loading
+    is Loadable.Ready -> Loadable.Ready(transform(value))
+    is Loadable.Failed -> Loadable.Failed(retryable)
+}
+
 internal data class HomeData(
     val shortcuts: List<Track>,
     val madeForYou: List<AlbumUi>,

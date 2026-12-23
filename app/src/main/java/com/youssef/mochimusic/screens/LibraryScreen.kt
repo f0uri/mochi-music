@@ -1,9 +1,11 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -43,7 +45,8 @@ internal fun LibraryScreen(
     grid: Boolean,
     onGridChange: (Boolean) -> Unit,
     liked: Loadable<List<Track>>,
-    recent: List<AlbumUi>,
+    albums: Loadable<List<AlbumUi>>,
+    artists: Loadable<List<String>>,
     onPlay: (Track, List<Track>, String) -> Unit,
     onOpenAlbum: (String, String) -> Unit,
     onOpenProfile: () -> Unit = {},
@@ -54,6 +57,8 @@ internal fun LibraryScreen(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
     val likedTracks = (liked as? Loadable.Ready)?.value.orEmpty()
+    val albumList = (albums as? Loadable.Ready)?.value.orEmpty()
+    val artistList = (artists as? Loadable.Ready)?.value.orEmpty()
     val likedLabel = stringResource(R.string.library_liked)
 
     MochiLargeTitleScaffold(
@@ -61,8 +66,8 @@ internal fun LibraryScreen(
         subtitle = stringResource(
             R.string.library_subtitle,
             likedTracks.size,
-            recent.size,
-            likedTracks.map { it.artist }.distinct().size,
+            albumList.size,
+            artistList.size,
         ),
         contentSpacing = 10.dp,
         scrollState = rememberScrollState(initialScroll),
@@ -107,12 +112,7 @@ internal fun LibraryScreen(
                 }
                 is Loadable.Failed -> RetryCard(onRetry = onRetry)
                 is Loadable.Ready -> if (liked.value.isEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        stringResource(R.string.library_empty),
-                        style = MochiTheme.textStyles.subhead,
-                        color = scheme.onSurfaceVariant,
-                    )
+                    LibraryEmpty(R.string.library_empty, R.string.library_liked_empty_body)
                 } else {
                     MochiListSection(header = stringResource(R.string.library_liked)) {
                         liked.value.forEach { track ->
@@ -129,37 +129,43 @@ internal fun LibraryScreen(
                 }
             }
 
-            1 -> if (grid) {
-                PosterGrid(recent.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) {
-                    val album = recent.firstOrNull { a -> a.title == it.title }
-                    if (album != null) onOpenAlbum(album.id, album.title)
+            1 -> when (albums) {
+                is Loadable.Loading -> {
+                    Spacer(Modifier.height(16.dp))
+                    SkeletonGrid(rows = 2)
                 }
-            } else {
-                MochiListSection(header = stringResource(R.string.library_recent)) {
-                    recent.forEach { album ->
-                        MochiListRow(
-                            title = album.title,
-                            subtitle = album.artist,
-                            leading = { ArtThumb(album.artSeed, size = 34.dp, radius = 8.dp, artUrl = album.artUrl) },
-                            chevron = true,
-                            onClick = { onOpenAlbum(album.id, album.title) },
-                        )
+                is Loadable.Failed -> RetryCard(onRetry = onRetry)
+                is Loadable.Ready -> if (grid) {
+                    PosterGrid(albums.value.map { PosterUi(it.title, it.artist, it.artSeed, artUrl = it.artUrl) }) {
+                        val album = albums.value.firstOrNull { a -> a.title == it.title }
+                        if (album != null) onOpenAlbum(album.id, album.title)
+                    }
+                } else {
+                    MochiListSection(header = stringResource(R.string.library_recent)) {
+                        albums.value.forEach { album ->
+                            MochiListRow(
+                                title = album.title,
+                                subtitle = album.artist,
+                                leading = { ArtThumb(album.artSeed, size = 34.dp, radius = 8.dp, artUrl = album.artUrl) },
+                                chevron = true,
+                                onClick = { onOpenAlbum(album.id, album.title) },
+                            )
+                        }
                     }
                 }
             }
 
-            else -> {
-                val artists = likedTracks.map { it.artist }.distinct()
-                if (artists.isEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        stringResource(R.string.library_empty),
-                        style = MochiTheme.textStyles.subhead,
-                        color = scheme.onSurfaceVariant,
-                    )
+            else -> when (artists) {
+                is Loadable.Loading -> {
+                    Spacer(Modifier.height(16.dp))
+                    SkeletonGrid(rows = 2)
+                }
+                is Loadable.Failed -> RetryCard(onRetry = onRetry)
+                is Loadable.Ready -> if (artists.value.isEmpty()) {
+                    LibraryEmpty(R.string.library_artists_empty, R.string.library_artists_empty_body)
                 } else {
                     MochiListSection(header = stringResource(R.string.section_artists)) {
-                        artists.forEach { name ->
+                        artists.value.forEach { name ->
                             MochiListRow(
                                 title = name,
                                 subtitle = stringResource(R.string.library_artist),
@@ -177,5 +183,28 @@ internal fun LibraryScreen(
         }
 
         Spacer(Modifier.height(bottomInset))
+    }
+}
+
+/**
+ * An empty tab says two things: what is missing and what will appear there. The sheet never
+ * drew a library empty state, so both lines are the app's own, one title and one sentence,
+ * the same shape the profile page's empties use.
+ */
+@Composable
+private fun LibraryEmpty(title: Int, body: Int) {
+    val scheme = MochiTheme.colorScheme
+    Column(Modifier.padding(top = 10.dp)) {
+        Text(
+            stringResource(title),
+            style = MochiTheme.textStyles.subhead,
+            color = scheme.onSurface,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            stringResource(body),
+            style = MochiTheme.textStyles.footnote,
+            color = scheme.onSurfaceVariant,
+        )
     }
 }
