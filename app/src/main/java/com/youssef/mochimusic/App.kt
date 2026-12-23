@@ -738,42 +738,13 @@ internal fun MusicApp(
             // pages, so the shots have to show it to be comparable.
             if (!expanded) {
                 // The sheet's frame draws its own home indicator under the bar, so nothing shows
-                // in the 24 below the capsule. A phone draws no indicator there and content
-                // scrolls through that gap, which reads as a bar you can see through: poster
-                // titles stay legible right up to the capsule and below it. So the bar's block
-                // fades the content out before it gets there. Sheet-silent, in PARITY.md.
-                // The block starts above the mini player now, not at the bar. He photographed the
-                // strip between the two floating capsules with a poster title legible in it: the
-                // fade only covered from the bar up, so everything between the mini player and the
-                // bar was still the grid. It also means the mini player's own glass has the fade
-                // behind it instead of artwork, which is why cards read faintly through it.
-                // The ramp has to finish above the mini player's top edge, not below its bottom:
-                // the block's top is the mini player's top, so a solid stop inside the block put
-                // the whole 56dp capsule inside the ramp (alpha 0 at its top, 0.94 near its
-                // bottom) and the grid still read through it. The ramp gets its own space above
-                // the capsule instead.
-                val ramp = if (hasPlayer) 44.dp else 0.dp
-                val fadeBlock = NavBarHeight + NavBarBottomGap + navBottom +
-                    (if (hasPlayer) MiniPlayerHeight + BarMargin else 0.dp) + ramp
-                val solidAt = if (fadeBlock.value > 0f) (ramp.value / fadeBlock.value) else 0f
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(fadeBlock)
-                        .background(
-                            // Transparent at the very top, solid well before the first capsule:
-                            // nothing behind either one is legible, and it still reads as a fade
-                            // rather than a slab.
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                solidAt * 0.6f to barScheme.background.copy(alpha = 0.55f),
-                                solidAt * 0.85f to barScheme.background.copy(alpha = 0.94f),
-                                solidAt to barScheme.background,
-                                1f to barScheme.background,
-                            ),
-                        ),
-                )
+                // in the 24 below the capsule. A phone draws the system's own gesture bar there.
+                // The ramp that used to sit here faded whatever scrolled behind the bar into the
+                // page colour, and it is what dissolved the last row of the profile grid: the
+                // cards were not being cut by anything, they were being erased on the way to the
+                // bar. The bar is glass and it samples what is behind it, so it needs no opaque
+                // backing. His rule: the content runs under the surface and the screen edge cuts
+                // it.
                 // tokens.md section 6: the sheet's own bar, over the wash, its 24 above the
                 // system's navigation inset so the capsule clears the gesture area.
                 com.youssef.mochimusic.components.MochiNavBar(
