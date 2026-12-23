@@ -17,6 +17,8 @@ internal data class Account(
     val displayName: String,
     /** The handle this account owns. Generated on first sign-in, then kept. */
     val handle: String? = null,
+    /** The service's answer to "is this the owner". Never inferred on the client. */
+    val verified: Boolean = false,
 ) {
     val initial: String get() = displayName.trim().take(1).ifBlank { "?" }
 }
@@ -36,7 +38,7 @@ internal object Verification {
      * patched APK could fake. The badge belongs to the identity service, which decides it
      * server-side; until the app is wired to it, no account is marked verified.
      */
-    fun isVerified(email: String?): Boolean = false
+    fun isVerified(account: Account?): Boolean = account?.verified == true
 }
 
 /**
@@ -84,6 +86,13 @@ internal class GoogleAuthGateway(
     private val state = MutableStateFlow(store?.load())
     override val account: StateFlow<Account?> = state.asStateFlow()
 
+    /**
+     * The Google ID token from the last sign-in, kept in memory only. It is what the identity
+     * service authenticates with, and it is never written to disk: a stale token is useless and
+     * a stored one is a secret with no reason to be there.
+     */
+    private var idToken: String? = null
+
     override suspend fun signIn(context: Context): Result<Account> = runCatching {
         val manager = CredentialManager.create(context)
         val googleIdOption = GetGoogleIdOption.Builder()
@@ -100,10 +109,13 @@ internal class GoogleAuthGateway(
             credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
             val googleAccount = GoogleIdTokenCredential.createFrom(credential.data)
+            idToken = googleAccount.idToken
             Account(
                 id = googleAccount.uniqueId,
                 email = googleAccount.id,
                 displayName = googleAccount.displayName ?: googleAccount.id.substringBefore("@"),
+                // Fail closed: unless the service says so, there is no badge.
+                verified = IdentityClient.verified(googleAccount.idToken),
             ).also {
                 state.value = it
                 store?.save(it)
@@ -115,6 +127,7 @@ internal class GoogleAuthGateway(
 
     override fun signOut() {
         state.value = null
+        idToken = null
         store?.clear()
     }
 }

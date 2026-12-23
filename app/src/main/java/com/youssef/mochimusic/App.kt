@@ -543,7 +543,7 @@ internal fun MusicApp(
                         liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
                         followers = 0,
                         downloaded = 0,
-                        verified = com.youssef.mochimusic.auth.Verification.isVerified(signedInAccount.email),
+                        verified = com.youssef.mochimusic.auth.Verification.isVerified(signedInAccount),
                     ),
                     likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
                     reposted = libraryState.reposted,

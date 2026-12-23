@@ -29,6 +29,9 @@ internal class AccountStore(context: Context) {
             displayName = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
                 ?: email.substringBefore("@"),
             handle = prefs.getString(KEY_HANDLE, null)?.takeIf { it.isNotBlank() },
+            // The last answer the service gave, not a default: an account that was never verified
+            // has false here, and an answer that never arrived is false too.
+            verified = prefs.getBoolean(KEY_VERIFIED, false),
         )
     }
 
@@ -38,6 +41,7 @@ internal class AccountStore(context: Context) {
             .putString(KEY_EMAIL, account.email)
             .putString(KEY_NAME, account.displayName)
             .putString(KEY_HANDLE, account.handle)
+            .putBoolean(KEY_VERIFIED, account.verified)
             .apply()
     }
 
@@ -50,5 +54,6 @@ internal class AccountStore(context: Context) {
         const val KEY_EMAIL = "account.email"
         const val KEY_NAME = "account.name"
         const val KEY_HANDLE = "account.handle"
+        const val KEY_VERIFIED = "account.verified"
     }
 }
