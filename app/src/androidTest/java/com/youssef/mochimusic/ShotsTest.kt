@@ -65,7 +65,7 @@ class ShotsTest {
             } else {
                 null
             }
-            DebugFlags.openAlbumId = if (what == "album") {
+            DebugFlags.openAlbumId = if (what == "album" || what == "album-scrolled") {
                 runBlocking {
                     runCatching { MusicRepository().home().madeForYou.firstOrNull()?.id }.getOrNull()
                 }
@@ -301,6 +301,16 @@ class ShotsTest {
             Thread.sleep(1_000)
         } else if (what == "search" || what == "share") {
             Thread.sleep(1_500)
+        } else if (what == "album-scrolled") {
+            // The album page photographed after a scroll, so a track row is actually under the
+            // bar: the point of the picture is the glass pane over moving content, and at the
+            // top of the page there is nothing under the bar to see.
+            Thread.sleep(1_500)
+            val device = androidx.test.uiautomator.UiDevice.getInstance(
+                InstrumentationRegistry.getInstrumentation(),
+            )
+            device.swipe(540, 1900, 540, 900, 24)
+            Thread.sleep(1_200)
         } else if (what == "player") {
             // The player needs something playing: its wash is the cover and its controls are the
             // live ones. Same bright track as Home, for the same reason.
