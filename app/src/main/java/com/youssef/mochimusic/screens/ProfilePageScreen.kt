@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -130,7 +131,9 @@ internal fun ProfilePageScreen(
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
 
         Column(Modifier.fillMaxSize().padding(bottom = bottomInset).verticalScroll(rememberScrollState())) {
-            Box(Modifier.fillMaxWidth().height(200.dp)) {
+            // His screenshot measures the cover at 281px of a 1080px width, 0.26, and it starts at
+            // y=0 behind the status bar. Ours was a flat 200dp, about twice as tall.
+            Box(Modifier.fillMaxWidth().aspectRatio(1f / 0.26f)) {
                 if (profile.coverUrl != null) {
                     AsyncImage(
                         model = profile.coverUrl,
@@ -194,33 +197,34 @@ internal fun ProfilePageScreen(
 
                 // The sheet draws a back chevron here, not a down chevron, and chevrons mirror in
                 // RTL (tokens.md section 10), so the glyph flips instead of pointing the wrong way.
-                GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 56.dp, start = 16.dp).testTag("profile_close")) {
+                GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 33.dp, start = 7.dp).testTag("profile_close")) {
                     Box(if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier) {
                         MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 17.dp)
                     }
                 }
-                Row(
-                    Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                // His layout: one control on the leading edge, the pencil on the trailing one.
+                // The two extra circles that used to sit here (a cover-image control and an
+                // ellipsis that opened nothing) are gone: the pencil is the edit action, and the
+                // chevron on the other side is this page's way out.
+                GlassCircle(
+                    Modifier.align(Alignment.TopEnd).padding(top = 33.dp, end = 7.dp).testTag("profile_edit_top"),
+                    onClick = { tap.tap(); onEdit() },
                 ) {
-                    // The sheet draws an image control for the cover and a "..." overflow. The
-                    // pencil it used to draw was the same action as Edit profile below, and the
-                    // six-dot grip is not a control the sheet has.
-                    GlassCircle(onClick = { tap.tap(); onEdit() }) {
-                        MochiLucideIcon("image", tint = scheme.onSurface, size = 17.dp)
-                    }
-                    GlassCircle(onClick = { tap.tap(); onShare() }) {
-                        MochiLucideIcon("ellipsis", tint = scheme.onSurface, size = 17.dp)
-                    }
+                    MochiLucideIcon("pencil", tint = scheme.onSurface, size = 17.dp)
                 }
 
-                // The name's baseline sits 6px above the cover edge and it grows upward.
-                Row(
+                // Name and handle stacked beside the avatar and vertically centred with it, as
+                // one block: his correction, twice, that they sit beside the photo and not under
+                // it. The avatar stays on the left in both directions, so this block is laid out
+                // from the leading edge in both; only the text inside follows the language.
+                Column(
                     Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 120.dp, end = 16.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.Top,
+                        .padding(start = 96.dp, end = 16.dp)
+                        .offset(y = 18.dp),
+                    verticalArrangement = Arrangement.Top,
                 ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     // After the name in both directions, which is where the sheet's own Arabic
                     // render puts it: A-101-profile-badge-light-ar.jpg draws the badge at the left
                     // end of an RTL name, and profile.py places it after the name with
@@ -244,14 +248,21 @@ internal fun ProfilePageScreen(
                         )
                     }
                 }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    com.youssef.mochimusic.bidiHandle(profile.handle),
+                    style = HandleStyle,
+                    color = scheme.onSurfaceVariant,
+                )
+                }
 
                 // The photo straddles the edge: half above, half below, on the leading side.
                 Box(
                     Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 16.dp)
-                        .offset(y = 46.dp)
-                        .size(92.dp),
+                        .padding(start = 8.dp)
+                        .offset(y = 47.dp)
+                        .size(75.dp),
                 ) {
                 Box(
                     Modifier
@@ -281,7 +292,7 @@ internal fun ProfilePageScreen(
                         // accent gradient ("YM" for a Latin name, "ي" for an Arabic one).
                         Text(
                             initialsOf(profile.displayName),
-                            style = TextStyle(fontSize = 30.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(fontSize = 25.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
                             color = Color.White,
                         )
                     }
@@ -292,7 +303,7 @@ internal fun ProfilePageScreen(
                         Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = 3.dp, y = (-2).dp)
-                            .size(28.dp)
+                            .size(23.dp)
                             .clip(CircleShape)
                             .background(scheme.primary)
                             .border(2.dp, Color.White.copy(alpha = 0.94f), CircleShape)
@@ -304,18 +315,9 @@ internal fun ProfilePageScreen(
                 }
             }
 
-            // The handle starts 5px below the edge, on the page colour.
-            Row(
-                Modifier.fillMaxWidth().padding(start = 120.dp, end = 16.dp, top = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    com.youssef.mochimusic.bidiHandle(profile.handle),
-                    style = HandleStyle,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.height(46.dp))
+            // The avatar hangs 0.07 of the width below the cover edge; the block beside it ends
+            // where the avatar does, so the space under the cover matches it.
+            Spacer(Modifier.height(58.dp))
 
             StatsRow(profile)
             Spacer(Modifier.height(11.dp))
@@ -360,16 +362,25 @@ internal fun ProfilePageScreen(
             }
 
             Spacer(Modifier.height(11.dp))
-            GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(40.dp), corner = 20.dp) {
-                Row(Modifier.fillMaxSize().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TabItem(stringResource(R.string.profile_tab_published), "tab_published", tab == ProfileTab.Published, Modifier.weight(1f)) {
-                        tap.tick(); tab = ProfileTab.Published
-                    }
-                    TabItem(stringResource(R.string.profile_tab_liked), "tab_liked", tab == ProfileTab.Liked, Modifier.weight(1f)) {
+            // His tab row: icons in a floating glass strip, the active one stronger with an
+            // underline under it, not filled pills with words. The order is his (like, save,
+            // repost, lock, grid); we have content for three of the five, and the two without a
+            // section behind them are not drawn, because a tab that opens nothing is the dead
+            // control he already complained about.
+            GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(52.dp), corner = 26.dp) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TabItem("heart", "tab_liked", tab == ProfileTab.Liked, Modifier.weight(1f)) {
                         tap.tick(); tab = ProfileTab.Liked
                     }
-                    TabItem(stringResource(R.string.profile_tab_reposted), "tab_reposted", tab == ProfileTab.Reposted, Modifier.weight(1f)) {
+                    TabItem("repeat", "tab_reposted", tab == ProfileTab.Reposted, Modifier.weight(1f)) {
                         tap.tick(); tab = ProfileTab.Reposted
+                    }
+                    TabItem("library", "tab_published", tab == ProfileTab.Published, Modifier.weight(1f)) {
+                        tap.tick(); tab = ProfileTab.Published
                     }
                 }
             }
@@ -484,18 +495,18 @@ private fun StatsRow(profile: ProfileUi) {
     val scheme = MochiTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(1.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.End),
     ) {
-        Stat(abbreviate(profile.playlists.toLong()), stringResource(R.string.profile_stat_playlists), scheme, Modifier.weight(1f))
-        Stat(abbreviate(profile.liked.toLong()), stringResource(R.string.profile_stat_liked), scheme, Modifier.weight(1f))
-        Stat(abbreviate(profile.followers), stringResource(R.string.profile_stat_followers), scheme, Modifier.weight(1f))
-        Stat(abbreviate(profile.downloaded.toLong()), stringResource(R.string.profile_stat_downloaded), scheme, Modifier.weight(1f))
+        Stat(abbreviate(profile.playlists.toLong()), stringResource(R.string.profile_stat_playlists), scheme)
+        Stat(abbreviate(profile.liked.toLong()), stringResource(R.string.profile_stat_liked), scheme)
+        Stat(abbreviate(profile.followers), stringResource(R.string.profile_stat_followers), scheme)
+        Stat(abbreviate(profile.downloaded.toLong()), stringResource(R.string.profile_stat_downloaded), scheme)
     }
 }
 
 @Composable
 private fun Stat(value: String, label: String, scheme: ui.feice.mochi.theme.MochiColorScheme, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier, horizontalAlignment = Alignment.End) {
         Text(value, style = StatValueStyle, color = scheme.onSurface)
         Spacer(Modifier.height(1.dp))
         Text(label, style = StatLabelStyle, color = scheme.onSurfaceVariant)
@@ -525,21 +536,29 @@ private fun abbreviate(value: Long): String {
 }
 
 @Composable
-private fun TabItem(label: String, tag: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun TabItem(glyph: String, tag: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val scheme = MochiTheme.colorScheme
-    Box(
+    Column(
         modifier
-            .fillMaxSize()
-            .clip(MochiRoundedRectangle(16.dp))
-            .background(if (selected) scheme.primary else Color.Transparent)
+            .fillMaxHeight()
             .testTag(tag)
             .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Text(
-            label,
-            style = TabStyle,
-            color = if (selected) Color.White else scheme.onSurfaceVariant,
+        MochiLucideIcon(
+            glyph,
+            tint = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+            size = 22.dp,
+        )
+        Spacer(Modifier.height(6.dp))
+        // The underline is the active marker: 22 wide, 3 thick, in the surface colour.
+        Box(
+            Modifier
+                .width(22.dp)
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(if (selected) scheme.onSurface else Color.Transparent),
         )
     }
 }
