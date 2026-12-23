@@ -104,7 +104,9 @@ internal fun LibraryScreen(
                         // wash was the one flat thing left on this screen.
                         com.youssef.mochimusic.components.GlassCard(
                             Modifier.fillMaxWidth(),
-                            corner = 16.dp,
+                            // The sheet draws these at 18px with a 7px gap; the code had 16 and 8,
+                            // which the reviewer measured against the sheet and named.
+                            corner = 18.dp,
                         ) {
                             TrackRow(
                                 title = track.title,
@@ -115,7 +117,7 @@ internal fun LibraryScreen(
                                 onClick = { onPlay(track, history.value, recentLabel) },
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(7.dp))
                     }
                 }
             }
