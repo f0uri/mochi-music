@@ -67,9 +67,18 @@ internal class SignedOutAuthGateway : AuthGateway {
     }
 }
 
-internal class GoogleAuthGateway(private val clientId: String) : AuthGateway {
+internal class GoogleAuthGateway(
+    private val clientId: String,
+    /**
+     * Where the signed-in account is kept between launches. Null in previews and renders, which
+     * have no process to lose.
+     */
+    private val store: AccountStore? = null,
+) : AuthGateway {
 
-    private val state = MutableStateFlow<Account?>(null)
+    // Read back synchronously, before the first frame: an account that arrives a moment later
+    // would flash the entry screen at someone who is signed in.
+    private val state = MutableStateFlow(store?.load())
     override val account: StateFlow<Account?> = state.asStateFlow()
 
     override suspend fun signIn(context: Context): Result<Account> = runCatching {
@@ -92,7 +101,10 @@ internal class GoogleAuthGateway(private val clientId: String) : AuthGateway {
                 id = googleAccount.uniqueId,
                 email = googleAccount.id,
                 displayName = googleAccount.displayName ?: googleAccount.id.substringBefore("@"),
-            ).also { state.value = it }
+            ).also {
+                state.value = it
+                store?.save(it)
+            }
         } else {
             throw IllegalStateException("Unexpected credential type")
         }
@@ -100,6 +112,7 @@ internal class GoogleAuthGateway(private val clientId: String) : AuthGateway {
 
     override fun signOut() {
         state.value = null
+        store?.clear()
     }
 }
 
@@ -133,5 +146,5 @@ internal val PreviewAccount = Account(
 )
 
 /** Picks the real gateway when a client ID is configured, the signed-out one otherwise. */
-internal fun authGateway(clientId: String): AuthGateway =
-    if (clientId.isBlank()) SignedOutAuthGateway() else GoogleAuthGateway(clientId)
+internal fun authGateway(clientId: String, store: AccountStore? = null): AuthGateway =
+    if (clientId.isBlank()) SignedOutAuthGateway() else GoogleAuthGateway(clientId, store)

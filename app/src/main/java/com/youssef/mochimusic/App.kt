@@ -4,6 +4,7 @@ import com.youssef.mochimusic.screens.LanguageSheet
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -365,6 +366,23 @@ internal fun MusicApp(
             }
         }
 
+        // The system back button did nothing for the app's own screens: a page is a piece of
+        // Compose state, not a navigation destination, so back popped the activity and left the
+        // app entirely instead of closing the page. Each layer now closes the way the arrow on it
+        // does, innermost first, and only the tab screen itself lets back out of the app.
+        BackHandler(
+            enabled = expanded || openAlbumPage != null || openArtist != null ||
+                openGenre != null || profilePageOpen,
+        ) {
+            when {
+                expanded -> expanded = false
+                openAlbumPage != null -> openAlbumPage = null
+                openArtist != null -> openArtist = null
+                openGenre != null -> openGenre = null
+                profilePageOpen -> profilePageOpen = false
+            }
+        }
+
         Box(Modifier.fillMaxSize()) {
             val pageOpen = expanded || profilePageOpen || openArtist != null ||
                 openGenre != null || openAlbumPage != null
@@ -613,7 +631,16 @@ internal fun MusicApp(
                 // system's navigation inset so the capsule clears the gesture area.
                 com.youssef.mochimusic.components.MochiNavBar(
                     selected = tab,
-                    onSelect = { tab = it },
+                    // The bar is drawn over the pages, so a tab tap has to leave the page as
+                    // well. Before this it changed a tab nothing could see, because a page
+                    // replaces the tab screen, and the buttons read as dead.
+                    onSelect = { picked ->
+                        tab = picked
+                        profilePageOpen = false
+                        openArtist = null
+                        openGenre = null
+                        openAlbumPage = null
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = NavBarBottomGap + navBottom),

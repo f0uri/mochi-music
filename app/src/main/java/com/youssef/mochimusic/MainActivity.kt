@@ -84,7 +84,12 @@ class MainActivity : ComponentActivity() {
                         com.youssef.mochimusic.auth.PreviewAuthGateway(com.youssef.mochimusic.auth.PreviewAccount)
                     }
                 } else {
-                    remember { com.youssef.mochimusic.auth.authGateway(BuildConfig.GOOGLE_CLIENT_ID) }
+                    remember {
+                        com.youssef.mochimusic.auth.authGateway(
+                            BuildConfig.GOOGLE_CLIENT_ID,
+                            com.youssef.mochimusic.auth.AccountStore(applicationContext),
+                        )
+                    }
                 },
                 language = language,
                 onLanguageChange = { picked ->
