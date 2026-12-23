@@ -26,6 +26,10 @@ changed, a menu that opens the account, and edit and share where he put them.
   opens a small sheet with both, and the menu keeps the account and settings and sign out.
 - **The cover and the photo can be changed**, and the avatar sits on an opaque disc with its ring,
   so the cover's edge cannot show through it.
+- **The cover fades into the page instead of ending on a line.** Under the photograph there is no
+  edge: it fades away into the page's own wash, and the wash comes from the cover he sets, so it
+  follows any image. The name carries a soft shadow so it stays readable over a pale cover as
+  well as a dark one.
 - **The menu is his.** He asked for a menu rather than a close, and the page is left with the
   system back gesture.
 - **Arabic and English both.** The profile reads right to left, with the cover's own controls kept
