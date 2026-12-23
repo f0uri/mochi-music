@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -321,6 +322,9 @@ internal fun MusicApp(
                 items = tabs,
                 adaptiveNavigation = false,
                 state = tabState,
+                // Same reason as the page scaffolds: its own background is opaque and would hide
+                // the wash behind the whole tab area.
+                background = Color.Transparent,
             ) { index ->
                 when (index) {
                     0 -> HomeScreen(
