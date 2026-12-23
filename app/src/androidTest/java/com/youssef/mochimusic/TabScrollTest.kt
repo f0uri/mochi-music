@@ -3,9 +3,9 @@ package com.youssef.mochimusic
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,14 +40,14 @@ class TabScrollTest {
 
     private fun text(id: Int) = rule.activity.getString(id)
 
-    // Home's own list, by its tag: the library scaffold keeps a tab you have visited in
-    // composition, so "the first scrollable on screen" is not necessarily Home's.
-    private fun homeScrollOffset(): Float {
-        val node = rule.onAllNodes(hasScrollAction() and hasAnyAncestor(hasTestTag("home_scroll")))
-            .onFirst()
-            .fetchSemanticsNode()
-        return node.config[SemanticsProperties.VerticalScrollAxisRange].value()
-    }
+    // Home's own list, found by a section only Home draws: the library scaffold keeps a tab you
+    // have visited in composition, so "the first scrollable on screen" is not necessarily Home's.
+    private fun homeList() = rule
+        .onAllNodes(hasScrollAction() and hasAnyDescendant(hasText(text(R.string.section_made_for_you))))
+        .onFirst()
+
+    private fun homeScrollOffset(): Float =
+        homeList().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     private fun everyScrollOffset(): List<Float?> =
         rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().map { node ->
@@ -78,9 +78,7 @@ class TabScrollTest {
         rule.waitForIdle()
 
         val before = homeScrollOffset()
-        rule.onAllNodes(hasScrollAction() and hasAnyAncestor(hasTestTag("home_scroll")))
-            .onFirst()
-            .performTouchInput { swipeUp() }
+        homeList().performTouchInput { swipeUp() }
         rule.waitForIdle()
         val scrolled = homeScrollOffset()
         assertTrue("Home did not scroll at all ($before -> $scrolled)", scrolled > before)
