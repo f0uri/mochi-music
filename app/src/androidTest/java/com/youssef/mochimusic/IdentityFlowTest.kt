@@ -5,9 +5,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.click
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.youssef.mochimusic.audio.PreviewPlayer
@@ -109,6 +111,11 @@ class IdentityFlowTest {
         // 6. An item's menu opens, and Repost marks the item and says who reposted it.
         rule.onNodeWithTag("tab_liked").performClick()
         waitFor("the liked grid again") { exists("Song 1") }
+        // The sheet lets the grid run under the bar (A-64 draws posters behind it), so on this
+        // page the first row's overflow button can sit behind the bar and a tap there belongs to
+        // the bar. Scroll the page up the way a thumb would, then tap.
+        rule.onRoot().performTouchInput { swipeUp() }
+        rule.waitForIdle()
         rule.onAllNodesWithTag("poster_menu")[0].performTouchInput { click() }
         waitFor("the item menu") { exists(text(R.string.menu_repost)) }
         rule.onNodeWithText(text(R.string.menu_repost)).performClick()
