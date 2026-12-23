@@ -332,6 +332,8 @@ internal fun MusicApp(
         }
 
         Box(Modifier.fillMaxSize()) {
+            val pageOpen = expanded || profilePageOpen || openArtist != null ||
+                openGenre != null || openAlbumPage != null
             // The wash sits under everything: the playing track's artwork, blurred and dimmed.
             // Until something plays it falls back to the first catalog cover on Home.
             val washArt = player.current?.artUrl
@@ -339,101 +341,105 @@ internal fun MusicApp(
                 ?: (home as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.madeForYou?.firstOrNull()?.artUrl
             com.youssef.mochimusic.components.ArtworkWash(artUrl = washArt)
 
-            MochiTabScaffold(
-                items = tabs,
-                adaptiveNavigation = false,
-                state = tabState,
-                // Same reason as the page scaffolds: its own background is opaque and would hide
-                // the wash behind the whole tab area.
-                background = Color.Transparent,
-            ) { index ->
-                when (index) {
-                    0 -> HomeScreen(
-                        state = home,
-                        onPlay = onPlay,
-                        onOpenAlbum = openAlbum,
-                        onRetry = retryAll,
-                        bottomInset = bottomInset,
-                        onOpenProfile = { profileSheet.show() },
-                        onOpenQueue = { sheet.show() },
-                    )
-                    1 -> SearchScreen(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        state = searchState,
-                        onPlay = onPlay,
-                        onOpenAlbum = openAlbum,
-                        onOpenArtist = { artist -> openArtist = artist },
-                        onOpenGenre = { genre -> openGenre = genre },
-                        genreCovers = genreCovers,
-                        onRetry = retryAll,
-                        bottomInset = bottomInset,
-                    )
-                    else -> LibraryScreen(
-                        segment = librarySegment,
-                        onSegmentChange = { librarySegment = it },
-                        grid = libraryGrid,
-                        onGridChange = { libraryGrid = it },
-                        liked = likedTracks,
-                        // The Library's two other segments read the same sources as Home and the
-                        // likes, so they carry that read's state instead of a flat empty list.
-                        albums = home.map { it.madeForYou },
-                        artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
-                        onPlay = onPlay,
-                        onOpenAlbum = openAlbum,
-                        onOpenProfile = { profileSheet.show() },
-                        onRetry = retryAll,
-                        bottomInset = bottomInset,
-                        initialScroll = initialLibraryScroll,
+            // One layer at a time: a page replaces the tab screen instead of covering it,
+            // so nothing from the tab screen is composed underneath a page.
+            if (!pageOpen) {
+                MochiTabScaffold(
+                    items = tabs,
+                    adaptiveNavigation = false,
+                    state = tabState,
+                    // Same reason as the page scaffolds: its own background is opaque and would hide
+                    // the wash behind the whole tab area.
+                    background = Color.Transparent,
+                ) { index ->
+                    when (index) {
+                        0 -> HomeScreen(
+                            state = home,
+                            onPlay = onPlay,
+                            onOpenAlbum = openAlbum,
+                            onRetry = retryAll,
+                            bottomInset = bottomInset,
+                            onOpenProfile = { profileSheet.show() },
+                            onOpenQueue = { sheet.show() },
+                        )
+                        1 -> SearchScreen(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            state = searchState,
+                            onPlay = onPlay,
+                            onOpenAlbum = openAlbum,
+                            onOpenArtist = { artist -> openArtist = artist },
+                            onOpenGenre = { genre -> openGenre = genre },
+                            genreCovers = genreCovers,
+                            onRetry = retryAll,
+                            bottomInset = bottomInset,
+                        )
+                        else -> LibraryScreen(
+                            segment = librarySegment,
+                            onSegmentChange = { librarySegment = it },
+                            grid = libraryGrid,
+                            onGridChange = { libraryGrid = it },
+                            liked = likedTracks,
+                            // The Library's two other segments read the same sources as Home and the
+                            // likes, so they carry that read's state instead of a flat empty list.
+                            albums = home.map { it.madeForYou },
+                            artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
+                            onPlay = onPlay,
+                            onOpenAlbum = openAlbum,
+                            onOpenProfile = { profileSheet.show() },
+                            onRetry = retryAll,
+                            bottomInset = bottomInset,
+                            initialScroll = initialLibraryScroll,
+                        )
+                    }
+                }
+
+                if (!expanded && hasPlayer) {
+                    MiniPlayer(
+                        player = player,
+                        onExpand = { expanded = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = miniPlayerRest),
                     )
                 }
-            }
 
-            if (!expanded && hasPlayer) {
-                MiniPlayer(
-                    player = player,
-                    onExpand = { expanded = true },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = miniPlayerRest),
-                )
-            }
-
-            if (!expanded && update != null) {
-                UpdateBanner(
-                    version = update!!.versionName,
-                    state = updateBanner,
-                    onInstall = {
-                        val info = update
-                        if (info != null && updateBanner !is UpdateBannerState.Downloading) {
-                            scope.launch {
-                                updateBanner = UpdateBannerState.Downloading(
-                                    context.getString(R.string.update_downloading_bytes, "0.0"),
-                                )
-                                val result = Updates.download(context, info.apkUrl, info.versionName) { read, total ->
-                                    updateBanner = UpdateBannerState.Downloading(progressLabel(context, read, total))
-                                }
-                                when (result) {
-                                    is UpdateDownload.Done -> {
-                                        updateBanner = UpdateBannerState.Idle
-                                        update = null
-                                        Updates.install(context, result.file)
+                if (!expanded && update != null) {
+                    UpdateBanner(
+                        version = update!!.versionName,
+                        state = updateBanner,
+                        onInstall = {
+                            val info = update
+                            if (info != null && updateBanner !is UpdateBannerState.Downloading) {
+                                scope.launch {
+                                    updateBanner = UpdateBannerState.Downloading(
+                                        context.getString(R.string.update_downloading_bytes, "0.0"),
+                                    )
+                                    val result = Updates.download(context, info.apkUrl, info.versionName) { read, total ->
+                                        updateBanner = UpdateBannerState.Downloading(progressLabel(context, read, total))
                                     }
-                                    is UpdateDownload.Failed -> {
-                                        updateBanner = UpdateBannerState.Failed(failureLabel(context, result))
+                                    when (result) {
+                                        is UpdateDownload.Done -> {
+                                            updateBanner = UpdateBannerState.Idle
+                                            update = null
+                                            Updates.install(context, result.file)
+                                        }
+                                        is UpdateDownload.Failed -> {
+                                            updateBanner = UpdateBannerState.Failed(failureLabel(context, result))
+                                        }
                                     }
                                 }
                             }
-                        }
-                    },
-                    onOpenRelease = { Updates.openReleasePage(context) },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(WindowInsets.systemBars)
-                        .padding(horizontal = 14.dp)
-                        .padding(top = 6.dp),
-                )
+                        },
+                        onOpenRelease = { Updates.openReleasePage(context) },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.systemBars)
+                            .padding(horizontal = 14.dp)
+                            .padding(top = 6.dp),
+                    )
+                }
             }
 
             val signedInAccount = account

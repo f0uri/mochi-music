@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
@@ -77,20 +78,20 @@ internal class Veil(private val stops: List<Pair<Float, Color>>) {
 /**
  * Paints the veil over the whole wash.
  *
- * Drawn as a stack of thin bands rather than a Brush: this Compose version's gradient builder
- * takes evenly spaced colours, and the sheet's stops are not even (0, 40%, 100%). Bands let the
- * stops land where the sheet puts them.
+ * The sheet's stops are not evenly spaced (0, 40%, 100%) and this Compose version's gradient
+ * builder only takes evenly spaced colours, so the veil is sampled into a dense set of even
+ * colours and handed to one vertical brush. The brush interpolates between neighbours, so there
+ * is no seam anywhere: the previous version painted 96 bands of `band + 1f` height, and that one
+ * extra pixel per band painted every seam twice, doubling the veil's alpha in a bright line
+ * every 6.67px. That banding was visible across every screen.
  */
 internal fun DrawScope.drawVeil(veil: Veil) {
-    val steps = 96
-    val band = size.height / steps
-    for (i in 0 until steps) {
-        drawRect(
-            color = veil.at(i / (steps - 1f)),
-            topLeft = Offset(0f, band * i),
-            size = Size(size.width, band + 1f),
-        )
-    }
+    val steps = 32
+    val colors = List(steps) { i -> veil.at(i / (steps - 1f)) }
+    drawRect(
+        brush = Brush.verticalGradient(colors, startY = 0f, endY = size.height),
+        size = size,
+    )
 }
 
 /** tokens.md section 3, dark. */

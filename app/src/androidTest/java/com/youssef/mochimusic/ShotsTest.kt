@@ -14,6 +14,7 @@ import com.youssef.mochimusic.data.MusicRepository
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import org.junit.Rule
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -32,6 +33,12 @@ class ShotsTest {
     private val lang get() = args.getString("lang") ?: "en"
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /** What this picture must contain: the page's own title, when the page has one. */
+    private var expectedText: String? = null
+
+    /** What it must not contain: words that only the tab screen underneath says. */
+    private var forbiddenText: List<String> = emptyList()
 
     @get:Rule(order = 0)
     val prepare: org.junit.rules.ExternalResource = object : org.junit.rules.ExternalResource() {
@@ -68,6 +75,30 @@ class ShotsTest {
                 else -> 0
             }
             DebugFlags.initialQuery = if (what == "results") "tame impala" else ""
+
+            // A page shot must be that page and nothing else. The greetings belong to Home, so
+            // any of them on an album, artist or genre picture means the tab screen is in the
+            // frame, which is what the artist, album and genre shots were doing.
+            if (what == "album" || what == "artist" || what == "genre") {
+                forbiddenText = listOf("Good morning", "Good afternoon", "Good evening")
+            }
+            if (what == "album") {
+                expectedText = runBlocking {
+                    runCatching { MusicRepository().home().madeForYou.firstOrNull()?.title }.getOrNull()
+                }
+            }
+            if (what == "artist") {
+                expectedText = runBlocking {
+                    runCatching {
+                        val name = MusicRepository().home().madeForYou.firstOrNull()?.artist
+                            ?: return@runCatching null
+                        MusicRepository().search(name).artists.firstOrNull()?.name
+                    }.getOrNull()
+                }
+            }
+            if (what == "results") {
+                expectedText = "tame impala"
+            }
             DebugFlags.librarySegment = if (what.startsWith("library")) 1 else 0
             DebugFlags.libraryGrid = what == "library-grid"
             DebugFlags.openShare = what == "share"
@@ -139,6 +170,14 @@ class ShotsTest {
             Thread.sleep(2_500)
         } else {
             Thread.sleep(800)
+        }
+        expectedText?.let { text ->
+            val seen = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            assertTrue("$what: expected to find '$text' on this screen and did not", seen)
+        }
+        forbiddenText.forEach { text ->
+            val seen = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            assertTrue("$what: '$text' belongs to the tab screen and is in this picture", !seen)
         }
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
             ?: throw AssertionError("the device refused a screenshot")
