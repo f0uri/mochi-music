@@ -45,6 +45,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             chmod +x gradlew
+            # POST_NOTIFICATIONS is a runtime permission from API 33, and this job runs API 34.
+            # Without it the system drops the media notification silently, so the shade test was
+            # measuring a permission nobody granted rather than the app. Install, grant it the way
+            # a user does, then run: an install over an existing one keeps the grant.
+            ./gradlew :app:installDebug
+            adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
             ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.youssef.mochimusic.PlaybackGateTest,com.youssef.mochimusic.CoverGateTest,com.youssef.mochimusic.CardCoverTest,com.youssef.mochimusic.UpdateGateTest,com.youssef.mochimusic.PlaybackTimingTest,com.youssef.mochimusic.QueueNavigationTest,com.youssef.mochimusic.RealTapQueueTest,com.youssef.mochimusic.TapSoundTest,com.youssef.mochimusic.IdentityFlowTest,com.youssef.mochimusic.UpdateBannerTest,com.youssef.mochimusic.ProgressSeekTest,com.youssef.mochimusic.TabScrollTest,com.youssef.mochimusic.PlaybackRefusalTest,com.youssef.mochimusic.PlaybackResponsivenessTest,com.youssef.mochimusic.PlaybackHttpErrorTest,com.youssef.mochimusic.AccountPersistenceTest,com.youssef.mochimusic.NavResponseTest,com.youssef.mochimusic.ShadeTest --stacktrace
 
       - name: Collect results

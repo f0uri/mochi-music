@@ -44,6 +44,19 @@ class ShadeTest {
 
     @Test
     fun theShadeCarriesStopAndSurvivesPause() {
+        // A permission nobody granted makes the system drop the notification silently, which
+        // looks exactly like a broken session. Checked and reported first, so a failure says
+        // which of the two it is.
+        val enabled = androidx.core.app.NotificationManagerCompat.from(context)
+            .areNotificationsEnabled()
+        notes.appendLine("notifications enabled: $enabled")
+        writeNotes()
+        assertTrue(
+            "POST_NOTIFICATIONS is not granted on this device, so the shade cannot show a " +
+                "notification and this test would be measuring the permission, not the app",
+            enabled,
+        )
+
         val tone = toneFile()
         val device = UiDevice.getInstance(instrumentation)
         val player = PlaybackHolder.ensure(context)
