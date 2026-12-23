@@ -924,6 +924,7 @@ private fun PencilMenuRow(icon: String, label: String, onClick: () -> Unit) {
     }
 }
 
+@Composable
 private fun EmptyTab(text: String, action: String?, onAction: () -> Unit, icon: String = "heart") {
     val scheme = MochiTheme.colorScheme
     Column(
