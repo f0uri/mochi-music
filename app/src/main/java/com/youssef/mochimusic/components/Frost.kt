@@ -98,8 +98,12 @@ internal fun DrawScope.drawVeil(veil: Veil) {
 internal val DarkVeil = Veil(
     listOf(
         0f to Color(0xFF08080E).copy(alpha = 0.30f),
-        0.40f to Color(0xFF05050A).copy(alpha = 0.52f),
-        1f to Color(0xFF020204).copy(alpha = 0.80f),
+        // The bottom was 0.80 of near-black and killed the wash under it: his screenshot sampled
+        // (0,0,0) above the bar, which is the hole he called an empty space. The veil thins
+        // towards the bottom now instead of thickening, so the page keeps its surface down there.
+        // tokens.md section 3 says otherwise, and PARITY records his instruction.
+        0.40f to Color(0xFF05050A).copy(alpha = 0.42f),
+        1f to Color(0xFF0A0A12).copy(alpha = 0.50f),
     ),
 )
 

@@ -184,7 +184,11 @@ internal fun ProfilePageScreen(
                                 drawRect(
                                     brush = Brush.verticalGradient(
                                         0f to Color.Black,
-                                        0.50f to Color.Black,
+                                        // 0.72, not 0.50: at half way the photograph lost its
+                                        // colour and his cover read as a muddy blur. The fade is
+                                        // the last quarter now, so the picture keeps its colour
+                                        // and only the edge hands over to the page.
+                                        0.72f to Color.Black,
                                         1f to Color.Transparent,
                                     ),
                                     blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
@@ -327,7 +331,9 @@ internal fun ProfilePageScreen(
                     } else {
                         HandleStyle
                     },
-                    color = scheme.onSurfaceVariant,
+                    // Over a cover the handle was onSurfaceVariant, which is a grey that loses
+                    // itself on a pale photograph. It takes the name's own weight of colour.
+                    color = if (profile.coverUrl != null) scheme.onBackground else scheme.onSurfaceVariant,
                 )
                 }
                 }
@@ -361,7 +367,9 @@ internal fun ProfilePageScreen(
                                 ),
                             ),
                         )
-                        .border(3.dp, if (isDark) Color(0xFF101016) else Color.White, CircleShape)
+                        // A hairline, not a border: 3dp of near-black read as a frame around the
+                        // photo. 1.5dp separates it without drawing a ring on his face.
+                        .border(1.5.dp, if (isDark) Color(0xFF2A2A32) else Color.White.copy(alpha = 0.85f), CircleShape)
                         .clickable { tap.tap(); onEdit() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -405,7 +413,9 @@ internal fun ProfilePageScreen(
 
             // The avatar hangs 0.07 of the width below the cover edge; the block beside it ends
             // where the avatar does, so the space under the cover matches it.
-            Spacer(Modifier.height(58.dp))
+            // 38, not 58: the avatar hangs 47 below the edge and the block beside it ends with it,
+            // so 58 left a hole between the handle and the stats row that he saw straight away.
+            Spacer(Modifier.height(38.dp))
 
             StatsRow(profile)
             Spacer(Modifier.height(11.dp))
@@ -452,11 +462,13 @@ internal fun ProfilePageScreen(
                     text = stringResource(R.string.profile_empty_published),
                     action = null,
                     onAction = {},
+                    icon = "library",
                 )
                 ProfileTab.Reposted -> EmptyTab(
                     text = stringResource(R.string.profile_empty_reposted),
                     action = null,
                     onAction = {},
+                    icon = "repeat",
                 )
                 // Saved reads the saved store: the bookmark on the player and the one in a
                 // tile's menu both write it, and this tab is the only place that shows it.
@@ -466,6 +478,7 @@ internal fun ProfilePageScreen(
                             text = stringResource(R.string.profile_empty_saved),
                             action = null,
                             onAction = {},
+                            icon = "bookmark",
                         )
                     } else {
                         Column(
@@ -846,7 +859,7 @@ private fun MenuRow(label: String, checked: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyTab(text: String, action: String?, onAction: () -> Unit) {
+private fun EmptyTab(text: String, action: String?, onAction: () -> Unit, icon: String = "heart") {
     val scheme = MochiTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 26.dp),
@@ -854,7 +867,7 @@ private fun EmptyTab(text: String, action: String?, onAction: () -> Unit) {
     ) {
         GlassCard(Modifier.size(62.dp), corner = 31.dp) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                MochiLucideIcon("library", tint = scheme.onSurfaceVariant, size = 26.dp)
+                MochiLucideIcon(icon, tint = scheme.onSurfaceVariant, size = 26.dp)
             }
         }
         Spacer(Modifier.height(14.dp))

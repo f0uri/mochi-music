@@ -209,6 +209,13 @@ Two differences are deliberate and named here rather than fixed by guessing:
   be "fixed" back to the sheet: the leading chevron became his menu, the sheet's two trailing
   circles became one pencil, and the body's Edit profile / Share row moved under that pencil.
   All three are his instruction, given against the sheet, and he has seen the page since.
+- **The dark veil thins towards the bottom instead of thickening, and the cover fade is the last
+  quarter.** tokens.md section 3 grades the dark veil to 0.80 of near-black at the bottom, which
+  killed the wash under it: his screenshot sampled (0,0,0) above the bar, a black band with the
+  bar floating on it, and he called it an empty space. The veil ends at 0.50 now, and the cover
+  hands over to the page in its last quarter rather than from halfway, because at halfway his
+  photograph lost its colour and read as a muddy blur. Both are his instruction, given on his own
+  phone with his own cover.
 - **There is no bio line.** The profile model has no bio field and no way to edit one. Adding a
   bio row means adding a field, an editor and a place to store it, which is a feature and not a
   layout change.
