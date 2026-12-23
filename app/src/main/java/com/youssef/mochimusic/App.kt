@@ -73,8 +73,14 @@ import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiTabScaffold
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
-/** Gap between the mini player and the top of the nav bar. */
-private val BarMargin = 8.dp
+/**
+ * Gap between the mini player and the top of the nav bar: the sheet puts the mini player's bottom
+ * at 96 and the bar's top at 24 + 62 = 86, so the gap is 10.
+ */
+private val BarMargin = 10.dp
+
+/** The mini player's side inset, tokens.md: 14 on each side. */
+private val MiniPlayerSideInset = 14.dp
 
 @Composable
 internal fun MusicApp(
@@ -419,7 +425,7 @@ internal fun MusicApp(
                         onExpand = { expanded = true },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(horizontal = 12.dp)
+                            .padding(horizontal = MiniPlayerSideInset)
                             .padding(bottom = miniPlayerRest),
                     )
                 }
