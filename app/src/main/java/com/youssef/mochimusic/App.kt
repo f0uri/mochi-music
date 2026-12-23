@@ -341,9 +341,15 @@ internal fun MusicApp(
                 ?: (home as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.madeForYou?.firstOrNull()?.artUrl
             com.youssef.mochimusic.components.ArtworkWash(artUrl = washArt)
 
+            // A leak sentinel for the screenshot gate: one flat magenta field where the tab
+            // screens would be, so a page that is not opaque shows it and the gate can assert
+            // that a page shot contains no magenta at all.
+            if (DebugFlags.leakSentinel) {
+                Box(Modifier.fillMaxSize().background(Color(0xFFFF00FF)))
+            }
             // One layer at a time: a page replaces the tab screen instead of covering it,
             // so nothing from the tab screen is composed underneath a page.
-            if (!pageOpen) {
+            if (!pageOpen && !DebugFlags.leakSentinel) {
                 MochiTabScaffold(
                     items = tabs,
                     adaptiveNavigation = false,

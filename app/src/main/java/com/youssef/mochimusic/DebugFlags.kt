@@ -37,4 +37,11 @@ internal object DebugFlags {
 
     /** Debug builds only: the library's albums segment drawn as a grid instead of a list. */
     var libraryGrid: Boolean = false
+
+    /**
+     * Debug builds only: the tab screens are replaced by one flat magenta field. Any page drawn
+     * above them that is not opaque shows that colour, so the gate can assert "no magenta" on a
+     * page shot instead of matching words on every screen.
+     */
+    var leakSentinel: Boolean = false
 }

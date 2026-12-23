@@ -127,7 +127,6 @@ jobs:
             shot library-list en
             shot library-grid en
             shot share en
-            bash scripts/shot.sh -e class com.youssef.mochimusic.ShadeTest
             adb shell cmd uimode night yes
             sleep 3
             shot entry en

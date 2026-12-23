@@ -23,6 +23,7 @@ import com.youssef.mochimusic.BigTitleStyle
 import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
+import com.youssef.mochimusic.components.WashArtSource
 import com.youssef.mochimusic.TrackMetaStyle
 import com.youssef.mochimusic.components.PosterGrid
 import com.youssef.mochimusic.components.PosterUi
@@ -55,6 +56,10 @@ internal fun ArtistScreen(
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
+    // tokens.md section 3: the screen's background is the current artwork, and the sheet draws
+    // the artist page over the artist's own photo. Without a source this page fell back to the
+    // playing track or the gradient.
+    WashArtSource(artist.pictureUrl)
     val tap = rememberTap()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scheme = MochiTheme.colorScheme

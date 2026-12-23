@@ -102,6 +102,10 @@ class ShotsTest {
             DebugFlags.librarySegment = if (what.startsWith("library")) 1 else 0
             DebugFlags.libraryGrid = what == "library-grid"
             DebugFlags.openShare = what == "share"
+            // Page shots run over the leak sentinel: if any of them shows magenta, the page is
+            // not opaque and check-shots.py fails the job.
+            DebugFlags.leakSentinel = what == "album" || what == "artist" || what == "genre" ||
+                what == "profile" || what == "share"
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 
@@ -117,6 +121,7 @@ class ShotsTest {
             DebugFlags.initialQuery = ""
             DebugFlags.librarySegment = 0
             DebugFlags.libraryGrid = false
+            DebugFlags.leakSentinel = false
         }
     }
 

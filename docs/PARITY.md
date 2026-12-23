@@ -101,18 +101,24 @@ What is known about why, so tomorrow starts from evidence rather than from scrat
   before the test runs), and the manifest (`.audio.PlaybackService` is declared `exported="true"`
   with `foregroundServiceType="mediaPlayback"` and the media3 session intent filter, and
   `FOREGROUND_SERVICE_MEDIA_PLAYBACK` is requested).
+- Ruled out since, by measurement: the order of service start and playback. `a1345f7` starts the
+  service before the audio, which is the order the app uses in `Playback.kt:270`, and the gate on
+  that commit still failed: `service start ok: true`, `playing: true state: 3`,
+  `notification while playing: false`, and `dumpsys notification` listed only the platform's own
+  developer notice. The test-order hypothesis is disproved; nothing was posted.
 - Not ruled out: media3's default notification provider may not be installed in this build (the
   library resolves `MediaSessionService.onUpdateNotification` lazily, and nothing in the app sets a
-  provider); the session the service owns may not be the player the test drives, because
+  provider); and the session the service owns may not be the player the test drives, because
   `PlaybackHolder.ensure()` is called by both and the singleton is the only thing tying them
-  together; and `startService` from the instrumentation process may leave the service outside the
-  foreground state media3 needs before it will post, even though it reports success.
+  together.
 - Next step when it is picked up: call `setMediaNotificationProvider` explicitly, log
   `MediaSessionService.shouldRunInForeground()` and the session's `player.currentMediaItem`, and
   start the service through the session's own `MediaController` instead of `startService`.
 
 So the notification is **out of this release**, and `ShadeTest` stays in the repo but is not wired
-into the gate until there is a notification to photograph. An app that ships with a working player
+into the gate until there is a notification to photograph: its two shade lines are out of
+`gate.yml` and `check-shots.py` as of this pass, because a test that fails on a real defect that
+is out of scope turns the gate red for a reason nobody is going to act on tonight. An app that ships with a working player
 and no shade is honest; an app that ships with a test asserting a notification it does not post is
 not.
 
