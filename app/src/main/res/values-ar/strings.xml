@@ -134,11 +134,11 @@
     <string name="profile_stat_followers">متابعون</string>
     <string name="profile_stat_downloaded">منزّلة</string>
     <string name="profile_title">الملف</string>
-    <string name="share_title">مشاركة</string>
-    <string name="share_what_leaves">هذا كل ما يخرج من هاتفك</string>
-    <string name="share_copy_link">انسخ الرابط</string>
-    <string name="share_via">شارك عبر</string>
-    <string name="share_no_web_profile">لا يوجد ملف على الويب بعد. الرابط يفتح صفحة إصدار التطبيق.</string>
+    <string name="share_title">مشاركة الحساب</string>
+    <string name="share_copy_link">نسخ الرابط</string>
+    <string name="share_via">مشاركة عبر…</string>
+    <string name="share_on_mochi">على &#x2066;Mochi Music&#x2069;</string>
+    <string name="share_no_web_profile">&#x2066;Mochi&#x2069; ماعندهاش صفحة على الويب، لهادا غادي تتشارك اسمك ورابط التطبيق.</string>
     <string name="menu_like">إعجاب</string>
     <string name="menu_repost">إعادة نشر</string>
     <string name="menu_save">حفظ</string>
