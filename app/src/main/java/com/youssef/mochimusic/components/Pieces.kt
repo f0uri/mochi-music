@@ -451,35 +451,35 @@ internal fun PlayButton(
                 scaleY = s
                 alpha = if (loading) 0.5f else 1f
             }
-            // base.py .play: accent fill with a 0/10/24 accent shadow.
-            .shadow(
-                elevation = 10.dp,
-                shape = CircleShape,
-                ambientColor = scheme.primary.copy(alpha = 0.45f),
-                spotColor = scheme.primary.copy(alpha = 0.45f),
-            )
+            // base.py .play is a solid accent fill, and on now playing it was the one opaque
+            // circle left on a screen of glass. He asked for it in the family, so it is a glass
+            // pane now and the accent moves to the glyph: the blue is still the thing you press,
+            // it is just no longer a plastic button sitting on a water surface.
             .clip(CircleShape)
             // The rendered accent is measured at #0091FF dark / #0088FF light, not the sheet's
             // #0A84FF / #007AFF, and it is the system-generated primary. Using the sheet constant
             // here alone would put two blues side by side, so the button stays with the app's one
             // accent until the accent itself is pinned. See PARITY.md, "The accent".
-            .background(scheme.primary)
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) {
-            // Dimming alone read as a disabled button rather than a working one. The ring says
-            // the tap landed and something is happening.
-            WorkingRing(size = size * 0.78f, color = Color.White.copy(alpha = 0.9f))
+        GlassCard(Modifier.fillMaxSize(), corner = size / 2) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (loading) {
+                    // Dimming alone read as a disabled button rather than a working one. The
+                    // ring says the tap landed and something is happening.
+                    WorkingRing(size = size * 0.78f, color = scheme.primary.copy(alpha = 0.9f))
+                }
+                MochiLucideIcon(
+                    name = if (playing) "pause" else "play",
+                    tint = scheme.primary,
+                    size = size * 0.42f,
+                )
+            }
         }
-        MochiLucideIcon(
-            name = if (playing) "pause" else "play",
-            tint = Color.White,
-            size = size * 0.42f,
-        )
     }
 }
 

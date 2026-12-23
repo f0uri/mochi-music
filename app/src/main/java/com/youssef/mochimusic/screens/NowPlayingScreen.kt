@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.screens
 
 import com.youssef.mochimusic.audio.PlaybackProblem
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.clickable
@@ -80,14 +81,13 @@ internal fun NowPlayingScreen(
     Box(
         modifier
             .fillMaxSize()
-            .background(scheme.background)
-            .background(
-                Brush.verticalGradient(
-                    listOf(artTop(seed).copy(alpha = if (scheme.isDark) 0.42f else 0.30f), Color.Transparent),
-                ),
-            )
-            .windowInsetsPadding(WindowInsets.systemBars),
+            .background(scheme.background),
     ) {
+        // The artwork is the content on this screen, so the wash is the cover itself. The glass
+        // capsule under the transport controls then samples the real image instead of a flat
+        // gradient, which is what makes the bar read as water lying over the cover.
+        com.youssef.mochimusic.components.ArtworkWash(artUrl = track?.artUrl)
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -124,7 +124,9 @@ internal fun NowPlayingScreen(
 
             Artwork(
                 seed = seed,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                // Under water: the cover is softened a little and the glass over it carries the
+                // sharp edge, so the artwork reads as seen through the surface.
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).blur(1.5.dp),
                 // tokens.md section 5: art 353 square, radius 26.
                 radius = 26.dp,
                 glyphSize = 96.dp,
@@ -222,6 +224,7 @@ internal fun NowPlayingScreen(
                 RoundIconButton("list-music", onClick = onOpenQueue, size = 34.dp, iconSize = 18.dp)
             }
             Spacer(Modifier.height(12.dp))
+        }
         }
     }
 }
