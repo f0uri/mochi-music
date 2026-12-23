@@ -14,14 +14,11 @@ import com.youssef.mochimusic.auth.Account
 import com.youssef.mochimusic.data.SyncState
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.MochiAvatar
+import com.youssef.mochimusic.components.GlassListRow
+import com.youssef.mochimusic.components.GlassListSection
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.basic.MochiBarButton
-import ui.feice.mochi.basic.MochiSheetContent
-import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.icons.MochiLucideIcon
-import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.theme.MochiTheme
 
 @Composable
@@ -42,26 +39,18 @@ internal fun ProfileSheet(
     val scheme = MochiTheme.colorScheme
     val profileTitle = stringResource(R.string.profile_title)
 
-    MochiSheetHeader(
-        title = stringResource(R.string.account_title),
-        actions = {
-            MochiBarButton(stringResource(R.string.action_done), onClick = { tap.tap(); onClose() })
-        },
-    )
-
-    MochiSheetContent {
-        MochiListSection {
+        GlassListSection {
             if (account == null) {
                 // A guest has no profile, no handle and no counters. Signing in is the only
                 // way in, so it is the first and only row here.
-                MochiListRow(
+                GlassListRow(
                     title = stringResource(R.string.account_sign_in),
                     leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
                     chevron = true,
                     onClick = { tap.tap(); onSignIn() },
                 )
             } else {
-                MochiListRow(
+                GlassListRow(
                     title = if (displayName.isBlank()) profileTitle else displayName,
                     subtitle = com.youssef.mochimusic.bidiHandle(handle),
                     leading = { com.youssef.mochimusic.components.GoogleMark(size = 18.dp) },
@@ -70,7 +59,7 @@ internal fun ProfileSheet(
                 )
                 // The address is not printed anywhere in the app: the row above already says who
                 // this is, and an email on screen reads as if the sign-in had not taken.
-                MochiListRow(
+                GlassListRow(
                     title = stringResource(R.string.account_signed_in_as),
                     leading = { MochiAvatar(initials = account.initial, size = 34.dp) },
                 )
@@ -78,8 +67,8 @@ internal fun ProfileSheet(
         }
 
         if (account != null) {
-            MochiListSection(header = stringResource(R.string.account_section_library), footer = syncHint(syncState)) {
-                MochiListRow(
+            GlassListSection(header = stringResource(R.string.account_section_library), footer = syncHint(syncState)) {
+                GlassListRow(
                     title = stringResource(R.string.account_sync),
                     trailing = {
                         MochiSwitch(
@@ -93,8 +82,8 @@ internal fun ProfileSheet(
 
         Spacer(Modifier.height(4.dp))
 
-        MochiListSection {
-            MochiListRow(
+        GlassListSection {
+            GlassListRow(
                 title = stringResource(R.string.language_title),
                 value = stringResource(
                     if (language == LocaleStore.ARABIC) R.string.language_arabic else R.string.language_english,
@@ -103,15 +92,15 @@ internal fun ProfileSheet(
                 onClick = { tap.tap(); onOpenLanguage() },
             )
             // No chevron: it promised a page that does not exist. The version is the whole row.
-            MochiListRow(
+            GlassListRow(
                 title = stringResource(R.string.account_about),
                 value = BuildConfig.VERSION_NAME,
             )
         }
 
         if (account != null) {
-            MochiListSection {
-                MochiListRow(
+            GlassListSection {
+                GlassListRow(
                     title = stringResource(R.string.account_sign_out),
                     destructive = true,
                     onClick = { tap.reject(); onSignOut() },
@@ -119,7 +108,6 @@ internal fun ProfileSheet(
             }
         }
 
-    }
 }
 
 @Composable

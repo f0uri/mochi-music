@@ -210,10 +210,9 @@ internal fun MusicApp(
             detents = listOf(MochiSheetDetent.Medium),
             initial = MochiSheetDetent.Medium,
         )
-        val profileSheet = rememberMochiSheetState(
-            detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
-            initial = MochiSheetDetent.Medium,
-        )
+        // The account sheet is the app's own glass sheet, not the library's: the library's goes
+        // opaque at full height and it has no content-sized size. See components/GlassSheet.kt.
+        var accountSheetOpen by remember { mutableStateOf(false) }
         val libraryState by library.snapshot.collectAsState()
         val accountHandle = libraryState.handle
         val accountName = libraryState.displayName
@@ -455,7 +454,7 @@ internal fun MusicApp(
         }
 
         LaunchedEffect(openProfileOnStart) {
-            if (openProfileOnStart) profileSheet.show()
+            if (openProfileOnStart) accountSheetOpen = true
         }
 
         // One catalog read per album, and again on retry. A failed read leaves the page up with
@@ -541,7 +540,7 @@ internal fun MusicApp(
                                 onOpenAlbum = openAlbum,
                                 onRetry = retryAll,
                                 bottomInset = bottomInset,
-                                onOpenProfile = { profileSheet.show() },
+                                onOpenProfile = { accountSheetOpen = true },
                                 onOpenQueue = { sheet.show() },
                                 feed = feedPages,
                                 onLoadMore = loadMore,
@@ -571,7 +570,7 @@ internal fun MusicApp(
                                 artists = likedTracks.map { tracks -> tracks.map { it.artist }.distinct() },
                                 onPlay = onPlay,
                                 onOpenAlbum = openAlbum,
-                                onOpenProfile = { profileSheet.show() },
+                                onOpenProfile = { accountSheetOpen = true },
                                 onRetry = retryAll,
                                 bottomInset = bottomInset,
                                 initialScroll = initialLibraryScroll,
@@ -909,7 +908,7 @@ internal fun MusicApp(
                     title = stringResource(R.string.account_title),
                     leading = { MochiLucideIcon("settings", size = 18.dp) },
                     chevron = true,
-                    onClick = { profileMenu.hide(); profileSheet.show() },
+                    onClick = { profileMenu.hide(); accountSheetOpen = true },
                 )
                 if (account != null) {
                     MochiListRow(
@@ -921,10 +920,17 @@ internal fun MusicApp(
             }
         }
 
-        MochiSheet(state = profileSheet, onDismiss = { profileSheet.hide() }) {
+        if (accountSheetOpen) {
+            androidx.activity.compose.BackHandler { accountSheetOpen = false }
+            com.youssef.mochimusic.components.GlassSheetSurface(
+                onDismiss = { accountSheetOpen = false },
+                title = stringResource(R.string.account_title),
+                onDone = { accountSheetOpen = false },
+                doneLabel = stringResource(R.string.action_done),
+            ) {
             ProfileSheet(
                 account = account,
-                onOpenProfile = { profileSheet.hide(); profilePageOpen = true },
+                onOpenProfile = { accountSheetOpen = false; profilePageOpen = true },
                 displayName = accountName?.ifBlank { null } ?: account?.displayName.orEmpty(),
                 handle = accountHandle.orEmpty(),
                 language = language,
@@ -947,8 +953,9 @@ internal fun MusicApp(
                     }
                 },
                 onSignOut = { signOutEverything() },
-                onClose = { profileSheet.hide() },
+                onClose = { accountSheetOpen = false },
             )
+            }
         }
     }
 }

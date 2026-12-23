@@ -216,6 +216,13 @@ Two differences are deliberate and named here rather than fixed by guessing:
   hands over to the page in its last quarter rather than from halfway, because at halfway his
   photograph lost its colour and read as a muddy blur. Both are his instruction, given on his own
   phone with his own cover.
+- **The account sheet is the app's own glass sheet, not the library's.** The library's sheet draws
+  glass at its medium detent and crossfades to an opaque surface as it expands to full height, and
+  its sizes are that detent and full height only. The account sheet needs full height and he has
+  asked twice for everything to be glass, so the app draws it: a full-height glass surface over the
+  page's wash, in the app's own window so the glass has something behind it to frost, sized to its
+  content and scrolling past a cap, with glass rows inside it. Do not replace it with the library's
+  sheet to save a component: that is the flat panel he photographed.
 - **There is no bio line.** The profile model has no bio field and no way to edit one. Adding a
   bio row means adding a field, an editor and a place to store it, which is a feature and not a
   layout change.
