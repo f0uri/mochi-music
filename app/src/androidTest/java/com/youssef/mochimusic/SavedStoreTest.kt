@@ -2,8 +2,10 @@ package com.youssef.mochimusic
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -70,21 +72,25 @@ class SavedStoreTest {
         }
         rule.waitForIdle()
         Thread.sleep(1_500)
+        // The strip is the library's own tab bar, which publishes each cell by its label rather
+        // than by a test tag: the tab is found the way a screen reader names it.
+        val savedLabel = rule.activity.getString(R.string.profile_tab_saved)
+        fun savedTabs() = rule.onAllNodesWithContentDescription(savedLabel).fetchSemanticsNodes().size
         // This configuration opens the profile page on start; if it did not, go there from Home.
         var waited = 0
-        while (rule.onAllNodesWithTag("tab_saved").fetchSemanticsNodes().isEmpty() && waited < 5_000) {
+        while (savedTabs() == 0 && waited < 5_000) {
             Thread.sleep(500)
             waited += 500
         }
-        if (rule.onAllNodesWithTag("tab_saved").fetchSemanticsNodes().isEmpty()) {
+        if (savedTabs() == 0) {
             runCatching { rule.onNodeWithTag("home_settings").performClick() }
             rule.waitForIdle()
             Thread.sleep(1_000)
         }
         val empty = rule.activity.getString(R.string.profile_empty_saved)
-        val tabs = rule.onAllNodesWithTag("tab_saved").fetchSemanticsNodes().size
+        val tabs = savedTabs()
         assertTrue("the Saved tab is not on screen after waiting and trying Home: $tabs matches", tabs > 0)
-        rule.onNodeWithTag("tab_saved").performClick()
+        rule.onNodeWithContentDescription(savedLabel).performClick()
         rule.waitForIdle()
         Thread.sleep(500)
         val emptyShown = rule.onAllNodesWithText(empty).fetchSemanticsNodes().isNotEmpty()
