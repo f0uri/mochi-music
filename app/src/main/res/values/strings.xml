@@ -160,6 +160,8 @@
     <string name="edit_profile_change_cover">Change cover</string>
     <string name="edit_profile_handle_label">Username</string>
     <string name="notif_stop">Stop</string>
+    <string name="player_copy_details">Copy playback details</string>
+    <string name="player_copy_done">Copied</string>
 </resources>
 
 

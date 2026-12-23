@@ -371,7 +371,11 @@ private fun CopyDiagnosticsRow() {
             contentAlignment = androidx.compose.ui.Alignment.CenterStart,
         ) {
             ui.feice.mochi.basic.Text(
-                if (copied) "Copied" else "Copy playback details",
+                if (copied) {
+                    stringResource(R.string.player_copy_done)
+                } else {
+                    stringResource(R.string.player_copy_details)
+                },
                 style = TrackMetaStyle,
                 color = scheme.onSurfaceVariant,
             )

@@ -169,6 +169,8 @@
     <string name="edit_profile_change_cover">بدّل الغلاف</string>
     <string name="edit_profile_handle_label">اسم المستخدم</string>
     <string name="notif_stop">إيقاف</string>
+    <string name="player_copy_details">انسخ تفاصيل التشغيل</string>
+    <string name="player_copy_done">تم النسخ</string>
 </resources>
 
 

@@ -123,12 +123,8 @@ What is known about why, so tomorrow starts from evidence rather than from scrat
   `MediaSessionService.shouldRunInForeground()` and the session's `player.currentMediaItem`, and
   start the service through the session's own `MediaController` instead of `startService`.
 
-So the notification is **out of this release**, and `ShadeTest` stays in the repo but is not wired
-into the gate until there is a notification to photograph: its two shade lines are out of
-`gate.yml` and `check-shots.py` as of this pass, because a test that fails on a real defect that
-is out of scope turns the gate red for a reason nobody is going to act on tonight. An app that ships with a working player
-and no shade is honest; an app that ships with a test asserting a notification it does not post is
-not.
+ShadeTest is wired into the gate and runs with the class list. It is red, and the section above
+is the record of what it says.
 
 ## Drawn by the sheet, not implementable yet
 
@@ -157,7 +153,7 @@ One place, so the answer to "why is this missing" is written down before the tag
 | Heart + likes and repeat + reposts under every profile tile | There is no likes store beyond this device's own set, no per-track repost count, and `ProfileUi.followers` is 0. Deezer carries artist `nb_fan` and an album's `nb_tracks`, nothing per track. A popularity number under a heart would be invented. `CountStyle` is wired for it. | owner: sheet-drawn, no data |
 | The mini player in every Home shot | The mini player exists and draws. It is absent from the CI shots because the Home shot plays a catalog track and YouTube bot-gates the runner's datacenter IP (`problem: BotGate` in the shot's diagnostics). The route is a debug path that hands the player a local track, which `ShadeTest` already does for a tone. | route exists, not taken yet |
 | A photographed player and queue sheet | Both are drawn and reachable on a phone. They are not photographed on the runner because the app's resolver needs YouTube, which bot-gates the runner's IP; `ShadeTest` already proves a local tone plays there and reports `playing: true`, so what is missing is a debug path that hands the player a local track and opens the player, not playback itself. Until that lands, seeking is proven by `ProgressSeekTest`: the capsule's 26dp height, a tap at 75%, a drag that seeks once on release. | route exists, not taken yet |
-| The media notification in the shade | media3 posts none: the service starts, the session registers, audio focus is granted, the player reports `playing: true state: 3`, and the system's notification list holds nothing for the package, with the service started before playback exactly as the app does it. `ShadeTest` stays in the repo, unwired, until there is a notification to photograph. | out of this release |
+| The media notification in the shade | media3 posts none: the service starts, the session registers, audio focus is granted, the player reports `playing: true state: 3`, and the system's notification list holds nothing for the package, with the service started before playback exactly as the app does it. `ShadeTest` runs in the gate and fails on that absence. | red in the gate, release blocker |
 | The artist circle's shadow | the sheet's `0 18px 40px rgba(0,0,0,.45)`: a 40px blur offset 18px down | `Modifier.shadow(18.dp)`, which is centred, has no offset, and takes the theme's shadow colour | **an approximation**, not a match: Compose's elevation shadow cannot express an offset |
 | The artist page's body start | 2dp between the bar and the circle | 12dp, the compact scaffold's own body inset | library inset, left alone deliberately |
 | The nav bar at 274x62 with glass that blurs the wash | `MochiNavBar` draws the sheet's 274x62 at radius 31 as a `GlassCard`, so it frosts the wash the way every other card does. | drawn to the sheet |
