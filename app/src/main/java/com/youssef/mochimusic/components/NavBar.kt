@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,6 +70,16 @@ internal fun MochiNavBar(
         modifier.fillMaxWidth().height(NavBarHeight),
         corner = 31.dp,
     ) {
+        Box(Modifier.fillMaxSize()) {
+        // The drop of water, under the items: it moves to the selected tab with a short spring,
+        // and it is the only thing that moves.
+        DropletIndicator(
+            count = entries.size,
+            selected = selected,
+            itemHeight = 50.dp,
+            modifier = Modifier.fillMaxSize(),
+            inset = 8.dp,
+        )
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -80,17 +91,6 @@ internal fun MochiNavBar(
                     Modifier
                         .weight(1f)
                         .height(50.dp)
-                        .clip(MochiRoundedRectangle(25.dp))
-                        // v0.6.4's rendering, which he picked: a plain grey fill on the active
-                        // tab, no outline, neutral labels. The blue pill with a blue border was
-                        // what made the bar read as a different bar.
-                        .then(
-                            if (active) {
-                                Modifier.background(scheme.onSurface.copy(alpha = 0.08f))
-                            } else {
-                                Modifier
-                            },
-                        )
                         .clickable {
                             tap.tick()
                             onSelect(index)
@@ -111,6 +111,7 @@ internal fun MochiNavBar(
                     )
                 }
             }
+        }
         }
     }
 }

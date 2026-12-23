@@ -435,6 +435,16 @@ internal fun ProfilePageScreen(
             GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(52.dp), corner = 26.dp) {
                 // His icon order does not mirror in Arabic: heart first, grid last, both ways.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Box(Modifier.fillMaxSize()) {
+                // The same drop of water as the bottom bar, at this strip's smaller size, so the
+                // two read as one family. The glass strip is still the container that holds it.
+                com.youssef.mochimusic.components.DropletIndicator(
+                    count = 4,
+                    selected = tab.ordinal,
+                    itemHeight = 44.dp,
+                    modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
+                    inset = 6.dp,
+                )
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -454,6 +464,7 @@ internal fun ProfilePageScreen(
                     TabItem("library", "tab_published", tab == ProfileTab.Published, Modifier.weight(1f)) {
                         tap.tick(); tab = ProfileTab.Published
                     }
+                }
                 }
                 }
             }
@@ -706,15 +717,9 @@ private fun TabItem(glyph: String, tag: String, selected: Boolean, modifier: Mod
             tint = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
             size = 22.dp,
         )
+        // The underline used to mark the active tab. The droplet carries that now, in this strip
+        // and in the bottom bar, so two markers would be one too many.
         Spacer(Modifier.height(6.dp))
-        // The underline is the active marker: 22 wide, 3 thick, in the surface colour.
-        Box(
-            Modifier
-                .width(22.dp)
-                .height(3.dp)
-                .clip(CircleShape)
-                .background(if (selected) scheme.onSurface else Color.Transparent),
-        )
     }
 }
 
