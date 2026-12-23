@@ -94,6 +94,22 @@ private val BarMargin = 10.dp
 private val MiniPlayerSideInset = 14.dp
 
 @Composable
+/**
+ * runCatching, with one difference that matters: a cancelled coroutine stays cancelled.
+ *
+ * runCatching catches Throwable, so it also catches CancellationException, and every effect that
+ * used it turned "a newer query replaced this one" into a failure card. Typing quickly in search
+ * put an error over a search that was still loading or had already come back. A cancellation is
+ * not a failure of the work; it is the work being replaced, and it is rethrown here.
+ */
+private inline fun <T> catching(block: () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancelled: kotlinx.coroutines.CancellationException) {
+    throw cancelled
+} catch (error: Throwable) {
+    Result.failure(error)
+}
+
 internal fun MusicApp(
     player: PlayerApi,
     library: LibraryRepository = rememberLocalLibrary(),
@@ -289,13 +305,13 @@ internal fun MusicApp(
 
         LaunchedEffect(Unit) {
             if (openShareOnStart) shareSheet.show()
-            genreCovers = runCatching { repository.genreCovers() }.getOrDefault(emptyMap())
+            genreCovers = catching { repository.genreCovers() }.getOrDefault(emptyMap())
         }
 
         LaunchedEffect(reloadToken) {
             if (initialHome != null) return@LaunchedEffect
             home = Loadable.Loading
-            home = runCatching { Loadable.Ready(repository.home()) }
+            home = catching { Loadable.Ready(repository.home()) }
                 .getOrElse { Loadable.Failed(retryable = true) }
         }
 
@@ -307,14 +323,14 @@ internal fun MusicApp(
             }
             delay(300)
             searchState = Loadable.Loading
-            searchState = runCatching { Loadable.Ready(repository.search(searchQuery)) }
+            searchState = catching { Loadable.Ready(repository.search(searchQuery)) }
                 .getOrElse { Loadable.Failed(retryable = true) }
         }
 
         LaunchedEffect(libraryState.liked, reloadToken) {
             if (initialLiked != null) return@LaunchedEffect
             likedTracks = Loadable.Loading
-            likedTracks = runCatching { Loadable.Ready(repository.tracksByIds(libraryState.liked.toList())) }
+            likedTracks = catching { Loadable.Ready(repository.tracksByIds(libraryState.liked.toList())) }
                 .getOrElse { Loadable.Failed(retryable = true) }
         }
 
@@ -348,7 +364,7 @@ internal fun MusicApp(
                     val seeds = runCatching {
                         com.youssef.mochimusic.data.PlayLog.recent(context).map { it.artistName }
                     }.getOrDefault(emptyList()).filter { it.isNotBlank() }.distinct()
-                    val next = runCatching { repository.homePage(page, seeds, onScreen) }
+                    val next = catching { repository.homePage(page, seeds, onScreen) }
                         .getOrDefault(emptyList())
                     if (next.isNotEmpty()) feedPages = feedPages + listOf(next)
                     feedPage = page + 1

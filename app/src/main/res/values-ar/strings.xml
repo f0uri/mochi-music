@@ -21,7 +21,7 @@
     <string name="section_next_up">التالي</string>
     <string name="badge_new">جديد</string>
 
-    <string name="search_placeholder">فنانون أو أغانٍ أو بودكاست</string>
+    <string name="search_placeholder">فنانون أو أغانٍ أو ألبومات</string>
     <string name="search_no_results">لا توجد نتائج</string>
 
     <string name="library_history_count">%1$s أغنية</string>

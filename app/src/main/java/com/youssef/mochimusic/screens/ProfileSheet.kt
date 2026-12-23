@@ -93,9 +93,6 @@ internal fun ProfileSheet(
 
         Spacer(Modifier.height(4.dp))
 
-        MochiListSection(header = stringResource(R.string.account_section_playback)) {
-        }
-
         MochiListSection {
             MochiListRow(
                 title = stringResource(R.string.language_title),
@@ -105,11 +102,10 @@ internal fun ProfileSheet(
                 chevron = true,
                 onClick = { tap.tap(); onOpenLanguage() },
             )
+            // No chevron: it promised a page that does not exist. The version is the whole row.
             MochiListRow(
                 title = stringResource(R.string.account_about),
                 value = BuildConfig.VERSION_NAME,
-                chevron = true,
-                onClick = { tap.tap() },
             )
         }
 

@@ -204,11 +204,9 @@ internal fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 QualityChip(stringResource(R.string.quality_lossless))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RoundIconButton("cast", onClick = { tap.open() }, size = 34.dp, iconSize = 17.dp, tint = scheme.onSurfaceVariant)
-                    Spacer(Modifier.width(2.dp))
-                    RoundIconButton("list-music", onClick = onOpenQueue, size = 34.dp, iconSize = 18.dp)
-                }
+                // The cast button is gone: it played a tap sound and cast nothing. A control
+                // that does not do its job is the dead control he complained about elsewhere.
+                RoundIconButton("list-music", onClick = onOpenQueue, size = 34.dp, iconSize = 18.dp)
             }
             Spacer(Modifier.height(12.dp))
         }

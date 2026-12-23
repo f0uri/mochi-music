@@ -20,7 +20,7 @@
     <string name="section_next_up">Next up</string>
     <string name="badge_new">NEW</string>
 
-    <string name="search_placeholder">Artists, songs, or podcasts</string>
+    <string name="search_placeholder">Artists, songs, or albums</string>
     <string name="search_no_results">No results</string>
 
     <string name="library_history_count">%1$s songs</string>
@@ -40,7 +40,7 @@
     <string name="action_done">Done</string>
 
     <string name="playing_from">PLAYING FROM</string>
-    <string name="quality_lossless">Lossless</string>
+    <string name="quality_lossless">High quality</string>
 
     <string name="account_title">Account</string>
     <string name="account_signed_in_as">Signed in</string>
