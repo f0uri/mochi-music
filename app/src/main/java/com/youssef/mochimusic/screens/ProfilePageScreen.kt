@@ -27,21 +27,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import com.youssef.mochimusic.artBrush
-import com.youssef.mochimusic.artGlyph
+import com.youssef.mochimusic.initialsOf
+import com.youssef.mochimusic.isArabicUi
 import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.rememberTap
 import ui.feice.mochi.basic.Text
@@ -78,6 +86,7 @@ private val TabStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp, fontWei
 private val TileTitleStyle = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
 private val TileMetaStyle = TextStyle(fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Medium)
 private val CountStyle = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium)
+private val RepostedByStyle = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal)
 private val EmptyTitleStyle = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
 private val EmptyBodyStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
 
@@ -105,6 +114,7 @@ internal fun ProfilePageScreen(
     var saved by remember { mutableStateOf(setOf<String>()) }
     val likedLabel = stringResource(R.string.profile_tab_liked)
     val isDark = scheme.isDark
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     Box(modifier.fillMaxSize()) {
         com.youssef.mochimusic.components.ArtworkWash(artUrl = profile.coverUrl)
@@ -119,6 +129,10 @@ internal fun ProfilePageScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
+                    // The sheet's empty cover (A-profile-empty-light-ar.html): the accent gradient,
+                    // a faint image glyph, and the "Add a cover" pill centred over it. Production
+                    // passes no cover, so this is the state the page is actually in, not a corner
+                    // case. The pill has nothing behind it yet: there is no cover picker in the app.
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.linearGradient(
@@ -129,7 +143,11 @@ internal fun ProfilePageScreen(
                                 ),
                             ),
                         ),
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MochiLucideIcon("image", tint = Color.White.copy(alpha = 0.30f), size = 76.dp)
+                        AddCoverPill()
+                    }
                 }
                 // Top scrim so the controls read on any photograph.
                 Box(
@@ -151,8 +169,12 @@ internal fun ProfilePageScreen(
                     ),
                 )
 
+                // The sheet draws a back chevron here, not a down chevron, and chevrons mirror in
+                // RTL (tokens.md section 10), so the glyph flips instead of pointing the wrong way.
                 GlassCircle(Modifier.align(Alignment.TopStart).padding(top = 56.dp, start = 16.dp).testTag("profile_close")) {
-                    MochiLucideIcon("chevron-down", tint = scheme.onSurface, size = 17.dp)
+                    Box(if (rtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier) {
+                        MochiLucideIcon("chevron-left", tint = scheme.onSurface, size = 17.dp)
+                    }
                 }
                 Row(
                     Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 16.dp),
@@ -173,6 +195,11 @@ internal fun ProfilePageScreen(
                         .padding(start = 120.dp, end = 16.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
+                    // After the name in both directions, which is where the sheet's own Arabic
+                    // render puts it: A-101-profile-badge-light-ar.jpg draws the badge at the left
+                    // end of an RTL name, and profile.py places it after the name with
+                    // margin-inline-start. tokens.md line 175 says "leading edge in RTL" and is
+                    // wrong on this one; the render is the tie-breaker.
                     Text(
                         profile.displayName,
                         style = NameStyle,
@@ -198,7 +225,14 @@ internal fun ProfilePageScreen(
                         .offset(y = 46.dp)
                         .size(92.dp)
                         .clip(CircleShape)
-                        .background(artBrush(profile.handle.hashCode() and 0x7fffffff))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    scheme.primary.copy(alpha = 0.70f),
+                                    scheme.primary.copy(alpha = 0.34f),
+                                ),
+                            ),
+                        )
                         .border(3.dp, if (isDark) Color(0xFF101016).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.92f), CircleShape)
                         .clickable { tap.tap(); onEdit() },
                     contentAlignment = Alignment.Center,
@@ -211,7 +245,13 @@ internal fun ProfilePageScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        MochiLucideIcon(artGlyph(profile.handle.hashCode()), tint = Color.White.copy(alpha = 0.6f), size = 34.dp)
+                        // The sheet's fallback avatar: the initials, 30/30 700 in white on the
+                        // accent gradient ("YM" for a Latin name, "ي" for an Arabic one).
+                        Text(
+                            initialsOf(profile.displayName),
+                            style = TextStyle(fontSize = 30.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
                     }
                 }
             }
@@ -316,6 +356,8 @@ internal fun ProfilePageScreen(
                                             liked = true,
                                             reposted = track.id in reposted,
                                             saved = track.id in saved,
+                                            profileName = profile.displayName,
+                                            profilePhotoUrl = profile.photoUrl,
                                             onLike = { tap.tap(); onToggleLike(track.id) },
                                             onRepost = { tap.tap(); reposted = reposted.toggle(track.id) },
                                             onSave = { tap.tap(); saved = saved.toggle(track.id) },
@@ -336,6 +378,39 @@ internal fun ProfilePageScreen(
 }
 
 private fun Set<String>.toggle(id: String): Set<String> = if (id in this) this - id else this + id
+
+private val PillStyle = TextStyle(fontSize = 11.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
+
+/**
+ * The sheet's "Add a cover" pill: 32 high, radius 16, 0/14 padding, 6 between the plus and the
+ * label, white at .62 behind it and a 1px dashed accent border around it.
+ */
+@Composable
+private fun AddCoverPill() {
+    val scheme = MochiTheme.colorScheme
+    Row(
+        Modifier
+            .height(32.dp)
+            .clip(MochiRoundedRectangle(16.dp))
+            .background(Color.White.copy(alpha = 0.62f))
+            .drawBehind {
+                drawRoundRect(
+                    color = scheme.primary.copy(alpha = 0.65f),
+                    cornerRadius = CornerRadius(16.dp.toPx()),
+                    style = Stroke(
+                        width = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+                    ),
+                )
+            }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MochiLucideIcon("plus", tint = scheme.primary, size = 13.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.profile_add_cover), style = PillStyle, color = scheme.primary)
+    }
+}
 
 /** A 36dp glass circle, the sheet's own control size. */
 @Composable
@@ -374,12 +449,19 @@ private fun Stat(value: String, label: String, scheme: ui.feice.mochi.theme.Moch
     }
 }
 
-/** 1.2K / 1.2M in English, 1.2 ألف / 1.2 مليون in Arabic, one decimal, no trailing .0. */
+/**
+ * 1.2K / 1.2M in English, 1.2 ألف / 1.2 مليون in Arabic, one decimal, no trailing .0.
+ *
+ * The digits stay Western in both languages, so the decimal is formatted with Locale.US: the
+ * app's own locale is Arabic, and there %.1f prints Arabic-Indic digits and an Arabic separator.
+ * Which scale word to use comes from the language the UI is actually in, not from comparing a
+ * translated string to its English text.
+ */
 @Composable
 private fun abbreviate(value: Long): String {
-    val arabic = stringResource(R.string.profile_stat_liked) != "Liked"
+    val arabic = isArabicUi()
     fun one(x: Double): String {
-        val text = String.format("%.1f", x)
+        val text = String.format(java.util.Locale.US, "%.1f", x)
         return if (text.endsWith(".0")) text.dropLast(2) else text
     }
     return when {
@@ -419,6 +501,8 @@ private fun ProfileTile(
     liked: Boolean,
     reposted: Boolean,
     saved: Boolean,
+    profileName: String,
+    profilePhotoUrl: String?,
     onLike: () -> Unit,
     onRepost: () -> Unit,
     onSave: () -> Unit,
@@ -514,8 +598,14 @@ private fun ProfileTile(
                     corner = 16.dp,
                 ) {
                     Column(Modifier.padding(vertical = 4.dp)) {
-                        MenuRow(stringResource(R.string.menu_like), liked) { tap.tap(); onLike(); menuOpen = false }
-                        MenuRow(stringResource(R.string.menu_repost), reposted) { tap.tap(); onRepost(); menuOpen = false }
+                        MenuRow(
+                            label = stringResource(if (liked) R.string.menu_unlike else R.string.menu_like),
+                            checked = liked,
+                        ) { tap.tap(); onLike(); menuOpen = false }
+                        MenuRow(
+                            label = stringResource(if (reposted) R.string.menu_unrepost else R.string.menu_repost),
+                            checked = reposted,
+                        ) { tap.tap(); onRepost(); menuOpen = false }
                         MenuRow(stringResource(R.string.menu_save), saved) { tap.tap(); onSave(); menuOpen = false }
                     }
                 }
@@ -526,12 +616,45 @@ private fun ProfileTile(
         Text(track.title, style = TileTitleStyle, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(1.dp))
         Text(track.artist, style = TileMetaStyle, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The sheet's own line: the reposter's 22dp avatar, then the label at 11/14 in label2.
+        // No handle, because on your own profile the reposter is you.
         if (reposted) {
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                com.youssef.mochimusic.components.RepostMark(tint = scheme.primary, size = 10.dp)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.profile_reposted_by), style = CountStyle, color = scheme.primary)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(scheme.primary.copy(alpha = 0.70f), scheme.primary.copy(alpha = 0.34f)),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (profilePhotoUrl != null) {
+                        AsyncImage(
+                            model = profilePhotoUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text(
+                            com.youssef.mochimusic.initialsOf(profileName),
+                            style = TextStyle(fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.profile_reposted_by),
+                    style = RepostedByStyle,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

@@ -79,9 +79,14 @@ internal object CatalogMap {
 
     fun artist(a: Artist): ArtistUi = ArtistUi(a.id, a.name, a.pictureUrl, seed(a.id))
 
+    /**
+     * A time as the sheet writes it: Western digits, in both languages. Formatted with Locale.US
+     * on purpose, because the app's own locale is Arabic and %d follows the locale, which would
+     * print Arabic-Indic digits on an Arabic device.
+     */
     fun fmt(ms: Long): String {
         val total = (ms / 1000).toInt()
-        return "%d:%02d".format(total / 60, total % 60)
+        return String.format(java.util.Locale.US, "%d:%02d", total / 60, total % 60)
     }
 }
 

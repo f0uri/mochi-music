@@ -26,9 +26,9 @@
     <string name="search_no_results">No results</string>
 
     <string name="library_title">Your Library</string>
-    <string name="library_subtitle">%1$d playlists · %2$d albums · %3$d artists</string>
+    <string name="library_subtitle">%1$s playlists · %2$s albums · %3$s artists</string>
     <string name="library_liked_songs">Liked Songs</string>
-    <string name="library_liked_subtitle">Playlist · %1$d songs</string>
+    <string name="library_liked_subtitle">Playlist · %1$s songs</string>
     <string name="library_new_playlist">New playlist</string>
     <string name="library_footer">Sorted by recently added</string>
     <string name="library_artist">Artist</string>
@@ -70,8 +70,8 @@
     <string name="language_english">English</string>
 
     <plurals name="songs_count">
-        <item quantity="one">%1$d song</item>
-        <item quantity="other">%1$d songs</item>
+        <item quantity="one">%1$s song</item>
+        <item quantity="other">%1$s songs</item>
     </plurals>
 <string name="nothing_playing">Nothing playing</string>
     <string name="category_made_for_you">Made For You</string>
@@ -103,7 +103,7 @@
     <string name="artist_albums">Albums</string>
     <string name="artist_no_tracks">No tracks found for this artist</string>
     <string name="genre_no_tracks">No tracks found in this genre</string>
-    <string name="update_downloading_percent">Downloading %1$d%%</string>
+    <string name="update_downloading_percent">Downloading %1$s%%</string>
     <string name="update_downloading_bytes">Downloading %1$s MB</string>
     <string name="update_failed_http">Download failed: server answered %1$s</string>
     <string name="update_failed_unreachable">Download failed: could not reach the server</string>
@@ -111,10 +111,21 @@
     <string name="update_failed_corrupt">Download failed: the file arrived damaged (%1$s)</string>
     <string name="update_failed_other">Download failed: %1$s</string>
     <string name="update_open_release">Open release page</string>
-    <string name="covers_diagnostic">Covers: %1$d loaded, %2$d failed %3$s</string>
+    <string name="covers_diagnostic">Covers: %1$s loaded, %2$s failed %3$s</string>
     <string name="entry_tagline">Your library, on every device.</string>
     <string name="entry_sign_in_google">Sign in with Google</string>
     <string name="entry_continue_guest">Continue as guest</string>
+    <string name="profile_add_cover">Add a cover</string>
+    <!-- The sheet draws these; the app has no cover picker or birthday source yet, so nothing
+         renders them. They are here so the string layer is the sheet's, not an invention later. -->
+    <string name="profile_change_cover">Change cover</string>
+    <string name="profile_photo_library">Choose from library</string>
+    <string name="profile_photo_camera">Take a photo</string>
+    <string name="profile_photo_remove">Remove photo</string>
+    <string name="edit_profile_dob_label">Date of birth</string>
+    <string name="profile_stat_likes">Likes</string>
+    <string name="profile_stat_reposts">Reposts</string>
+    <string name="profile_stat_plays">Plays</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_share">Share</string>
     <string name="profile_tab_published">Published</string>
@@ -129,20 +140,22 @@
     <string name="profile_stat_followers">Followers</string>
     <string name="profile_stat_downloaded">Downloaded</string>
     <string name="profile_title">Profile</string>
-    <string name="share_title">Share</string>
-    <string name="share_what_leaves">This is everything that leaves your phone</string>
+    <string name="share_title">Share profile</string>
     <string name="share_copy_link">Copy link</string>
-    <string name="share_via">Share via</string>
-    <string name="share_no_web_profile">There is no web profile yet. The link opens the app release page.</string>
+    <string name="share_via">Share via…</string>
+    <string name="share_on_mochi">on Mochi Music</string>
+    <string name="share_no_web_profile">Mochi has no web profile yet, so this shares your handle and the app link.</string>
     <string name="menu_like">Like</string>
+    <string name="menu_unlike">Unlike</string>
     <string name="menu_repost">Repost</string>
-    <string name="menu_save">Save</string>
-    <string name="profile_reposted_by">Reposted by @f0uri</string>
+    <string name="menu_unrepost">Undo repost</string>
+    <string name="menu_save">Save to Library</string>
+    <string name="profile_reposted_by">Reposted by</string>
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_name_label">Name</string>
     <string name="edit_profile_name_placeholder">Your name</string>
     <string name="edit_profile_handle_label">Username</string>
-    <string name="edit_profile_handle_locked">Your username comes from your Google account and cannot be changed.</string>
+    <string name="edit_profile_handle_locked">from your Google account</string>
     <string name="profile_empty_published_body">Songs you publish show up here, on your profile.</string>
     <string name="profile_empty_liked_body">Songs you like show up here.</string>
     <string name="profile_empty_reposted_body">Songs you repost show up here.</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The sheet keeps the brand Latin in both languages (A-entry-*-ar.html draws "Mochi Music"),
-         so there is no Arabic app_name here: the default resource is what shows. -->
+    <!-- The sheet keeps the brand Latin in both languages (A-entry-*-ar.html draws "Mochi Music"). -->
+    <string name="app_name">Mochi Music</string>
 
     <string name="tab_home">الرئيسية</string>
     <string name="tab_search">البحث</string>
@@ -27,9 +27,13 @@
     <string name="search_no_results">لا توجد نتائج</string>
 
     <string name="library_title">مكتبتك</string>
-    <string name="library_subtitle">%1$d قوائم تشغيل · %2$d ألبومات · %3$d فنانين</string>
+    <!-- Numbers stay 1234567890 in Arabic by his instruction ("الأرقام تبقاو 1234567890 حتى
+         فالعربية", Dec 23 2026), so every numeric placeholder is %s and prints the Int as it is.
+         The sheet's Arabic counters use Arabic-Indic digits; this is a deliberate deviation from
+         the sheet at his word, not an oversight. -->
+    <string name="library_subtitle">%1$s قوائم تشغيل · %2$s ألبومات · %3$s فنانين</string>
     <string name="library_liked_songs">الأغاني المعجب بها</string>
-    <string name="library_liked_subtitle">قائمة تشغيل · %1$d أغنية</string>
+    <string name="library_liked_subtitle">قائمة تشغيل · %1$s أغنية</string>
     <string name="library_new_playlist">قائمة تشغيل جديدة</string>
     <string name="library_footer">مرتبة حسب الأحدث</string>
     <string name="library_artist">فنان</string>
@@ -42,7 +46,7 @@
     <string name="quality_lossless">جودة عالية</string>
 
     <string name="account_title">الحساب</string>
-    <string name="account_sign_in">تسجيل الدخول بحساب Google</string>
+    <string name="account_sign_in">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="account_sign_out">تسجيل الخروج</string>
     <string name="account_section_library">المكتبة</string>
     <string name="account_section_playback">التشغيل</string>
@@ -56,8 +60,8 @@
 
     <string name="sync_consent">في انتظار الإذن</string>
     <string name="sync_syncing">جارٍ المزامنة</string>
-    <string name="sync_synced">متزامنة مع حساب Google</string>
-    <string name="sync_failed_cloud">إعداد Google Cloud غير مكتمل لهذا الإصدار</string>
+    <string name="sync_synced">متزامنة مع حساب &#x2066;Google&#x2069;</string>
+    <string name="sync_failed_cloud">إعداد &#x2066;Google Cloud&#x2069; غير مكتمل لهذا الإصدار</string>
     <string name="sync_failed_signin">سجّل الدخول مرة أخرى لتشغيل المزامنة</string>
     <string name="sync_failed_denied">لم يُسمح بالمزامنة</string>
     <string name="sync_failed_network">لا يوجد اتصال</string>
@@ -74,9 +78,9 @@
         <item quantity="zero">لا أغاني</item>
         <item quantity="one">أغنية واحدة</item>
         <item quantity="two">أغنيتان</item>
-        <item quantity="few">%1$d أغانٍ</item>
-        <item quantity="many">%1$d أغنية</item>
-        <item quantity="other">%1$d أغنية</item>
+        <item quantity="few">%1$s أغانٍ</item>
+        <item quantity="many">%1$s أغنية</item>
+        <item quantity="other">%1$s أغنية</item>
     </plurals>
 <string name="nothing_playing">لا شيء قيد التشغيل</string>
     <string name="category_made_for_you">مختارة لك</string>
@@ -94,13 +98,13 @@
     <string name="library_empty">لا أغاني معجب بها بعد</string>
     <string name="library_recent">شُغِّلت مؤخراً</string>
     <string name="library_liked">الأغاني المعجب بها</string>
-    <string name="playback_botgate">يطلب YouTube تأكيد أنك لست روبوتًا. أعد المحاولة بعد دقيقة.</string>
+    <string name="playback_botgate">يطلب &#x2066;YouTube&#x2069; تأكيد أنك لست روبوتًا. أعد المحاولة بعد دقيقة.</string>
     <string name="playback_expired">انتهت صلاحية الرابط. تجري إعادة المحاولة.</string>
     <string name="playback_ratelimited">الطلبات كثيرة الآن. أعد المحاولة بعد قليل.</string>
     <string name="playback_network">تعذّر الاتصال بالشبكة</string>
     <string name="playback_unavailable">لا يمكن تشغيل هذه الأغنية</string>
     <string name="playback_region">هذه الأغنية غير متاحة في منطقتك</string>
-    <string name="playback_paid">هذه الأغنية تحتاج اشتراكًا مدفوعًا في YouTube</string>
+    <string name="playback_paid">هذه الأغنية تحتاج اشتراكًا مدفوعًا في &#x2066;YouTube&#x2069;</string>
     <string name="playback_nomatch">لم نجد الأغنية المطابقة</string>
     <string name="playback_other">تعذّر التشغيل</string>
     <string name="unknown_artist">فنان غير معروف</string>
@@ -108,7 +112,7 @@
     <string name="artist_albums">الألبومات</string>
     <string name="artist_no_tracks">لا توجد أغانٍ لهذا الفنان</string>
     <string name="genre_no_tracks">لا توجد أغانٍ لهذا النوع</string>
-    <string name="update_downloading_percent">جارٍ التنزيل %1$d%%</string>
+    <string name="update_downloading_percent">جارٍ التنزيل %1$s%%</string>
     <string name="update_downloading_bytes">جارٍ التنزيل %1$s ميغابايت</string>
     <string name="update_failed_http">تعذّر التنزيل: استجاب الخادم بـ %1$s</string>
     <string name="update_failed_unreachable">تعذّر التنزيل: لم نصل إلى الخادم</string>
@@ -116,10 +120,21 @@
     <string name="update_failed_corrupt">تعذّر التنزيل: وصل الملف تالفًا (%1$s)</string>
     <string name="update_failed_other">تعذّر التنزيل: %1$s</string>
     <string name="update_open_release">افتح صفحة الإصدار</string>
-    <string name="covers_diagnostic">الأغلفة: %1$d ناجحة، %2$d فاشلة %3$s</string>
+    <string name="covers_diagnostic">الأغلفة: %1$s ناجحة، %2$s فاشلة %3$s</string>
     <string name="entry_tagline">مكتبتك، على كل أجهزتك.</string>
     <string name="entry_sign_in_google">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="entry_continue_guest">المتابعة كضيف</string>
+    <string name="profile_add_cover">أضف غلافاً</string>
+    <!-- The sheet draws these; the app has no cover picker or birthday source yet, so nothing
+         renders them. -->
+    <string name="profile_change_cover">تغيير الغلاف</string>
+    <string name="profile_photo_library">اختر من المكتبة</string>
+    <string name="profile_photo_camera">التقط صورة</string>
+    <string name="profile_photo_remove">حذف الصورة</string>
+    <string name="edit_profile_dob_label">تاريخ الميلاد</string>
+    <string name="profile_stat_likes">إعجابات</string>
+    <string name="profile_stat_reposts">إعادات</string>
+    <string name="profile_stat_plays">استماعات</string>
     <string name="profile_edit">تعديل الملف</string>
     <string name="profile_share">مشاركة</string>
     <string name="profile_tab_published">منشور</string>
@@ -134,20 +149,22 @@
     <string name="profile_stat_followers">متابعون</string>
     <string name="profile_stat_downloaded">منزّلة</string>
     <string name="profile_title">الملف</string>
-    <string name="share_title">مشاركة</string>
-    <string name="share_what_leaves">هذا كل ما يخرج من هاتفك</string>
-    <string name="share_copy_link">انسخ الرابط</string>
-    <string name="share_via">شارك عبر</string>
-    <string name="share_no_web_profile">لا يوجد ملف على الويب بعد. الرابط يفتح صفحة إصدار التطبيق.</string>
-    <string name="menu_like">إعجاب</string>
+    <string name="share_title">مشاركة الحساب</string>
+    <string name="share_copy_link">نسخ الرابط</string>
+    <string name="share_via">مشاركة عبر…</string>
+    <string name="share_on_mochi">على &#x2066;Mochi Music&#x2069;</string>
+    <string name="share_no_web_profile">&#x2066;Mochi&#x2069; ماعندهاش صفحة على الويب، لهادا غادي تتشارك اسمك ورابط التطبيق.</string>
+    <string name="menu_like">أعجبني</string>
+    <string name="menu_unlike">إلغاء الإعجاب</string>
     <string name="menu_repost">إعادة نشر</string>
-    <string name="menu_save">حفظ</string>
-    <string name="profile_reposted_by">أعاد النشر @f0uri</string>
+    <string name="menu_unrepost">إلغاء النشر</string>
+    <string name="menu_save">حفظ فالمكتبة</string>
+    <string name="profile_reposted_by">عاود نشرها</string>
     <string name="edit_profile_title">تعديل الملف</string>
     <string name="edit_profile_name_label">الاسم</string>
     <string name="edit_profile_name_placeholder">اسمك</string>
     <string name="edit_profile_handle_label">اسم المستخدم</string>
-    <string name="edit_profile_handle_locked">من حساب Google ديالك</string>
+    <string name="edit_profile_handle_locked">من حساب &#x2066;Google&#x2069; ديالك</string>
     <string name="profile_empty_published_body">الأغاني والألبومات اللي كتنشر كتبان هنا.</string>
     <string name="profile_empty_liked_body">الأغاني اللي كتعجبك كتبان هنا، وكتبقى فالمكتبة.</string>
     <string name="profile_empty_reposted_body">عاود نشر شي حاجة بغيتيها فالبروفيل ديالك.</string>

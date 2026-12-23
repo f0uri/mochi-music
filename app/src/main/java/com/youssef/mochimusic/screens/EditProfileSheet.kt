@@ -17,7 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.youssef.mochimusic.MicroStyle
+import com.youssef.mochimusic.bidiLtr
+import com.youssef.mochimusic.microStyle
 import com.youssef.mochimusic.PosterMetaStyle
 import com.youssef.mochimusic.PosterTitleStyle
 import com.youssef.mochimusic.R
@@ -92,10 +93,12 @@ internal fun EditProfileSheet(
         Column(Modifier.padding(start = 21.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 stringResource(R.string.edit_profile_handle_locked),
-                style = MicroStyle,
+                style = microStyle(),
                 color = scheme.onSurfaceVariant,
             )
-            Text(email, style = MicroStyle, color = scheme.onSurfaceVariant)
+            // The address is a Latin run inside an Arabic line: pinned left to right so it is
+            // not reordered around the note above it.
+            Text(bidiLtr(email), style = microStyle(), color = scheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(24.dp))
     }
