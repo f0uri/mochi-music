@@ -39,6 +39,7 @@ import com.youssef.mochimusic.Artwork
 import com.youssef.mochimusic.audio.PlayerApi
 import com.youssef.mochimusic.audio.RepeatMode
 import com.youssef.mochimusic.components.PlayButton
+import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.components.QualityChip
 import com.youssef.mochimusic.components.RoundIconButton
 import com.youssef.mochimusic.rememberTap
@@ -154,8 +155,11 @@ internal fun NowPlayingScreen(
 
             Spacer(Modifier.height(14.dp))
 
+            // base.py .transport: the five controls sit in one glass capsule, 66 high,
+            // radius 33, padding 0/10, with the play button riding on it.
+            GlassCard(Modifier.fillMaxWidth(), corner = 33.dp) {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -176,6 +180,7 @@ internal fun NowPlayingScreen(
                     iconSize = 19.dp,
                     tint = if (player.repeatMode == RepeatMode.Off) scheme.onSurfaceVariant else scheme.primary,
                 )
+            }
             }
 
             Spacer(Modifier.height(16.dp))

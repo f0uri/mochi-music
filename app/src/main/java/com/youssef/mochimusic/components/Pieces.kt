@@ -379,6 +379,15 @@ internal fun RoundIconButton(
 }
 
 /** Large filled play/pause control. */
+/**
+ * The sheet's one accent (tokens.md section 1): `#0A84FF` dark, `#007AFF` light.
+ *
+ * The library's `primary` is generated from a key colour, so it is not this value; anything that
+ * has to be the sheet's accent reads it here instead of trusting the theme to be it.
+ */
+internal fun sheetAccent(isDark: Boolean): Color =
+    if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+
 @Composable
 internal fun PlayButton(
     playing: Boolean,
@@ -405,11 +414,11 @@ internal fun PlayButton(
             .shadow(
                 elevation = 10.dp,
                 shape = CircleShape,
-                ambientColor = scheme.primary.copy(alpha = 0.45f),
-                spotColor = scheme.primary.copy(alpha = 0.45f),
+                ambientColor = sheetAccent(scheme.isDark).copy(alpha = 0.45f),
+                spotColor = sheetAccent(scheme.isDark).copy(alpha = 0.45f),
             )
             .clip(CircleShape)
-            .background(scheme.primary)
+            .background(sheetAccent(scheme.isDark))
             .clickable(interactionSource = source, indication = null) {
                 tap.tap()
                 onClick()
