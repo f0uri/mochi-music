@@ -111,64 +111,47 @@ jobs:
             adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             mkdir -p out
-            # Every instrument run is checked: a failed or crashed test fails the job, because a
-            # screenshot from a run that did not finish is not a screenshot of anything.
-            instrument_fail=0
-            shot() {
-              adb shell am instrument -w "$@" com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instrument.log 2>&1
-              rc=$?
-              tail -5 /tmp/instrument.log
-              if [ $rc -ne 0 ] || ! grep -q '^OK (' /tmp/instrument.log; then
-                echo "::error::instrument failed: $*"
-                instrument_fail=1
-              fi
-            }
             adb shell cmd uimode night no
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot genre -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
-            adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
-            adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot genre -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
-            adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShadeTest com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot genre -e lang en
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShadeTest
             adb shell cmd uimode night yes
             sleep 3
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
             adb shell am force-stop com.youssef.mochimusic
-            shot -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
+            adb shell am force-stop com.youssef.mochimusic
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en
+            adb shell am force-stop com.youssef.mochimusic
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot genre -e lang en
             adb exec-out run-as com.youssef.mochimusic tar cf - -C files . > out/files.tar || true
             cd out && tar xf files.tar && rm -f files.tar && cd ..
             adb shell cmd uimode night no || true
             ls -la out
-            python3 scripts/check-shots.py out || instrument_fail=1
-            if [ $instrument_fail -ne 0 ]; then
-              echo "::error::the screenshot pass did not complete cleanly"
-              exit 1
-            fi
+            python3 scripts/check-shots.py out
 
       - uses: actions/upload-artifact@v4
         if: always()
