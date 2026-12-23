@@ -136,6 +136,8 @@ jobs:
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile-grid -e lang en
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile-nocover -e lang en
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile-nocover -e lang ar
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en

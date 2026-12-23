@@ -143,6 +143,11 @@ class ShotsTest {
             // A real cover behind the header, because the header's glass is judged against what is
             // behind it: on a bare wash the white glass controls are nearly invisible and the shot
             // says nothing about the app he will actually see.
+            // The empty state is what a new account sees, so it gets its own shot: the same page
+            // with no cover at all, which is how the app opens for him the first time.
+            if (what == "profile-nocover") {
+                runCatching { com.youssef.mochimusic.data.ProfileImages(context).clear() }
+            }
             if (what == "profile" || what == "profile-grid") {
                 runCatching {
                     val file = java.io.File(context.cacheDir, "shot-cover.png")

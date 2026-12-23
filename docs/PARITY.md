@@ -195,6 +195,10 @@ Two differences are deliberate and named here rather than fixed by guessing:
   of the row himself. Save is a real screen now: a store next to the play log, written by the
   player's bookmark and by a tile's menu, and read by the Saved tab. Nothing in the row opens
   nothing.
+- **The cover's top controls stay in the same places in both directions, on purpose.** His own
+  Arabic screenshot has the menu on the left and the pencil on the right, the same sides as the
+  English one, so the whole cover is laid out left to right whatever the language and only the
+  text inside the name block follows the app's direction. Nothing at the top of the page mirrors.
 - **The leading button is his menu.** He chose the menu over the close. It opens a drawer with
   edit profile, share profile, the account and settings sheet, and sign out when there is an
   account. The page is still left by the system back gesture, so the drawer is not the only way
