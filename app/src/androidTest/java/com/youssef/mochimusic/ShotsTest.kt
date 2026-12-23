@@ -155,7 +155,10 @@ class ShotsTest {
                 what == "profile-brightcover"
             ) {
                 runCatching {
-                    val file = java.io.File(context.cacheDir, "shot-cover.png")
+                    // Per shot, not one shared file: the bright-cover shot reused the dark cover
+                    // an earlier shot had written into the same cache and photographed it, so the
+                    // pale case was never actually photographed.
+                    val file = java.io.File(context.cacheDir, "shot-cover-$what.png")
                     if (!file.exists() || file.length() == 0L) {
                         val bitmap = android.graphics.Bitmap.createBitmap(1080, 620, android.graphics.Bitmap.Config.ARGB_8888)
                         val canvas = android.graphics.Canvas(bitmap)
