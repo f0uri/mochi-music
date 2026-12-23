@@ -67,6 +67,9 @@ internal fun HomeScreen(
     }
 
     MochiLargeTitleScaffold(
+        // Home's own scroll container, so a test can measure this screen's offset and not
+        // whichever scrollable happens to come first on a screen that keeps other tabs composed.
+        modifier = Modifier.testTag("home_scroll"),
         // The scaffold's own background is opaque, which hid the wash on every screen. A
         // transparent one lets the app-level wash show through, under the title too.
         background = Color.Transparent,

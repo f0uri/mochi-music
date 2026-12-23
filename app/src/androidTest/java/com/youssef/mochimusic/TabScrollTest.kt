@@ -2,7 +2,9 @@ package com.youssef.mochimusic
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,10 +39,19 @@ class TabScrollTest {
 
     private fun text(id: Int) = rule.activity.getString(id)
 
+    // Home's own list, by its tag: the library scaffold keeps a tab you have visited in
+    // composition, so "the first scrollable on screen" is not necessarily Home's.
     private fun homeScrollOffset(): Float {
-        val node = rule.onAllNodes(hasScrollAction()).onFirst().fetchSemanticsNode()
+        val node = rule.onAllNodes(hasScrollAction() and hasAnyAncestor(hasTestTag("home_scroll")))
+            .onFirst()
+            .fetchSemanticsNode()
         return node.config[SemanticsProperties.VerticalScrollAxisRange].value()
     }
+
+    private fun everyScrollOffset(): List<Float?> =
+        rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().map { node ->
+            node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.value()
+        }
 
     @Test
     fun aTabKeepsItsScrollAcrossASwitch() {
@@ -66,7 +77,9 @@ class TabScrollTest {
         rule.waitForIdle()
 
         val before = homeScrollOffset()
-        rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        rule.onAllNodes(hasScrollAction() and hasAnyAncestor(hasTestTag("home_scroll")))
+            .onFirst()
+            .performTouchInput { swipeUp() }
         rule.waitForIdle()
         val scrolled = homeScrollOffset()
         assertTrue("Home did not scroll at all ($before -> $scrolled)", scrolled > before)
@@ -81,7 +94,8 @@ class TabScrollTest {
 
         val after = homeScrollOffset()
         assertTrue(
-            "Home came back at the top: $scrolled before the switch, $after after",
+            "Home came back at the top: $scrolled before the switch, $after after. " +
+                "Every scrollable on screen, in tree order: ${everyScrollOffset()}",
             after >= scrolled - 1f,
         )
     }
