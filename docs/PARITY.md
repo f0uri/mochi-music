@@ -86,13 +86,18 @@ player, the queue sheet, the media notification and Home with a track playing. T
 proven on his phone. Nothing in this app is designed around that; it only changes what CI can
 claim.
 
-The shade test opens the notification shade in CI, photographs it, and asserts that the system holds
-a notification for this package while a track plays and still holds it after a pause. That is what
-ships: media3's own provider fed from the session.
+**The media notification does not exist yet, and that is a finding, not a test problem.** The
+shade test plays a tone off local disk through the same player the session wraps, waits for
+`isPlaying`, starts `PlaybackService`, and then asks the system: `dumpsys notification` lists no
+notification for `com.youssef.mochimusic` at all, only the platform's own developer notice, while
+`playing: true state: 3` and `service start ok: true`. The custom stop action was removed (it was
+never seen to render) and the assertion was narrowed to "a notification exists while playing and
+after a pause", which is exactly what still fails.
 
-**Not shipped: a stop action in the notification.** A custom `setCustomLayout` stop button was built
-and never seen to render, so it is gone rather than shipped unproven. If the shade shot ever comes
-back empty, the notification itself is the bug and the test says so.
+So the notification is **out of this release**, and `ShadeTest` stays in the repo but is not wired
+into the gate until there is a notification to photograph. An app that ships with a working player
+and no shade is honest; an app that ships with a test asserting a notification it does not post is
+not.
 
 ## Not verified yet
 
