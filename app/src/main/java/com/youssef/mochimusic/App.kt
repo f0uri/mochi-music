@@ -338,6 +338,12 @@ internal fun MusicApp(
                 com.youssef.mochimusic.data.Loadable.Loading,
             )
         }
+        // The badge is asked for again on every launch, so a cached answer cannot become a
+        // permanent one. Until the fresh answer arrives the cached value is what is drawn.
+        LaunchedEffect(account?.id) {
+            if (account != null) auth.refreshVerification(context)
+        }
+
         LaunchedEffect(player.current?.id) {
             history = com.youssef.mochimusic.data.Loadable.Ready(
                 com.youssef.mochimusic.data.PlayLog.recent(context),

@@ -24,8 +24,9 @@ internal object IdentityClient {
 
     private const val TIMEOUT_MS = 8_000
 
-    suspend fun verified(idToken: String?, baseUrl: String = BASE_URL): Boolean {
-        if (idToken.isNullOrBlank() || baseUrl.isBlank()) return false
+    /** True or false when the service answered, null when it did not answer at all. */
+    suspend fun verifiedOrNull(idToken: String?, baseUrl: String = BASE_URL): Boolean? {
+        if (idToken.isNullOrBlank() || baseUrl.isBlank()) return null
         return withContext(Dispatchers.IO) {
             runCatching {
                 val connection = (URL("$baseUrl/v1/handles/me").openConnection() as HttpURLConnection).apply {
@@ -36,13 +37,17 @@ internal object IdentityClient {
                     setRequestProperty("Accept", "application/json")
                 }
                 try {
-                    if (connection.responseCode != 200) return@runCatching false
+                    if (connection.responseCode != 200) return@runCatching null
                     val body = connection.inputStream.bufferedReader().use { it.readText() }
                     JSONObject(body).optBoolean("verified", false)
                 } finally {
                     connection.disconnect()
                 }
-            }.getOrDefault(false)
+            }.getOrNull()
         }
     }
+
+    /** The badge for a first sign-in: anything short of an answer means no badge. */
+    suspend fun verified(idToken: String?, baseUrl: String = BASE_URL): Boolean =
+        verifiedOrNull(idToken, baseUrl) ?: false
 }

@@ -57,6 +57,13 @@ internal interface AuthGateway {
     /** Must be called with an Activity context: the system sheet needs a window. */
     suspend fun signIn(context: Context): Result<Account>
 
+    /**
+     * Asks the identity service again, silently, with a fresh token. The cached badge is what to
+     * draw while this runs; a failure leaves it exactly as it was, so one bad moment cannot
+     * leave him with a permanently wrong check.
+     */
+    suspend fun refreshVerification(context: Context) {}
+
     fun signOut()
 }
 
@@ -124,6 +131,32 @@ internal class GoogleAuthGateway(
             throw IllegalStateException("Unexpected credential type")
         }
     }.onFailure { Log.w("Auth", "Google sign-in did not complete", it) }
+
+    override suspend fun refreshVerification(context: Context) {
+        val manager = CredentialManager.create(context)
+        val option = GetGoogleIdOption.Builder()
+            // Silent: only an account this device has already used, chosen without a sheet.
+            .setFilterByAuthorizedAccounts(true)
+            .setAutoSelectEnabled(true)
+            .setServerClientId(clientId)
+            .build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val credential = runCatching { manager.getCredential(context, request).credential }.getOrNull()
+            ?: return
+        if (credential !is CustomCredential ||
+            credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            return
+        }
+        val token = GoogleIdTokenCredential.createFrom(credential.data).idToken
+        idToken = token
+        // Only a real answer changes what is drawn.
+        val answer = IdentityClient.verifiedOrNull(token) ?: return
+        val current = state.value ?: return
+        val updated = current.copy(verified = answer)
+        state.value = updated
+        store?.save(updated)
+    }
 
     override fun signOut() {
         state.value = null
