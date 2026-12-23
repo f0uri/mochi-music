@@ -107,6 +107,24 @@ class ShadeTest {
         notes.appendLine("notification largeIcon: " + (media?.notification?.getLargeIcon() != null))
         writeNotes()
 
+        // A media session service posts its notification when it goes to the foreground, and
+        // while the app is visible the system can treat it differently. So the app is sent to the
+        // background first and the shade is read from there, which is also the moment he cares
+        // about: the song playing after he leaves the app.
+        device.pressHome()
+        Thread.sleep(2_000)
+        notes.appendLine(
+            "media_session: " + runCatching {
+                device.executeShellCommand("dumpsys media_session | grep -i -A 6 mochimusic | head -30")
+            }.getOrElse { "dumpsys media_session failed: $it" },
+        )
+        notes.appendLine(
+            "notification records: " + runCatching {
+                device.executeShellCommand("dumpsys notification --noredact | grep -i -c mochimusic")
+            }.getOrElse { "dumpsys notification failed: $it" },
+        )
+        writeNotes()
+
         device.openNotification()
         // What ships is media3's own notification, so that is what is asserted: the system holds a
         // notification for this package while a track plays. Waited for, not slept on, because the
@@ -141,7 +159,10 @@ class ShadeTest {
         device.takeScreenshot(File(context.filesDir, "shot-notification-shade-paused.png"))
 
         device.pressBack()
-        assertTrue("no notification while a track plays", notifiedWhilePlaying)
+        assertTrue(
+            "no notification while a track plays. What the device said:\n" + notes,
+            notifiedWhilePlaying,
+        )
         val actions = media?.notification?.actions ?: emptyArray()
         notes.appendLine("action count: " + actions.size)
         writeNotes()
@@ -154,7 +175,10 @@ class ShadeTest {
         // handed it, not that the app ever supplies one. See PARITY.md: the cover is unproven
         // until something drives the app's own mediaSource call.
 
-        assertTrue("the notification left the shade when playback was paused", notifiedWhilePaused)
+        assertTrue(
+            "the notification left the shade when playback was paused. What the device said:\n" + notes,
+            notifiedWhilePaused,
+        )
     }
 
     /** CI hides stdout, so what the test saw goes to a file the workflow pulls. */
