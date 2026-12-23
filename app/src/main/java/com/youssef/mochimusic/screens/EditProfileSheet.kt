@@ -44,7 +44,6 @@ import ui.feice.mochi.theme.MochiTheme
 internal fun EditProfileSheet(
     displayName: String,
     handle: String,
-    email: String,
     onSave: (String) -> Unit,
     onChangePhoto: () -> Unit = {},
     onChangeCover: () -> Unit = {},
@@ -110,17 +109,6 @@ internal fun EditProfileSheet(
                 style = PosterMetaStyle,
                 color = scheme.onSurfaceVariant,
             )
-        }
-        Spacer(Modifier.height(5.dp))
-        Column(Modifier.padding(start = 21.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(R.string.edit_profile_handle_locked),
-                style = microStyle(),
-                color = scheme.onSurfaceVariant,
-            )
-            // The address is a Latin run inside an Arabic line: pinned left to right so it is
-            // not reordered around the note above it.
-            Text(bidiLtr(email), style = microStyle(), color = scheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(24.dp))
     }

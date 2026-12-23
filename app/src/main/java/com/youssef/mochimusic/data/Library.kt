@@ -41,6 +41,9 @@ internal interface LibraryRepository {
     /** Writes the account's profile: the handle once, and the name when it is edited. */
     suspend fun updateProfile(handle: String? = null, displayName: String? = null)
 
+    /** Forgets the handle, the name and the likes. Signing out leaves nothing of this account. */
+    suspend fun forgetAccount()
+
     /** Adds anything a signed-in account has that this device does not. */
     suspend fun merge(other: LibrarySnapshot)
 
@@ -115,6 +118,11 @@ internal class LocalLibraryRepository(context: Context) : LibraryRepository {
         persist()
     }
 
+    override suspend fun forgetAccount() {
+        prefs.edit().clear().apply()
+        state.value = LibrarySnapshot()
+    }
+
     override suspend fun merge(other: LibrarySnapshot) {
         val current = state.value
         state.value = current.copy(
@@ -180,6 +188,12 @@ internal class SyncedLibraryRepository(
     override suspend fun updateProfile(handle: String?, displayName: String?) {
         local.updateProfile(handle, displayName)
         push()
+    }
+
+    override suspend fun forgetAccount() {
+        // Local only: the cloud copy belongs to the account that is leaving, and clearing it
+        // here would delete their data from their own Drive.
+        local.forgetAccount()
     }
 
     override suspend fun merge(other: LibrarySnapshot) {

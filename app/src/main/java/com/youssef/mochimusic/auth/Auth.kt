@@ -30,10 +30,13 @@ internal data class Account(
  * comparison, so a patched build can fake it; only a server can make it proof.
  */
 internal object Verification {
-    const val OWNER_EMAIL = "mansouriyoussef070@gmail.com"
-
-    fun isVerified(email: String?): Boolean =
-        email?.trim()?.equals(OWNER_EMAIL, ignoreCase = true) == true
+    /**
+     * Nothing is verified from the client any more. The owner's address was hardcoded here,
+     * which put his email in the source of every build and made the badge a local comparison a
+     * patched APK could fake. The badge belongs to the identity service, which decides it
+     * server-side; until the app is wired to it, no account is marked verified.
+     */
+    fun isVerified(email: String?): Boolean = false
 }
 
 /**
@@ -141,7 +144,7 @@ internal class PreviewAuthGateway(initial: Account? = null) : AuthGateway {
  */
 internal val PreviewAccount = Account(
     id = "preview-user",
-    email = Verification.OWNER_EMAIL,
+    email = "preview@example.com",
     displayName = "Youssef Mansouri",
 )
 

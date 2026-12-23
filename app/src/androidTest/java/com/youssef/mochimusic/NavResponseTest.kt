@@ -80,6 +80,13 @@ class NavResponseTest {
     fun aTabTapLeavesThePageItIsDrawnOver() {
         openAppOnTheProfilePage()
 
+        // The search field's own placeholder exists on the Search screen and nowhere else, so
+        // this can only pass if the tab really changed. Both tab labels exist on every screen
+        // and could not fail.
+        assertFalse(
+            "the search screen was already up before the tap",
+            exists(text(R.string.search_placeholder)),
+        )
         rule.onNodeWithText(text(R.string.tab_search)).performClick()
         rule.waitForIdle()
 
@@ -89,7 +96,7 @@ class NavResponseTest {
         )
         assertTrue(
             "the search tab did not open",
-            exists(text(R.string.tab_home)) && exists(text(R.string.tab_search)),
+            exists(text(R.string.search_placeholder)),
         )
     }
 

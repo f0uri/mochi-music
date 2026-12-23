@@ -64,23 +64,20 @@ internal fun LibraryScreen(
 
     MochiLargeTitleScaffold(
         title = stringResource(R.string.library_title),
+        // A real count of this screen's own source, not three numbers borrowed from elsewhere.
         subtitle = stringResource(
-            R.string.library_subtitle,
-            likedTracks.size,
-            albumList.size,
-            artistList.size,
+            R.string.library_history_count,
+            (history as? Loadable.Ready)?.value?.size ?: 0,
         ),
         contentSpacing = 10.dp,
         scrollState = rememberScrollState(initialScroll),
         actions = {
-            MochiBarIconButton(onClick = { tap.open() }) {
-                MochiLucideIcon("plus")
-            }
             MochiBarIconButton(onClick = { tap.open(); onOpenProfile() }) {
                 MochiLucideIcon("user-round")
             }
         },
     ) {
+        val recentLabel = stringResource(R.string.library_recent)
         // What he listened to, newest first, and nothing else: the segments that used to live
         // here (playlists, albums, artists) are gone by his instruction.
         when (history) {
@@ -90,9 +87,9 @@ internal fun LibraryScreen(
             }
             is Loadable.Failed -> RetryCard(onRetry = onRetry)
             is Loadable.Ready -> if (history.value.isEmpty()) {
-                LibraryEmpty(R.string.library_empty)
+                LibraryEmpty(R.string.library_history_empty)
             } else {
-                MochiListSection(header = stringResource(R.string.library_recent)) {
+                MochiListSection(header = recentLabel) {
                     history.value.forEachIndexed { index, track ->
                         TrackRow(
                             title = track.title,
@@ -100,13 +97,14 @@ internal fun LibraryScreen(
                             seed = track.artSeed,
                             artUrl = track.artUrl,
                             index = index + 1,
-                            onClick = { onPlay(track, history.value, stringResource(R.string.library_recent)) },
+                            onClick = { onPlay(track, history.value, recentLabel) },
                         )
                     }
                 }
             }
         }
 
+        Spacer(Modifier.height(bottomInset))
     }
 }
 
@@ -123,6 +121,5 @@ private fun LibraryEmpty(@androidx.annotation.StringRes title: Int) {
             style = MochiTheme.textStyles.subhead,
             color = scheme.onSurface,
         )
-        Spacer(Modifier.height(bottomInset))
     }
 }

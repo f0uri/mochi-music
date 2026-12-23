@@ -15,9 +15,6 @@
     <string name="section_new_releases">New releases</string>
     <string name="section_browse_all">Browse all</string>
     <string name="section_songs">Songs</string>
-    <string name="section_albums">Albums</string>
-    <string name="section_artists">Artists</string>
-    <string name="section_playlists">Playlists</string>
     <string name="section_now_playing">Now playing</string>
     <string name="section_next_up">Next up</string>
     <string name="badge_new">NEW</string>
@@ -25,13 +22,17 @@
     <string name="search_placeholder">Artists, songs, or podcasts</string>
     <string name="search_no_results">No results</string>
 
+    <string name="library_history_count">%1$s songs</string>
+    <string name="library_history_empty">Nothing played yet</string>
+<string name="library_liked">Liked songs</string>
+<string name="library_artist">Artist</string>
+<string name="section_albums">Albums</string>
+<string name="section_artists">Artists</string>
     <string name="library_title">Your Library</string>
-    <string name="library_subtitle">%1$s playlists · %2$s albums · %3$s artists</string>
     <string name="library_liked_songs">Liked Songs</string>
     <string name="library_liked_subtitle">Playlist · %1$s songs</string>
     <string name="library_new_playlist">New playlist</string>
     <string name="library_footer">Sorted by recently added</string>
-    <string name="library_artist">Artist</string>
 
     <string name="queue_title">Queue</string>
     <string name="queue_end">End of queue</string>
@@ -47,11 +48,6 @@
     <string name="account_section_library">Library</string>
     <string name="account_section_playback">Playback</string>
     <string name="account_sync">Library sync</string>
-    <string name="account_quality">Streaming quality</string>
-    <string name="account_quality_value">Lossless</string>
-    <string name="account_downloads">Downloads</string>
-    <string name="account_off">Off</string>
-    <string name="account_equaliser">Equaliser</string>
     <string name="account_about">About</string>
 
     <string name="sync_consent">Waiting for permission</string>
@@ -87,14 +83,11 @@
     <string name="category_jazz">Jazz</string>
 <string name="load_failed">Could not reach the catalog</string>
     <string name="retry">Retry</string>
-    <string name="library_empty">Nothing liked yet</string>
     <!-- Ours, not the sheet's: the sheet has no artists empty state. Written in the register of
          the library's other empties, one short line plus one sentence of what will appear. -->
-    <string name="library_artists_empty">No artists yet</string>
     <!-- Ours, not the sheet's. The liked tab's second line is about keeping songs, where the
          profile's line is about showing them on the profile; the two must not be the same words. -->
     <string name="library_recent">Recently played</string>
-    <string name="library_liked">Liked songs</string>
     <string name="playback_botgate">YouTube wants to check this is not a bot. Try again in a minute.</string>
     <string name="playback_expired">The stream link expired. Retrying.</string>
     <string name="playback_ratelimited">Too many requests right now. Try again shortly.</string>
@@ -122,7 +115,6 @@
     <string name="update_failed_corrupt">Download failed: the file arrived damaged (%1$s)</string>
     <string name="update_failed_other">Download failed: %1$s</string>
     <string name="update_open_release">Open release page</string>
-    <string name="covers_diagnostic">Covers: %1$s loaded, %2$s failed %3$s</string>
     <string name="entry_tagline">Your library, on every device.</string>
     <string name="entry_sign_in_google">Sign in with Google</string>
     <string name="entry_continue_guest">Continue as guest</string>
@@ -145,7 +137,6 @@
     <string name="profile_empty_published">Nothing published yet</string>
     <string name="profile_empty_liked">Nothing liked yet</string>
     <string name="profile_empty_reposted">Nothing reposted yet</string>
-    <string name="profile_publish_song">Publish a song</string>
     <string name="profile_stat_playlists">Playlists</string>
     <string name="profile_stat_liked">Liked</string>
     <string name="profile_stat_followers">Followers</string>
@@ -167,7 +158,6 @@
     <string name="edit_profile_change_photo">Change photo</string>
     <string name="edit_profile_change_cover">Change cover</string>
     <string name="edit_profile_handle_label">Username</string>
-    <string name="edit_profile_handle_locked">from your Google account</string>
     <string name="notif_stop">Stop</string>
 </resources>
 

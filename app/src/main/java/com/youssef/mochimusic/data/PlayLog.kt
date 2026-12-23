@@ -32,7 +32,8 @@ internal object PlayLog {
             .put("at", System.currentTimeMillis())
         val next = JSONArray()
         next.put(entry)
-        entries.forEach { item ->
+        for (i in 0 until entries.length()) {
+            val item = entries.optJSONObject(i) ?: continue
             // The same song played again moves to the top instead of appearing twice in a row.
             if (item.optString("id") != track.id) next.put(item)
         }
@@ -62,4 +63,10 @@ internal object PlayLog {
 
     private fun read(raw: String?): JSONArray =
         if (raw.isNullOrBlank()) JSONArray() else runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
+}
+
+/** Removes the record. Signing out is meant to leave nothing of the last account behind. */
+internal fun clearPlayLog(context: Context) {
+    context.applicationContext.getSharedPreferences("play_log", Context.MODE_PRIVATE)
+        .edit().clear().apply()
 }

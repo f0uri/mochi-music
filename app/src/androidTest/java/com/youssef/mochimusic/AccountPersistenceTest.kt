@@ -58,13 +58,16 @@ class AccountPersistenceTest {
     }
 
     @Test
-    fun signingOutClearsTheDiskToo() {
+    fun signingOutClearsTheStoredAccount() {
         store.clear()
         val gateway = GoogleAuthGateway("client-id", AccountStore(context))
         store.save(Account(id = "google-9", email = "a@b.c", displayName = "A"))
 
         gateway.signOut()
 
+        // This asserts the account store, which is what this class owns. The handle and name in
+        // the library, the play log and the two picked pictures are cleared by the sign-out
+        // action itself, in App.kt, and are not covered here.
         assertNull("the account came back after signing out", AccountStore(context).load())
     }
 }

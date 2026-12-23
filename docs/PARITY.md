@@ -86,13 +86,13 @@ player, the queue sheet, the media notification and Home with a track playing. T
 proven on his phone. Nothing in this app is designed around that; it only changes what CI can
 claim.
 
-**The media notification does not exist yet, and that is a finding, not a test problem.** The
-shade test plays a tone off local disk through the same player the session wraps, waits for
-`isPlaying`, starts `PlaybackService`, and then asks the system: `dumpsys notification` lists no
-notification for `com.youssef.mochimusic` at all, only the platform's own developer notice, while
-`playing: true state: 3` and `service start ok: true`. The custom stop action was removed (it was
-never seen to render) and the assertion was narrowed to "a notification exists while playing and
-after a pause", which is exactly what still fails.
+**The media notification exists, and this section used to say it did not.** The earlier finding
+was real at the time: `dumpsys notification` listed nothing for the package while a track played.
+The session service and media3's own provider now post it, `ShadeTest` asserts a notification
+exists while playing and survives a pause, and the test is in the gate. Two parts remain
+unproven: the cover, which nothing has yet driven through the app's own mediaSource call, and the
+skip buttons on a phone, which the gate checks through the session's available commands rather
+than by pressing them in the shade.
 
 What is known about why, so tomorrow starts from evidence rather than from scratch:
 

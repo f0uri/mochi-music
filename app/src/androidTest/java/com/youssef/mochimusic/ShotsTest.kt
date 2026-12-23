@@ -127,6 +127,19 @@ class ShotsTest {
                 context.getSharedPreferences("library", android.content.Context.MODE_PRIVATE)
                     .edit().putStringSet("liked", ids.toSet()).apply()
             }
+            // The Library is the play log now, and an emulator that has played nothing would
+            // photograph an empty screen. The log is seeded with real catalog tracks and the
+            // shot asserts one of their titles is on screen, so an empty Library fails.
+            if (what == "library-list" || what == "library-grid") {
+                val seeded = runBlocking {
+                    runCatching { MusicRepository().search("tame impala").tracks.take(6) }
+                        .getOrDefault(emptyList())
+                }
+                context.getSharedPreferences("play_log", android.content.Context.MODE_PRIVATE)
+                    .edit().clear().apply()
+                seeded.forEach { com.youssef.mochimusic.data.PlayLog.record(context, it) }
+                expectedText = seeded.lastOrNull()?.title
+            }
             LocaleStore.write(context, if (lang == "ar") LocaleStore.ARABIC else LocaleStore.ENGLISH)
         }
 

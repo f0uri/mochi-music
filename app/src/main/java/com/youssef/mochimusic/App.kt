@@ -198,13 +198,6 @@ internal fun MusicApp(
         val account by auth.account.collectAsState()
         val syncState by driveSync.state.collectAsState()
 
-        var history by remember {
-            mutableStateOf<com.youssef.mochimusic.data.Loadable<List<Track>>>(
-                com.youssef.mochimusic.data.Loadable.Ready(
-                    com.youssef.mochimusic.data.PlayLog.recent(context),
-                ),
-            )
-        }
         var expanded by remember { mutableStateOf(startExpanded) }
         var openArtist by remember { mutableStateOf(openArtistOnStart) }
         var openGenre by remember { mutableStateOf<com.youssef.mochimusic.Category?>(openGenreOnStart) }
@@ -338,12 +331,21 @@ internal fun MusicApp(
         val hasPlayer = player.current != null
         val bottomInset = if (hasPlayer) miniPlayerRest + MiniPlayerHeight + 12.dp else barBlock + 14.dp
 
+        // What the Library shows. It is read from the log the player writes, and refreshed
+        // whenever the current track changes, so a skip, an album and the queue all land in it.
+        var history by remember {
+            mutableStateOf<com.youssef.mochimusic.data.Loadable<List<Track>>>(
+                com.youssef.mochimusic.data.Loadable.Loading,
+            )
+        }
+        LaunchedEffect(player.current?.id) {
+            history = com.youssef.mochimusic.data.Loadable.Ready(
+                com.youssef.mochimusic.data.PlayLog.recent(context),
+            )
+        }
+
         val onPlay: (Track, List<Track>, String) -> Unit = { track, list, name ->
             player.play(track, list, name)
-            // The Library is the record of what he listened to, so the record is written where
-            // listening starts.
-            runCatching { com.youssef.mochimusic.data.PlayLog.record(context, track) }
-            history = com.youssef.mochimusic.data.PlayLog.recent(context)
             expanded = true
         }
 
@@ -784,7 +786,6 @@ internal fun MusicApp(
                 com.youssef.mochimusic.screens.EditProfileSheet(
                     displayName = accountName?.ifBlank { null } ?: signedIn.displayName,
                     handle = accountHandle.orEmpty(),
-                    email = signedIn.email,
                     onSave = { name -> scope.launch { library.updateProfile(displayName = name) } },
                     onChangePhoto = { askForPhoto() },
                     onChangeCover = { askForCover() },
@@ -818,7 +819,17 @@ internal fun MusicApp(
                         if (result.isSuccess) library.refresh()
                     }
                 },
-                onSignOut = { auth.signOut() },
+                onSignOut = {
+                    // Signing out leaves nothing of the last account: the identity, the handle
+                    // and name, the listening record and the two picked pictures.
+                    auth.signOut()
+                    profileImages.clear()
+                    coverUrl = null
+                    photoUrl = null
+                    scope.launch { library.forgetAccount() }
+                    com.youssef.mochimusic.data.clearPlayLog(context)
+                    history = com.youssef.mochimusic.data.Loadable.Ready(emptyList())
+                },
                 onClose = { profileSheet.hide() },
             )
         }

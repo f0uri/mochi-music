@@ -72,7 +72,6 @@ internal fun ProfileSheet(
                 // this is, and an email on screen reads as if the sign-in had not taken.
                 MochiListRow(
                     title = stringResource(R.string.account_signed_in_as),
-                    subtitle = if (displayName.isBlank()) account.displayName else displayName,
                     leading = { MochiAvatar(initials = account.initial, size = 34.dp) },
                 )
             }
@@ -95,24 +94,6 @@ internal fun ProfileSheet(
         Spacer(Modifier.height(4.dp))
 
         MochiListSection(header = stringResource(R.string.account_section_playback)) {
-            MochiListRow(
-                title = stringResource(R.string.account_quality),
-                value = stringResource(R.string.account_quality_value),
-                chevron = true,
-                onClick = { tap.tap() },
-            )
-            MochiListRow(
-                title = stringResource(R.string.account_downloads),
-                value = stringResource(R.string.account_off),
-                chevron = true,
-                onClick = { tap.tap() },
-            )
-            MochiListRow(
-                title = stringResource(R.string.account_equaliser),
-                value = stringResource(R.string.account_off),
-                chevron = true,
-                onClick = { tap.tap() },
-            )
         }
 
         MochiListSection {
@@ -142,21 +123,6 @@ internal fun ProfileSheet(
             }
         }
 
-        // Temporary, and deliberately quiet: one line saying what the cover loader actually
-        // did, so a card that will not draw can explain itself in a screenshot. It comes out
-        // as soon as the cover defect is understood.
-        Spacer(Modifier.height(16.dp))
-        Text(
-            stringResource(
-                R.string.covers_diagnostic,
-                com.youssef.mochimusic.CoverStats.loaded,
-                com.youssef.mochimusic.CoverStats.failed,
-                com.youssef.mochimusic.CoverStats.lastError?.let { com.youssef.mochimusic.bidiLtr("(" + it.take(48) + ")") } ?: "",
-            ),
-            style = com.youssef.mochimusic.PosterMetaStyle,
-            color = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-            modifier = Modifier.padding(horizontal = 18.dp),
-        )
     }
 }
 

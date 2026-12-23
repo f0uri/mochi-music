@@ -16,9 +16,6 @@
     <string name="section_new_releases">إصدارات جديدة</string>
     <string name="section_browse_all">تصفح الكل</string>
     <string name="section_songs">الأغاني</string>
-    <string name="section_albums">الألبومات</string>
-    <string name="section_artists">الفنانون</string>
-    <string name="section_playlists">قوائم التشغيل</string>
     <string name="section_now_playing">يُشغَّل الآن</string>
     <string name="section_next_up">التالي</string>
     <string name="badge_new">جديد</string>
@@ -26,17 +23,21 @@
     <string name="search_placeholder">فنانون أو أغانٍ أو بودكاست</string>
     <string name="search_no_results">لا توجد نتائج</string>
 
+    <string name="library_history_count">%1$s أغنية</string>
+    <string name="library_history_empty">ما زال ما تسنّى ليك شي حاجة</string>
+<string name="library_liked">الأغاني المعجب بها</string>
+<string name="library_artist">فنان</string>
+<string name="section_albums">الألبومات</string>
+<string name="section_artists">الفنانون</string>
     <string name="library_title">مكتبتك</string>
     <!-- Numbers stay 1234567890 in Arabic by his instruction ("الأرقام تبقاو 1234567890 حتى
          فالعربية", Dec 23 2026), so every numeric placeholder is %s and prints the Int as it is.
          The sheet's Arabic counters use Arabic-Indic digits; this is a deliberate deviation from
          the sheet at his word, not an oversight. -->
-    <string name="library_subtitle">%1$s قوائم تشغيل · %2$s ألبومات · %3$s فنانين</string>
     <string name="library_liked_songs">الأغاني المعجب بها</string>
     <string name="library_liked_subtitle">قائمة تشغيل · %1$s أغنية</string>
     <string name="library_new_playlist">قائمة تشغيل جديدة</string>
     <string name="library_footer">مرتبة حسب الأحدث</string>
-    <string name="library_artist">فنان</string>
 
     <string name="queue_title">قائمة الانتظار</string>
     <string name="queue_end">نهاية القائمة</string>
@@ -52,11 +53,6 @@
     <string name="account_section_library">المكتبة</string>
     <string name="account_section_playback">التشغيل</string>
     <string name="account_sync">مزامنة المكتبة</string>
-    <string name="account_quality">جودة البث</string>
-    <string name="account_quality_value">جودة عالية</string>
-    <string name="account_downloads">التنزيلات</string>
-    <string name="account_off">متوقفة</string>
-    <string name="account_equaliser">موازن الصوت</string>
     <string name="account_about">حول التطبيق</string>
 
     <string name="sync_consent">في انتظار الإذن</string>
@@ -96,14 +92,11 @@
     <string name="category_jazz">جاز</string>
 <string name="load_failed">تعذّر الوصول إلى الكتالوج</string>
     <string name="retry">إعادة المحاولة</string>
-    <string name="library_empty">لا أغاني معجب بها بعد</string>
     <!-- Ours, not the sheet's: the sheet has no artists empty state. Same register as the
          library's other empties (لا أغاني معجب بها بعد), not the profile's Darija. -->
-    <string name="library_artists_empty">لا يوجد فنانون بعد</string>
     <!-- Ours, not the sheet's. Library register (MSA), not the profile's Darija line, and about
          keeping songs rather than publishing them. -->
-    <string name="library_recent">شُغِّلت مؤخراً</string>
-    <string name="library_liked">الأغاني المعجب بها</string>
+    <string name="library_recent">تسمع قريب</string>
     <string name="playback_botgate">يطلب &#x2066;YouTube&#x2069; تأكيد أنك لست روبوتًا. أعد المحاولة بعد دقيقة.</string>
     <string name="playback_expired">انتهت صلاحية الرابط. تجري إعادة المحاولة.</string>
     <string name="playback_ratelimited">الطلبات كثيرة الآن. أعد المحاولة بعد قليل.</string>
@@ -131,7 +124,6 @@
     <string name="update_failed_corrupt">تعذّر التنزيل: وصل الملف تالفًا (%1$s)</string>
     <string name="update_failed_other">تعذّر التنزيل: %1$s</string>
     <string name="update_open_release">افتح صفحة الإصدار</string>
-    <string name="covers_diagnostic">الأغلفة: %1$s ناجحة، %2$s فاشلة %3$s</string>
     <string name="entry_tagline">مكتبتك، على كل أجهزتك.</string>
     <string name="entry_sign_in_google">تسجيل الدخول بحساب &#x2066;Google&#x2069;</string>
     <string name="entry_continue_guest">المتابعة كضيف</string>
@@ -154,7 +146,6 @@
     <string name="profile_empty_published">مازال مانشرتي والو</string>
     <string name="profile_empty_liked">مازال ماعجبك والو</string>
     <string name="profile_empty_reposted">مازال ماعاودتي نشرتي والو</string>
-    <string name="profile_publish_song">انشر أغنية</string>
     <string name="profile_stat_playlists">قوائم</string>
     <string name="profile_stat_liked">أعجبني</string>
     <string name="profile_stat_followers">متابعون</string>
@@ -176,7 +167,6 @@
     <string name="edit_profile_change_photo">بدّل الصورة</string>
     <string name="edit_profile_change_cover">بدّل الغلاف</string>
     <string name="edit_profile_handle_label">اسم المستخدم</string>
-    <string name="edit_profile_handle_locked">من حساب &#x2066;Google&#x2069; ديالك</string>
     <string name="notif_stop">إيقاف</string>
 </resources>
 

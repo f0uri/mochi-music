@@ -285,6 +285,9 @@ internal class ExoMusicPlayer(
 
     override fun play(track: Track, queue: List<Track>, sourceName: String) {
         PlaybackTrace.tap()
+        // The record of what he listened to is written where listening starts, not in one
+        // button: an album, a genre, the queue and the shade all come through here.
+        runCatching { com.youssef.mochimusic.data.PlayLog.record(appContext, track) }
         // The session service is started off the tap path. Its onCreate builds the media session
         // on the main thread, and doing that before the state changed meant the first frame of
         // the new screen waited for it: the tap looked dead for as long as it took.

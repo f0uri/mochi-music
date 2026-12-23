@@ -371,10 +371,12 @@ internal fun ProfilePageScreen(
 
             Spacer(Modifier.height(13.dp))
             when (tab) {
+                // No "Publish a song" button: nothing is behind it. A button that does nothing
+                // is worse than no button, so publishing waits until there is a flow to open.
                 ProfileTab.Published -> EmptyTab(
                     text = stringResource(R.string.profile_empty_published),
-                    action = stringResource(R.string.profile_publish_song),
-                    onAction = { tap.tap() },
+                    action = null,
+                    onAction = {},
                 )
                 ProfileTab.Reposted -> EmptyTab(
                     text = stringResource(R.string.profile_empty_reposted),
