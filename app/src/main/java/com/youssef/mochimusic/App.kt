@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
 import com.youssef.mochimusic.screens.LanguageSheet
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
@@ -724,11 +729,46 @@ internal fun MusicApp(
                     // With the sentinel on there is no tab screen: the flat magenta field behind
                     // this is what a page that is not opaque would show through.
                     if (DebugFlags.leakSentinel) return@MochiTabScaffold
-                    tabStates.SaveableStateProvider(index) {
-                        when (index) {
+                    // All three tab screens stay composed and the ones not selected are hidden.
+                    // A screen torn down on every switch loses its scroll position for good: the
+                    // saved offset comes back into a feed that has not loaded its pages yet and
+                    // is clamped to zero, which is a fix that looks right in a test and wrong in
+                    // the hand the first time he scrolls deep and comes back. Kept composed there
+                    // is no re-measure, no clamp and no reload, and the next tab is instant.
+                    //
+                    // Hidden means hidden on all four counts. Not drawn (alpha 0, so it cannot
+                    // bleed through a translucent surface above it), no taps (the wrapper eats
+                    // every pointer event in the Initial pass, before a child can act on it), not
+                    // in the semantics tree (clearAndSetSemantics, so neither a test nor TalkBack
+                    // finds its text) and not focusable.
+                    Box(Modifier.fillMaxSize()) {
+                    for (tabIndex in 0..2) {
+                        val shown = tabIndex == index
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = if (shown) 1f else 0f }
+                                .then(
+                                    if (shown) Modifier
+                                    else Modifier
+                                        .clearAndSetSemantics { }
+                                        .pointerInput(Unit) {
+                                            awaitPointerEventScope {
+                                                while (true) {
+                                                    awaitPointerEvent(PointerEventPass.Initial)
+                                                        .changes.forEach { it.consume() }
+                                                }
+                                            }
+                                        }
+                                        .focusProperties { canFocus = false },
+                                ),
+                        ) {
+                    tabStates.SaveableStateProvider(tabIndex) {
+                        when (tabIndex) {
                             0 -> HomeScreen(
                                 state = home,
                                 scrollState = homeScroll,
+                                active = shown,
                                 onPlay = onPlay,
                                 onOpenAlbum = openAlbum,
                                 onRetry = retryAll,
@@ -769,6 +809,9 @@ internal fun MusicApp(
                                 initialScroll = initialLibraryScroll,
                             )
                         }
+                    }
+                        }
+                    }
                     }
 
                 }

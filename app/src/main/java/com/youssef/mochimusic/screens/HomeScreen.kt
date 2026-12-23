@@ -54,14 +54,20 @@ internal fun HomeScreen(
     feed: List<List<AlbumUi>> = emptyList(),
     onLoadMore: () -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
+    /**
+     * Whether this screen is the one on show. The tab screens stay composed while another tab is
+     * open, so this is what keeps the feed from paging for a screen nobody is looking at: a page
+     * requested in the background is a request the user never asked for.
+     */
+    active: Boolean = true,
 ) {
     val tap = rememberTap()
 
     // Near the bottom, ask for another page. The threshold is a screen and a half of content,
     // so the next page is already there before the last tile of this one is on screen, and
     // nothing visible stalls. The caller decides whether a request is already in flight.
-    LaunchedEffect(scrollState.value, scrollState.maxValue, feed.size) {
-        if (scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 1_400) {
+    LaunchedEffect(scrollState.value, scrollState.maxValue, feed.size, active) {
+        if (active && scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 1_400) {
             onLoadMore()
         }
     }
