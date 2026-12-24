@@ -38,6 +38,8 @@ shot profile-nocover-ar -e class com.youssef.mochimusic.ShotsTest -e shot profil
 shot profile-actions-en -e class com.youssef.mochimusic.ShotsTest -e shot profile-actions -e lang en
 shot profile-actions-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile-actions -e lang ar
 shot profile-brightcover-en -e class com.youssef.mochimusic.ShotsTest -e shot profile-brightcover -e lang en
+shot edit-en -e class com.youssef.mochimusic.ShotsTest -e shot edit -e lang en
+shot language-en -e class com.youssef.mochimusic.ShotsTest -e shot language -e lang en
 shot home-en -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
 shot album-en -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
 shot menu-en -e class com.youssef.mochimusic.ShotsTest -e shot menu -e lang en
@@ -74,6 +76,8 @@ shot results-en -e class com.youssef.mochimusic.ShotsTest -e shot results -e lan
 shot results-ar -e class com.youssef.mochimusic.ShotsTest -e shot results -e lang ar
 shot library-list-en -e class com.youssef.mochimusic.ShotsTest -e shot library-list -e lang en
 shot share-en -e class com.youssef.mochimusic.ShotsTest -e shot share -e lang en
+shot edit-en -e class com.youssef.mochimusic.ShotsTest -e shot edit -e lang en
+shot language-en -e class com.youssef.mochimusic.ShotsTest -e shot language -e lang en
 
 # The app's own files, once, after the last shot: the diagnostics the tests write.
 adb exec-out run-as com.youssef.mochimusic tar cf - -C files . 2>/dev/null | tar xf - -C out 2>/dev/null || true

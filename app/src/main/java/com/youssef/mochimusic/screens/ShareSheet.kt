@@ -3,6 +3,7 @@ package com.youssef.mochimusic.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,9 +34,7 @@ import com.youssef.mochimusic.bidiLtr
 import com.youssef.mochimusic.components.GlassCard
 import com.youssef.mochimusic.initialsOf
 import com.youssef.mochimusic.rememberTap
-import ui.feice.mochi.basic.MochiBarButton
-import ui.feice.mochi.basic.MochiSheetContent
-import ui.feice.mochi.basic.MochiSheetHeader
+import com.youssef.mochimusic.components.SheetTitleRow
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import com.youssef.mochimusic.components.GlassListRow
@@ -64,14 +63,12 @@ internal fun ShareSheet(
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
 
-    MochiSheetHeader(
-        title = stringResource(R.string.share_title),
-        actions = {
-            MochiBarButton(stringResource(R.string.action_done), onClick = { tap.tap(); onClose() })
-        },
-    )
-
-    MochiSheetContent {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SheetTitleRow(
+            title = stringResource(R.string.share_title),
+            doneLabel = stringResource(R.string.action_done),
+            onDone = { tap.tap(); onClose() },
+        )
         // The account, as the sheet's first card draws it: 40dp avatar, name, handle.
         if (displayName.isNotBlank()) {
             GlassCard(Modifier.fillMaxWidth(), corner = 20.dp) {

@@ -48,6 +48,15 @@ internal object DebugFlags {
     /** Debug builds only: open the player on launch, so it has a device shot at all. */
     var openPlayer: Boolean = false
 
+    /**
+     * Debug builds only: open the edit-profile sheet on launch. He found it untouched by the glass
+     * sweep in his own screenshot, and it had never been photographed in either theme.
+     */
+    var openEditProfile: Boolean = false
+
+    /** Debug builds only: open the language sheet on launch, for the same reason. */
+    var openLanguage: Boolean = false
+
 
     /** Debug builds only: which tab to open on launch: 0 home, 1 search, 2 library. */
     var initialTab: Int = 0

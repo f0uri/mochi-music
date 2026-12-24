@@ -18,6 +18,31 @@ import ui.feice.mochi.theme.MochiTextStyles
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.defaultTextStyles
 
+/**
+ * The type, with the app's one legibility mechanism built into the two styles that land on artwork.
+ *
+ * The library scaffold draws the page title and subtitle itself and takes no colour or shadow, so
+ * the only way to protect them without giving up its scroll, blur and pull behaviour is to put the
+ * protection in the style it reads. The halo is the same one `legibleOverBackground` gives the
+ * profile's name over his cover - a soft shadow in the background's colour - so the app keeps one
+ * mechanism rather than two, and a title over a wash gets exactly what the profile already has.
+ *
+ * It is invisible where the background is flat: a white halo on a pale page, a dark halo on a dark
+ * one. It only shows where the type is over artwork, which is the point.
+ */
+internal fun haloTextStyles(base: MochiTextStyles, dark: Boolean): MochiTextStyles {
+    val halo = if (dark) {
+        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)
+    } else {
+        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)
+    }
+    val shadow = androidx.compose.ui.graphics.Shadow(color = halo, blurRadius = 10f)
+    return base.copy(
+        largeTitle = base.largeTitle.copy(shadow = shadow),
+        subhead = base.subhead.copy(shadow = shadow),
+    )
+}
+
 // Type runs small on purpose: the Mochi iOS scale pulled down one step.
 internal val TightTextStyles: MochiTextStyles = defaultTextStyles().copy(
     largeTitle = TextStyle(fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
@@ -173,7 +198,7 @@ internal fun MochiAppTheme(isDark: Boolean, content: @Composable () -> Unit) {
     ) {
         MochiTheme(
             colors = sheetColorScheme(isDark),
-            textStyles = TightTextStyles,
+            textStyles = haloTextStyles(TightTextStyles, isDark),
             materials = iosMaterials(),
             content = content,
         )

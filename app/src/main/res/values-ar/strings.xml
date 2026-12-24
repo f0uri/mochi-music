@@ -169,8 +169,8 @@
     <string name="edit_profile_title">تعديل الملف</string>
     <string name="edit_profile_name_label">الاسم</string>
     <string name="edit_profile_name_placeholder">اسمك</string>
-    <string name="edit_profile_change_photo">بدّل الصورة</string>
-    <string name="edit_profile_change_cover">بدّل الغلاف</string>
+    <string name="edit_profile_change_photo">تغيير الصورة</string>
+    <string name="edit_profile_change_cover">تغيير الغلاف</string>
     <string name="edit_profile_handle_label">اسم المستخدم</string>
     <string name="notif_stop">إيقاف</string>
     <string name="player_copy_details">انسخ تفاصيل التشغيل</string>

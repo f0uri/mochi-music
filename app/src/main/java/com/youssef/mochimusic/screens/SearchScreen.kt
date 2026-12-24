@@ -28,7 +28,7 @@ import com.youssef.mochimusic.components.SkeletonGrid
 import com.youssef.mochimusic.components.TrackRow
 import com.youssef.mochimusic.data.Loadable
 import com.youssef.mochimusic.data.SearchData
-import ui.feice.mochi.basic.MochiTextField
+import com.youssef.mochimusic.components.GlassTextField
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListRow
@@ -57,11 +57,16 @@ internal fun SearchScreen(
         title = stringResource(R.string.tab_search),
         contentSpacing = 10.dp,
         searchBar = {
-            MochiTextField(
+            // The app's glass field, not the library's flat one: he photographed this one
+            // sinking into the gradient behind it. It carries the bar's rim, hairline and
+            // shadow, a pane strong enough to be a surface over artwork, and a placeholder in
+            // the body colour rather than the grey variant, so it holds on a pale cover as well
+            // as on a blue-purple gradient.
+            GlassTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 placeholder = stringResource(R.string.search_placeholder),
-                leading = { MochiLucideIcon("search", tint = scheme.onSurfaceVariant, size = 15.dp) },
+                leading = { MochiLucideIcon("search", tint = scheme.onSurface, size = 16.dp) },
                 modifier = Modifier.fillMaxWidth(),
             )
         },

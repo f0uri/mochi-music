@@ -28,10 +28,8 @@ import com.youssef.mochimusic.PosterMetaStyle
 import com.youssef.mochimusic.PosterTitleStyle
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.rememberTap
-import ui.feice.mochi.basic.MochiBarButton
-import ui.feice.mochi.basic.MochiSheetContent
-import ui.feice.mochi.basic.MochiSheetHeader
-import ui.feice.mochi.basic.MochiTextField
+import com.youssef.mochimusic.components.GlassTextField
+import com.youssef.mochimusic.components.SheetTitleRow
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.theme.MochiTheme
 
@@ -54,25 +52,26 @@ internal fun EditProfileSheet(
     val scheme = MochiTheme.colorScheme
     var name by remember { mutableStateOf(displayName) }
 
-    MochiSheetHeader(
-        title = stringResource(R.string.edit_profile_title),
-        actions = {
-            MochiBarButton(stringResource(R.string.action_done), onClick = {
+    // The sheet's own content, drawn on the app's glass host rather than the library's opaque
+    // panel: the panel, the field, the two buttons and the Done pill are all the same surface as
+    // the bar now. He was right that this one had never been swept.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SheetTitleRow(
+            title = stringResource(R.string.edit_profile_title),
+            doneLabel = stringResource(R.string.action_done),
+            onDone = {
                 tap.tap()
                 onSave(name.trim())
                 onClose()
-            })
-        },
-    )
-
-    MochiSheetContent {
+            },
+        )
         Text(
             stringResource(R.string.edit_profile_name_label),
             style = PosterTitleStyle,
             color = scheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))
-        MochiTextField(
+        GlassTextField(
             value = name,
             onValueChange = { name = it.take(40) },
             placeholder = stringResource(R.string.edit_profile_name_placeholder),

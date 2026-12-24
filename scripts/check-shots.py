@@ -42,6 +42,10 @@ EXPECTED = [
     "shot-player-en-light.png", "shot-player-en-dark.png",
     "shot-album-scrolled-en-light.png", "shot-album-scrolled-en-dark.png",
     "shot-profile-brightcover-ar-light.png", "shot-profile-brightcover-en-dark.png",
+    # The two sheets that had never been photographed: the edit-profile sheet he found untouched
+    # by the sweep, and the language sheet.
+    "shot-edit-en-light.png", "shot-edit-en-dark.png",
+    "shot-language-en-light.png", "shot-language-en-dark.png",
 ]
 
 # A page carries hundreds of colours; a blank frame or a crash dialog over a flat field

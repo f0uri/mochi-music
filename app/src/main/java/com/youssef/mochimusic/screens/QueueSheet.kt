@@ -9,12 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.youssef.mochimusic.CatalogMap
 import com.youssef.mochimusic.audio.PlayerApi
+import com.youssef.mochimusic.components.GlassListSection
 import com.youssef.mochimusic.components.SectionLabel
 import com.youssef.mochimusic.components.TrackRow
 import com.youssef.mochimusic.rememberTap
-import ui.feice.mochi.basic.MochiBarButton
-import ui.feice.mochi.basic.MochiSheetContent
-import ui.feice.mochi.basic.MochiSheetHeader
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.youssef.mochimusic.components.SheetTitleRow
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.theme.MochiTheme
 
@@ -29,15 +31,15 @@ internal fun QueueSheet(
     val current = player.current
     val next = player.upNext()
 
-    MochiSheetHeader(
-        title = stringResource(R.string.queue_title),
-        actions = {
-            MochiBarButton(stringResource(R.string.action_done), onClick = { tap.tap(); onClose() })
-        },
-    )
-
-    MochiSheetContent {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SheetTitleRow(
+            title = stringResource(R.string.queue_title),
+            doneLabel = stringResource(R.string.action_done),
+            onDone = { tap.tap(); onClose() },
+        )
         SectionLabel(stringResource(R.string.section_now_playing))
+        // A card per group, so the rows are on glass rather than text lying on the sheet's pane.
+        GlassListSection {
         if (current != null) {
             TrackRow(
                 title = current.title,
@@ -47,6 +49,7 @@ internal fun QueueSheet(
                 duration = CatalogMap.fmt(current.durationMs),
                 onClick = onClose,
             )
+        }
         }
 
         Spacer(Modifier.height(6.dp))
@@ -59,6 +62,7 @@ internal fun QueueSheet(
                 color = scheme.onSurfaceVariant,
             )
         } else {
+            GlassListSection {
             next.forEachIndexed { i, track ->
                 TrackRow(
                     title = track.title,
@@ -72,6 +76,7 @@ internal fun QueueSheet(
                     },
                     onClick = { onPlay(track) },
                 )
+            }
             }
         }
     }

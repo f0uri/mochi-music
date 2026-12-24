@@ -265,7 +265,7 @@ internal fun MusicApp(
         // list node - which is what he sees as the feed jumping back after a tab switch. Held at
         // this level and saved, the position is the same value when the screen is rebuilt.
         val homeScroll = rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) }
-        var editProfileOpen by remember { mutableStateOf(false) }
+        var editProfileOpen by remember { mutableStateOf(DebugFlags.openEditProfile) }
         var shareOpen by remember { mutableStateOf(false) }
         var genreCovers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
         val context = LocalContext.current
@@ -864,15 +864,18 @@ internal fun MusicApp(
             }
         }
 
-        MochiSheet(state = sheet, onDismiss = { sheet.hide() }) {
+        if (sheet.isVisible) {
+        com.youssef.mochimusic.components.GlassSheetSurface(onDismiss = { sheet.hide() }) {
             QueueSheet(
                 player = player,
                 onClose = { sheet.hide() },
                 onPlay = { player.play(it, player.queue, player.sourceName) },
             )
         }
+        }
 
-        MochiSheet(state = languageSheet, onDismiss = { languageSheet.hide() }) {
+        if (languageSheet.isVisible) {
+        com.youssef.mochimusic.components.GlassSheetSurface(onDismiss = { languageSheet.hide() }) {
             LanguageSheet(
                 current = language,
                 onPick = { picked ->
@@ -882,8 +885,10 @@ internal fun MusicApp(
                 onClose = { languageSheet.hide() },
             )
         }
+        }
 
-        MochiSheet(state = shareSheet, onDismiss = { shareSheet.hide() }) {
+        if (shareSheet.isVisible) {
+        com.youssef.mochimusic.components.GlassSheetSurface(onDismiss = { shareSheet.hide() }) {
             com.youssef.mochimusic.screens.ShareSheet(
                 handle = accountHandle.orEmpty(),
                 // The card the sheet draws carries the account, so it gets the name the app
@@ -920,6 +925,13 @@ internal fun MusicApp(
                 onClose = { shareSheet.hide() },
             )
         }
+        }
+
+        // Debug builds only: the language sheet's own shot. Its rows were glass and its panel was
+        // the library's opaque sheet, and nothing had photographed it.
+        LaunchedEffect(Unit) {
+            if (DebugFlags.openLanguage) languageSheet.show()
+        }
 
         LaunchedEffect(editProfileOpen) {
             if (editProfileOpen) {
@@ -928,7 +940,8 @@ internal fun MusicApp(
             }
         }
 
-        MochiSheet(state = editProfile, onDismiss = { editProfile.hide() }) {
+        if (editProfile.isVisible) {
+        com.youssef.mochimusic.components.GlassSheetSurface(onDismiss = { editProfile.hide() }) {
             val signedIn = account
             if (signedIn != null) {
                 com.youssef.mochimusic.screens.EditProfileSheet(
@@ -940,6 +953,7 @@ internal fun MusicApp(
                     onClose = { editProfile.hide() },
                 )
             }
+        }
         }
 
         if (menuOpen) {

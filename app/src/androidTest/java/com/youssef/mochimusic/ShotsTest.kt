@@ -112,6 +112,10 @@ class ShotsTest {
             DebugFlags.openAccount = what == "account" || what == "account-guest"
             DebugFlags.openMenu = what == "menu"
             DebugFlags.openPlayer = what == "player"
+            // The two sheets that were never photographed: the edit-profile sheet he found
+            // untouched, and the language sheet.
+            DebugFlags.openEditProfile = what == "edit"
+            DebugFlags.openLanguage = what == "language"
             if (what == "account-guest") DebugFlags.previewAccount = false
             // Page shots run over the leak sentinel: if any of them shows magenta, the page is
             // not opaque and check-shots.py fails the job.
@@ -214,6 +218,8 @@ class ShotsTest {
             DebugFlags.openAccount = false
             DebugFlags.openMenu = false
             DebugFlags.openPlayer = false
+            DebugFlags.openEditProfile = false
+            DebugFlags.openLanguage = false
             DebugFlags.initialTab = 0
             DebugFlags.initialQuery = ""
             DebugFlags.librarySegment = 0
@@ -248,6 +254,10 @@ class ShotsTest {
             // pencil), so these wait on nothing and the settle below is the wait. The sheet shot
             // waits on its own first row instead.
             "profile", "profile-grid", "profile-nocover", "profile-brightcover" -> null
+            // The two sheets wait on their own titles, so a shot of an empty sheet fails instead
+            // of photographing nothing.
+            "edit" -> context.getString(R.string.edit_profile_title)
+            "language" -> context.getString(R.string.language_title)
             "profile-actions" -> context.getString(R.string.profile_edit)
             // The account sheet: wait for the language row, one of the three that was missing on
             // his phone. If the rows are not there the shot fails instead of photographing an
