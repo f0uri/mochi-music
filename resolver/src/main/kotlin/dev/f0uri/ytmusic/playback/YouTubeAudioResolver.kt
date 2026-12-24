@@ -90,26 +90,40 @@ class YouTubeAudioResolver(
     override fun resolveVideo(videoId: String, policy: StreamPolicy): ResolvedAudio {
         cache.get(videoId)?.let { return it }
 
-        var firstFailure: ResolveException? = null
-
-        // 1. NewPipe Extractor
-        try {
-            val source = viaNewPipe(videoId)
-            val chosen = StreamSelector.select(source.candidates, policy)
-                ?: throw ResolveException.NoAudioStreams("NewPipe returned ${source.candidates.size} audio streams")
-            return store(videoId, chosen, source.title, source.uploader, source.durationSec, 1.0, emptyList())
-        } catch (t: Throwable) {
-            firstFailure = mapError(t)
+        val failed = failuresFor(videoId)
+        var order = attempts().filter { it.label !in failed }
+        if (order.isEmpty()) {
+            // Every source has refused this video at least once. Asking the whole order again is
+            // better than refusing the track for the rest of the session on the strength of one
+            // bad minute: a refusal that was really about the network or about YouTube having a
+            // bad afternoon has to be able to heal.
+            failed.clear()
+            order = attempts()
         }
 
-        // 2. Raw InnerTube with a different client shape
-        for (spec in listOf(InnertubeClient.ANDROID_VR, InnertubeClient.VISIONOS)) {
+        var firstFailure: ResolveException? = null
+
+        for (attempt in order) {
             try {
-                val result = innertube.player(videoId, spec)
-                val chosen = StreamSelector.select(result.audio, policy) ?: continue
-                return store(videoId, chosen, "", "", 0L, 1.0, emptyList())
+                val source = attempt.fetch(videoId)
+                val chosen = StreamSelector.select(source.candidates, policy)
+                    ?: throw ResolveException.NoAudioStreams(
+                        "${attempt.label} returned ${source.candidates.size} audio streams"
+                    )
+                return store(
+                    videoId, chosen, source.title, source.uploader, source.durationSec, 1.0, emptyList()
+                )
             } catch (t: Throwable) {
                 val mapped = mapError(t)
+                // A refusal belongs to the client that got it, not to the video. Remembering it
+                // is what makes the next attempt ask a different client instead of replaying the
+                // same order and minting the same refusal again - which is exactly what the log
+                // showed: a 403 on the first request of a freshly resolved URL, twice.
+                if (mapped is ResolveException.BotGate ||
+                    (mapped is ResolveException.Http && mapped.code in 400..499)
+                ) {
+                    failed.add(attempt.label)
+                }
                 if (firstFailure is ResolveException.BotGate && mapped is ResolveException.BotGate) {
                     firstFailure = mapped // keep the newest bot-gate detail
                 } else if (firstFailure == null) {
@@ -127,6 +141,12 @@ class YouTubeAudioResolver(
     }
 
     override fun invalidate(videoId: String) {
+        cache.invalidate(videoId)
+    }
+
+    override fun noteFailure(videoId: String, source: String) {
+        if (source.isBlank()) return
+        failuresFor(videoId).add(source)
         cache.invalidate(videoId)
     }
 
@@ -153,6 +173,33 @@ class YouTubeAudioResolver(
         val uploader: String,
         val durationSec: Long
     )
+
+    /**
+     * One way of asking for a stream. [label] is the same string that ends up on the
+     * [ResolvedAudio.source] of whatever it produces, so a refusal the player reports comes back
+     * here as the source to skip.
+     */
+    private class Attempt(val label: String, val fetch: (String) -> Source)
+
+    private fun attempts(): List<Attempt> = listOf(
+        // NewPipe Extractor owns signature and `n` descrambling, so it goes first.
+        Attempt("newpipe:VISIONOS") { id -> viaNewPipe(id) },
+        // Then raw InnerTube, which needs neither, in the order that was measured to work.
+        Attempt("innertube:${InnertubeClient.ANDROID_VR.name}") { id ->
+            val result = innertube.player(id, InnertubeClient.ANDROID_VR)
+            Source(result.audio, "", "", 0L)
+        },
+        Attempt("innertube:${InnertubeClient.VISIONOS.name}") { id ->
+            val result = innertube.player(id, InnertubeClient.VISIONOS)
+            Source(result.audio, "", "", 0L)
+        },
+    )
+
+    /** The sources that have refused a URL for one video, so the next attempt skips them. */
+    private val failedSources = java.util.concurrent.ConcurrentHashMap<String, MutableSet<String>>()
+
+    private fun failuresFor(videoId: String): MutableSet<String> =
+        failedSources.computeIfAbsent(videoId) { java.util.concurrent.ConcurrentHashMap.newKeySet<String>() }
 
     private fun viaNewPipe(videoId: String): Source {
         val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")

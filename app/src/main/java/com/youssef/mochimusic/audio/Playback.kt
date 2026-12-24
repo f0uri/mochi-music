@@ -383,8 +383,11 @@ internal class ExoMusicPlayer(
                         // had just been refused, which is why the second entry five seconds later
                         // was the same 403 on the same track. A retry after Expired is a fresh
                         // resolution or it is nothing.
+                        // The source that minted the dead URL is named, so the retry asks a
+                        // different client instead of replaying the same order: a client-level
+                        // rejection would otherwise produce the same refusal every time.
                         resolvedByTrack.remove(track.id)?.let { dead ->
-                            audioResolver.invalidate(dead.videoId)
+                            audioResolver.noteFailure(dead.videoId, dead.source)
                         }
                         problem = null
                         play(track, queue, sourceName, startAtMs = resumeAt)

@@ -31,4 +31,13 @@ interface AudioResolver {
 
     /** Drop the cached URL and resolve again. Call on HTTP 403 or 410 from the player. */
     fun refresh(videoId: String, policy: StreamPolicy = StreamPolicy.BALANCED): ResolvedAudio
+
+    /**
+     * The client named by [source] handed out a URL the player then refused, so this video must
+     * not be resolved through it again: the next attempt asks a different client instead of
+     * replaying the same order and rebuilding the same refusal. Default is a no-op so a test
+     * double that never resolves anything does not have to know about it.
+     */
+    fun noteFailure(videoId: String, source: String) {}
+
 }
