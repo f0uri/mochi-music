@@ -32,7 +32,18 @@ internal object PlaybackDiagnostics {
             deviceLogged = true
             val line = deviceLine(context)
             record("device | $line")
-            com.youssef.mochimusic.data.ErrorLog.record("device", line)
+            // The report is a different budget from the file: the Worker takes six reports an
+            // hour per install, and a day of launching the app while testing would spend them on
+            // this line and push a real failure behind a 429. So it goes out once per version,
+            // and the local file still gets it every process.
+            val prefs = context.applicationContext
+                .getSharedPreferences("playback_diagnostics", android.content.Context.MODE_PRIVATE)
+            if (prefs.getString("device_line_version", null) != com.youssef.mochimusic.BuildConfig.VERSION_NAME) {
+                prefs.edit()
+                    .putString("device_line_version", com.youssef.mochimusic.BuildConfig.VERSION_NAME)
+                    .apply()
+                com.youssef.mochimusic.data.ErrorLog.record("device", line)
+            }
         }
     }
 

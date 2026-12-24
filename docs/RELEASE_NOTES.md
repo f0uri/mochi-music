@@ -1,3 +1,36 @@
+# Mochi Music 0.11.1
+
+Error reports no longer carry what you were listening to, and the app now says plainly what it sends.
+
+## In this version
+
+- **Error reports never carry what you listen to.** A playback failure used to record the id of the
+  track it failed on. That id does not help diagnose anything - the client, the audio format, the two
+  tokens YouTube attaches, its own answer and the error code are what name the cause - and it is the
+  one field that turns a technical record into a listening record. It is gone from everything that
+  leaves the phone, removed in the one place every entry passes through so no future change can put
+  it back. The copy on your own phone keeps it, because that copy never leaves.
+- **What leaves your phone, plainly.** Error reports are sent automatically to the server this app's
+  author runs, without you doing anything. An entry is the app version, the time, a kind, and the
+  diagnostic text: a playback failure record, a crash's stack trace, or an update that failed. Not
+  your email, not your handle, not your profile, and not what you listen to. Entries wait on your
+  phone when there is no connection and go out on the next launch. The switch in the account sheet
+  turns all of it off, and nothing is sent while it is off.
+- **The phone line is sent once per version, not once per launch.** The app tells us the Android
+  version, the model and the memory once per version, so a day of opening the app cannot fill the
+  report budget and push a real failure out of the way.
+
+## Known
+
+- **The sheet takes the page's colour, not its detail.** On the pages that paint their own veil -
+  Home, the Library, an album - a sheet still reads pale. Sampling what is actually behind the sheet
+  is the next build.
+- **The 403 is not proven fixed.** The client rotation, the identity on the request and the early
+  check are in, but nothing here has been reproduced against YouTube from our side. The first real
+  refusal from your phone now writes down which client it was and what YouTube said.
+
+---
+
 # Mochi Music 0.11.0
 
 The sheet takes the page's colour instead of painting a white panel over it, your name and badge are

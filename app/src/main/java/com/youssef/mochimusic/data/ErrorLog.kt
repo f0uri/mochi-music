@@ -24,7 +24,10 @@ import kotlin.concurrent.thread
  *
  * What it carries is the app version, a timestamp, a kind and the diagnostic text the app
  * already writes: the playback failure record, a crash's stack trace, an OTA failure. It does
- * not carry an email, a handle, a profile or a listening history.
+ * not carry an email, a handle, a profile or a listening history - and that last one is enforced
+ * here rather than intended: a playback failure line used to name the track it was playing, which
+ * is a listening record, so [stripTrack] removes that field on the way out. The local diagnostics
+ * file keeps it, because that file never leaves the phone.
  */
 internal object ErrorLog {
 
@@ -96,7 +99,7 @@ internal object ErrorLog {
                 .put("at", iso())
                 .put("version", BuildConfig.VERSION_NAME)
                 .put("kind", kind)
-                .put("message", redact(message).take(4000))
+                .put("message", redact(stripTrack(message)).take(4000))
                 .toString()
             synchronized(lock) {
                 val file = File(context.filesDir, FILE_NAME)
@@ -106,6 +109,18 @@ internal object ErrorLog {
         } catch (ignored: Throwable) {
         }
     }
+
+    /**
+     * The listening record never leaves the phone.
+     *
+     * The switch says error reports carry nothing about what he listens to, and a playback failure
+     * line named the track it failed on. That id diagnoses nothing we chase - the client, the itag,
+     * the two tokens, the response body and the code are what name the cause - and it is the one
+     * field that turns a technical log into a listening record. Removed in the single place every
+     * entry passes through, so a future call site cannot put it back by accident.
+     */
+    private fun stripTrack(message: String): String =
+        message.replace(Regex("""\strack=\S+"""), "")
 
     /** The entries waiting to go out, oldest first. */
     fun entries(): List<String> {
