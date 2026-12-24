@@ -44,7 +44,7 @@ EXPECTED = [
     "shot-profile-brightcover-ar-light.png", "shot-profile-brightcover-en-dark.png",
     # The two sheets that had never been photographed: the edit-profile sheet he found untouched
     # by the sweep, and the language sheet.
-    "shot-edit-en-light.png", "shot-edit-en-dark.png",
+    "shot-edit-en-light.png", "shot-edit-en-dark.png", "shot-edit-art-en-light.png",
     # The order of badge, emoji and name, which the preview account cannot show without a fixture.
     "shot-profile-badge-en-light.png", "shot-profile-badge-ar-light.png",
     "shot-language-en-light.png", "shot-language-en-dark.png",

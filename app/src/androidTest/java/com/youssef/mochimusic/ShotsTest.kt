@@ -268,7 +268,7 @@ class ShotsTest {
             // pencil), so these wait on nothing and the settle below is the wait. The sheet shot
             // waits on its own first row instead.
             "profile", "profile-grid", "profile-nocover", "profile-brightcover",
-            "profile-badge" -> null
+            "profile-badge", "edit-art" -> null
             // The two sheets wait on their own titles, so a shot of an empty sheet fails instead
             // of photographing nothing.
             "edit" -> context.getString(R.string.edit_profile_title)
@@ -338,6 +338,36 @@ class ShotsTest {
             // the picture was of the launcher rather than the album. Start well inside the page.
             device.swipe(540, 1500, 540, 600, 24)
             Thread.sleep(1_200)
+        } else if (what == "edit-art") {
+            // The sheet's glass can only be judged over something. On an empty page its pane is
+            // the page's own pale wash and proves nothing - which is exactly the flat light sheet
+            // he caught. So the grid is scrolled up first and the sheet is opened over the posters
+            // with the pencil, the way it opens for him on a profile he has scrolled.
+            Thread.sleep(1_500)
+            val device = androidx.test.uiautomator.UiDevice.getInstance(
+                InstrumentationRegistry.getInstrumentation(),
+            )
+            device.swipe(540, 1600, 540, 700, 24)
+            Thread.sleep(1_200)
+            rule.onAllNodesWithTag("profile_edit_top")[0].performClick()
+            val deadline = System.currentTimeMillis() + 8_000L
+            while (System.currentTimeMillis() < deadline) {
+                rule.waitForIdle()
+                if (rule.onAllNodesWithText(context.getString(R.string.edit_profile_title))
+                        .fetchSemanticsNodes().isNotEmpty()
+                ) {
+                    break
+                }
+                Thread.sleep(150)
+            }
+            Thread.sleep(800)
+            // A shot named for the sheet that shows the page underneath is the same lie as a Home
+            // shot that shows the player, so this fails rather than publishing it.
+            assertTrue(
+                "edit-art: the edit sheet did not open over the grid",
+                rule.onAllNodesWithText(context.getString(R.string.edit_profile_title))
+                    .fetchSemanticsNodes().isNotEmpty(),
+            )
         } else if (what == "player") {
             // The player needs something playing: its wash is the cover and its controls are the
             // live ones. Same bright track as Home, for the same reason.
