@@ -579,6 +579,9 @@ internal fun ProfilePageScreen(
                                 icon = "pencil",
                                 label = stringResource(R.string.profile_edit),
                                 onClick = { actionsOpen = false; onEdit() },
+                                // The row, not its label: the click action lives on the row, so a
+                                // shot that taps the text node taps a node with no click on it.
+                                modifier = Modifier.testTag("profile_edit_row"),
                             )
                             PencilMenuRow(
                                 icon = "share",
@@ -927,10 +930,15 @@ private fun MenuRow(label: String, checked: Boolean, onClick: () -> Unit) {
 
 /** One row of the pencil's menu: 48dp, icon on the leading edge, label in his language. */
 @Composable
-private fun PencilMenuRow(icon: String, label: String, onClick: () -> Unit) {
+private fun PencilMenuRow(
+    icon: String,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MochiTheme.colorScheme
     Row(
-        Modifier
+        modifier
             .height(48.dp)
             .fillMaxWidth()
             .clickable(onClick = onClick)

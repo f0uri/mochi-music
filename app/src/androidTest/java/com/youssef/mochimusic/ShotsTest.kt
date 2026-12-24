@@ -354,7 +354,21 @@ class ShotsTest {
             Thread.sleep(1_200)
             val pencils = rule.onAllNodesWithTag("profile_edit_top").fetchSemanticsNodes()
             assertTrue("edit-art: the pencil is not on screen after the swipe", pencils.isNotEmpty())
+            // The pencil opens a menu, and the sheet is behind the menu's own first row. Tapping
+            // the pencil and waiting for the sheet's title was the whole failure: the tap landed,
+            // the menu opened, and nothing ever asked for the row that opens the sheet.
             rule.onAllNodesWithTag("profile_edit_top")[0].performClick()
+            val menuDeadline = System.currentTimeMillis() + 8_000L
+            while (System.currentTimeMillis() < menuDeadline) {
+                rule.waitForIdle()
+                if (rule.onAllNodesWithTag("profile_edit_row").fetchSemanticsNodes().isNotEmpty()) break
+                Thread.sleep(150)
+            }
+            assertTrue(
+                "edit-art: the pencil's menu did not open after the swipe",
+                rule.onAllNodesWithTag("profile_edit_row").fetchSemanticsNodes().isNotEmpty(),
+            )
+            rule.onAllNodesWithTag("profile_edit_row")[0].performClick()
             val deadline = System.currentTimeMillis() + 8_000L
             while (System.currentTimeMillis() < deadline) {
                 rule.waitForIdle()
