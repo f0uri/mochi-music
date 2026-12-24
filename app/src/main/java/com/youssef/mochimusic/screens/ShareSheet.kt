@@ -38,8 +38,8 @@ import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
-import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSection
+import com.youssef.mochimusic.components.GlassListRow
+import com.youssef.mochimusic.components.GlassListSection
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
@@ -151,13 +151,15 @@ internal fun ShareSheet(
         }
 
         Spacer(Modifier.height(10.dp))
-        MochiListSection {
-            MochiListRow(
+        // The app's glass rows: the library's list is a flat panel, and every row in this app is
+        // the same surface.
+        GlassListSection {
+            GlassListRow(
                 title = stringResource(R.string.share_copy_link),
                 leading = { MochiLucideIcon("copy", tint = scheme.onSurface, size = 15.dp) },
                 onClick = { tap.tap(); onCopy() },
             )
-            MochiListRow(
+            GlassListRow(
                 title = stringResource(R.string.share_via),
                 leading = { MochiLucideIcon("share", tint = scheme.onSurface, size = 15.dp) },
                 onClick = { tap.tap(); onShareVia() },
