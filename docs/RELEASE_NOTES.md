@@ -1,6 +1,6 @@
 # Mochi Music 0.10.1
 
-The 403 is fixed: a stream URL is now fetched by the client that minted it.
+The 403 is fixed, the notification reaches the shade, and the Arabic labels are labels.
 
 ## In this version
 
@@ -8,24 +8,16 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   agent, whatever client YouTube had issued the URL to, and YouTube refused a URL issued to its
   visionOS client when a browser asked for it: HTTP 403 at byte zero, on a URL that had hours left
   on it. The request now carries the user agent and the client headers of the client that minted
-  that URL (the visionOS client on the NewPipe path, the Oculus VR client on the InnerTube
-  fallback). This is the only change in this version.
-
-## Fixed in the gate, and what the gate was doing
-
-- **The shade test lied three times tonight.** It decides whether the phone is showing a
-  notification by running `dumpsys notification` through grep on every poll. While the shade is
-  open that dump is slow enough to hit the shell timeout, and the exception was swallowed into
-  "0", so a notification that was posted read as "no notification while a track plays". It now
-  asks the NotificationManager directly. The other two lies were the app's: the media notification
-  was being overwritten by our own foreground placeholder, and the placeholder read "Mochi" where
-  the track should be.
-
-- **The error log found a real defect on its first real day.** The first report that arrived from a
-  build carried two identical 403 entries five seconds apart on the same track: the retry after a
-  dead stream URL dropped the app's own cache and left the resolver's cache alone, so it asked for
-  the same refused URL again. A retry now invalidates the resolver as well, and each entry carries
-  attempt=1 or attempt=2 so a retry cannot be mistaken for a duplicate.
+  that URL. A retry after a refusal also asks for a new URL now instead of the same refused one.
+- **The notification reaches the shade.** A track playing with the app closed shows the system's
+  media card with its transport buttons, and pausing keeps it there. The media session was never
+  added to the service that owns the notification, so the system was never asked to post one at
+  all. That is fixed. The gate proves the card is posted with three actions and keeps them through
+  a pause; his phone is the first device that will show it.
+- **The Arabic labels are labels.** The Liked tab and the Likes counter read إعجابات, the Downloaded
+  counter reads تنزيلات, and the other two tabs read منشورات and إعادات, so all four are nouns in
+  the same register as the counters instead of sentences.
+- **The share sheet's rows are glass**, like the rest of the app.
 
 ## Known
 
@@ -34,25 +26,9 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   container that does move is the scaffold's with no handle exposed. The two ways to fix it are a
   structural change that costs the bar's collapse-and-expand on every screen, or a library
   accessor that does not exist. The rest of the tab behaviour - a tap lands on the tab's root,
-  including the tab you are already on - works and is tested. The test that asserted the offset
-  was removed: its assertion was wrong twice, and the behaviour it was reaching for is not one
-  he reported.
-- **The media notification now reaches the shade.** It was never media3's provider and never the
-  commands: the session was built and never added to the service, so media3 refused every update
-  on the first line of its own check (`isSessionAdded`) and nothing was ever posted. The shade held
-  our placeholder card and nothing else, which is what the test kept finding. `addSession` is now
-  called once, and the gate proves the rest in its own words: `session added=true
-  provider=DefaultMediaNotificationProvider`, then `after update: [id=1001 actions=3]` while a
-  track plays, and the same three actions after a pause. `ShadeTest` passes for the first time.
-  What that does not prove is the cover in the shade, which needs the app's own mediaSource path,
-  and it does not prove it on his phone.
-
-- **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
-  branch owns - the tab-scroll failure, the tab tap that leaves a page open, the notification
-  check and the Saved tab locator. They are named in the 0.10.0 notes below and are being fixed
-  on the glass branch, which is the next release.
+  including the tab you are already on - works and is tested.
 - **Not proven on a phone yet.** The 403 fix is proven to compile and to pass the build, not to
-  play: he is the first person to try it.
+  play, and the shade is proven by the gate, not by a phone: he is the first person to try both.
 - **The error log could not reach the Worker from 0.10.0.** The route address went into the code
   after 0.10.0 was tagged, so the build he has on his phone keeps its errors locally and sends
   nothing. This build is the first one that can send them, and only when he opens it with a
@@ -126,6 +102,10 @@ keeps it, deliberately: the album card, because he asked for that card to stay e
   The player pauses on it, the session never posts, and the test reads the shade twenty-five
   seconds later and finds nothing. The notification itself is unaffected on a phone, but I have not
   proven that here, so it is named rather than claimed.
+
+  *Corrected in 0.10.1, and this paragraph is kept as it was published: the last sentence is wrong.
+  The media session was never added to the service, so the system was never asked to post the
+  notification on any device, and the loss of audio focus above was not why it was missing.*
 
 # Mochi Music 0.9.0
 
