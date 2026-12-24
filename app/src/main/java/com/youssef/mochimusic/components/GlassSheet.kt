@@ -49,6 +49,13 @@ private val LocalSheetPane = staticCompositionLocalOf<Color?> { null }
 /** The dark ink every derived foreground in the app uses, rather than pure black. */
 private val SheetInk = Color(0xFF14141A)
 
+/**
+ * How far the pane's own paint may be pulled toward its ink to clear the contrast bar. A few
+ * percent: past that the tint is what is wrong, not the scrim, and more paint is not the answer.
+ */
+private const val ScrimCap = 0.06f
+private const val ScrimStep = 0.005f
+
 /** WCAG contrast between two colours: 1 is invisible, 21 is black on white. */
 private fun contrastOf(a: Color, b: Color): Float {
     val la = a.luminance()
@@ -131,18 +138,49 @@ internal fun GlassSheetSurface(
     // The tone is read from the bottom half of the artwork, where the sheet actually sits: the
     // whole-cover average was dark on a cover that is dark at the top and bright at the bottom,
     // which is how white ended up on a pale pink pane in the first place.
-    val pane: Color? = Backdrops.top?.averageTone()?.let { tone ->
-        val alpha = if (scheme.isDark) 0.06f else 0.42f
-        lift(tone, Color.White, alpha)
+    val backdrop = Backdrops.top
+    val paneAlpha = if (scheme.isDark) 0.06f else 0.42f
+    val averageTone = backdrop?.averageTone()
+    val basePane = averageTone?.let { lift(it, Color.White, paneAlpha) }
+    val ink = basePane?.let { inkOn(it) } ?: scheme.onSurface
+    // The scrim, sized from the measurement and never typed.
+    //
+    // With white and #14141A as the only candidates there is a band of pane luminance where neither
+    // ink reaches 4.5:1: white clears it at or below 0.183 and #14141A at or above 0.207, and a pane
+    // that lands inside that band cannot be labelled at any ink. That is not a theory - the
+    // dark-cover sheet in the dark theme ran from 0.11 to 0.185 across its own height, and the label
+    // in its bright corner came out at 3.75:1 while the one above it was 5.69:1.
+    //
+    // The cheap way out is down, and the paint moves away from the ink rather than toward it: white
+    // ink needs the pane darker, dark ink needs it lighter. A scrim in the ink's own colour would
+    // move the pane the wrong way, and would do nothing at all when the ink is already white.
+    //
+    // The amount is found by measuring the worst sample the ink can land on, and it goes into the
+    // tint the pane is painted with rather than a rectangle laid over it: one surface, no edge for
+    // him to see before he sees the text.
+    val worstTone = backdrop?.worstToneFor(ink)
+    val scrimColour = if (ink == Color.White) Color.Black else Color.White
+    var scrim = 0f
+    if (worstTone != null) {
+        while (scrim < ScrimCap &&
+            contrastOf(ink, lift(worstTone, lift(Color.White, scrimColour, scrim), paneAlpha)) < 4.5f
+        ) {
+            scrim += ScrimStep
+        }
     }
+    val tint = lift(Color.White, scrimColour, scrim)
+    val pane: Color? = averageTone?.let { lift(it, tint, paneAlpha) }
+    // The surface a label can actually land on, at the worst place in the pane. Variant alphas are
+    // sized against this, not the average: a faint label measured on the middle of the pane passed
+    // while the same label in the bright corner of it did not.
+    val worstSurface = worstTone?.let { lift(it, tint, paneAlpha) }
     val sheetScheme = if (pane == null) {
         scheme
     } else {
-        val ink = inkOn(pane)
         // A variant label is the same ink at less than full strength, so its contrast is measured
         // as the blend it is: at the old two-thirds it came out at 3.5:1 on a saturated pane, under
         // the AA floor, and the alpha is now the strongest faintness that still clears 4.5:1.
-        val variant = ink.copy(alpha = variantAlpha(ink, pane))
+        val variant = ink.copy(alpha = variantAlpha(ink, worstSurface ?: pane))
         scheme.copy(
             onSurface = ink,
             onSurfaceVariant = variant,
@@ -179,9 +217,7 @@ internal fun GlassSheetSurface(
         GlassCard(
             Modifier.fillMaxWidth(),
             corner = 26.dp,
-            tint = androidx.compose.ui.graphics.SolidColor(
-                Color.White.copy(alpha = if (scheme.isDark) 0.06f else 0.42f),
-            ),
+            tint = androidx.compose.ui.graphics.SolidColor(tint.copy(alpha = paneAlpha)),
         ) {
             // Everything inside the pane reads the derived scheme, so a label added to a sheet
             // later inherits the rule instead of having to remember it.

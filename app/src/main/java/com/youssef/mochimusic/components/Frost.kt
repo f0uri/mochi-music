@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -114,6 +115,55 @@ internal fun Backdrop.averageTone(): Color? {
         )
     }
     return tone
+}
+
+/**
+ * The colour in the artwork's bottom half that [ink] reads worst against.
+ *
+ * The average tone answers "what colour is this pane", which is the right question for the paint
+ * and the wrong one for legibility. A pane that inherits the artwork's gradient is not one colour,
+ * and a label in the bright corner of it has to be measured there: the dark-cover sheet ran from
+ * 0.11 to 0.185 across its own height, and the label at the bottom was the one that failed. This is
+ * the sample the sheet has to satisfy, so the scrim it adds is sized by the worst place the ink can
+ * land rather than by the middle of the pane.
+ */
+internal fun Backdrop.worstToneFor(ink: Color): Color? {
+    val bitmap = pixels ?: return null
+    if (bitmap.width <= 0 || bitmap.height <= 0) return null
+    val stepX = max(1, bitmap.width / 8)
+    val stepY = max(1, bitmap.height / 8)
+    val inkLuminance = ink.luminance()
+    var worst: Color? = null
+    var worstContrast = Float.MAX_VALUE
+    var y = bitmap.height / 2
+    while (y < bitmap.height) {
+        var x = 0
+        while (x < bitmap.width) {
+            val p = bitmap.getPixel(x, y)
+            var c = Color(
+                android.graphics.Color.red(p) / 255f,
+                android.graphics.Color.green(p) / 255f,
+                android.graphics.Color.blue(p) / 255f,
+            )
+            if (veilOn) {
+                val v = veil.at(0.5f)
+                c = Color(
+                    c.red + (v.red - c.red) * v.alpha,
+                    c.green + (v.green - c.green) * v.alpha,
+                    c.blue + (v.blue - c.blue) * v.alpha,
+                )
+            }
+            val l = c.luminance()
+            val contrast = (maxOf(l, inkLuminance) + 0.05f) / (minOf(l, inkLuminance) + 0.05f)
+            if (contrast < worstContrast) {
+                worstContrast = contrast
+                worst = c
+            }
+            x += stepX
+        }
+        y += stepY
+    }
+    return worst
 }
 
 /**
