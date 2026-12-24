@@ -231,6 +231,7 @@ jobs:
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot menu -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot player -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile-brightcover -e lang ar
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album-scrolled -e lang en
             adb shell cmd uimode night yes
             sleep 3
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
@@ -241,6 +242,9 @@ jobs:
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot album-scrolled -e lang en
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot menu -e lang en
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot player -e lang en
+            bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot profile-brightcover -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot artist -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot genre -e lang en
             bash scripts/shot.sh -e class com.youssef.mochimusic.ShotsTest -e shot search -e lang en
