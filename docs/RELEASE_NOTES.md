@@ -37,18 +37,15 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   including the tab you are already on - works and is tested. The test that asserted the offset
   was removed: its assertion was wrong twice, and the behaviour it was reaching for is not one
   he reported.
-- **The media notification has no transport buttons yet.** The evidence, in the log of the build
-  this ships: the service is created mid-track, `onUpdateNotification` is called with
-  `startInForeground=true`, the provider is named explicitly on the service, and the shade still
-  holds no notification with actions. So media3's update path runs and its default provider posts
-  nothing on this session. A second attempt is in this build and did not change it: the session
-  player now overrides `isCommandAvailable` so it advertises seek-to-next and seek-to-previous
-  whatever the queue holds, and the gate's assertion is still `the shade has no skip buttons`.
-  So the buttons are not gated by the commands the session reports; media3's provider is what is
-  left to replace. Work stopped there by his call, and it resumes with a provider of our own.
-  Until then the shade carries the app's own card with the track and the artist on it. This is
-  the one item on his list that is broken rather than imperfect, and it is named here rather than
-  left to be discovered.
+- **The media notification now reaches the shade.** It was never media3's provider and never the
+  commands: the session was built and never added to the service, so media3 refused every update
+  on the first line of its own check (`isSessionAdded`) and nothing was ever posted. The shade held
+  our placeholder card and nothing else, which is what the test kept finding. `addSession` is now
+  called once, and the gate proves the rest in its own words: `session added=true
+  provider=DefaultMediaNotificationProvider`, then `after update: [id=1001 actions=3]` while a
+  track plays, and the same three actions after a pause. `ShadeTest` passes for the first time.
+  What that does not prove is the cover in the shade, which needs the app's own mediaSource path,
+  and it does not prove it on his phone.
 
 - **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
   branch owns - the tab-scroll failure, the tab tap that leaves a page open, the notification
