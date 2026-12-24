@@ -5,6 +5,13 @@ import dev.f0uri.ytmusic.model.ResolvedAudio
 import dev.f0uri.ytmusic.model.StreamPolicy
 import dev.f0uri.ytmusic.model.Track
 
+/**
+ * What a stream URL answered when it was asked for two bytes. [code] is the HTTP status, or -1
+ * when the question could not be asked at all - not a YouTube stream host, or the request
+ * itself failed - which is no verdict and must not be treated as a refusal.
+ */
+data class StreamProbe(val code: Int, val body: String = "")
+
 interface AudioResolver {
     /** Catalog track -> matched YouTube video -> playable audio. Throws [ResolveException]. */
     fun resolveTrack(track: Track, policy: StreamPolicy = StreamPolicy.BALANCED): ResolvedAudio
@@ -39,5 +46,12 @@ interface AudioResolver {
      * double that never resolves anything does not have to know about it.
      */
     fun noteFailure(videoId: String, source: String) {}
+
+    /**
+     * Ask the stream URL whether it will serve bytes. Blocking, so it is called off the main
+     * thread and never in front of the player: the caller starts the player's preparation and
+     * this together, and cancels the preparation if this comes back refused.
+     */
+    fun probeStream(url: String): StreamProbe = StreamProbe(-1)
 
 }

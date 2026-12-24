@@ -17,6 +17,7 @@ import dev.f0uri.ytmusic.exo.YtMusicPlayerFactory
 import dev.f0uri.ytmusic.model.ResolvedAudio
 import dev.f0uri.ytmusic.net.UrlConnectionHttp
 import dev.f0uri.ytmusic.playback.ResolveException
+import dev.f0uri.ytmusic.playback.StreamProbe
 import dev.f0uri.ytmusic.playback.YouTubeAudioResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -582,6 +583,17 @@ internal class ExoMusicPlayer(
     }
 
     /**
+     * One line, no URLs, at most 200 characters. Everything that leaves the phone through the
+     * error log goes through this: a refusal body can echo the signed stream link back, and that
+     * link is a working URL to the track.
+     */
+    private fun sanitizeBody(raw: String): String = raw
+        .replace(Regex("https?://\\S+"), "<url>")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .take(200)
+
+    /**
      * YouTube's own words for a refused request, one line, stripped of anything that looks like a
      * URL. For a 403 on a googlevideo URL the body is a short text naming the reason, and it is
      * the only place the actual cause is written down; but the response can echo the signed link
@@ -594,11 +606,7 @@ internal class ExoMusicPlayer(
             val body = (node as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
                 ?.responseBody
             if (body != null && body.isNotEmpty()) {
-                val text = String(body, Charsets.UTF_8)
-                    .replace(Regex("https?://\\S+"), "<url>")
-                    .replace(Regex("\\s+"), " ")
-                    .trim()
-                    .take(200)
+                val text = sanitizeBody(String(body, Charsets.UTF_8))
                 return if (text.isEmpty()) "-" else text
             }
             node = node.cause
@@ -658,7 +666,64 @@ internal class ExoMusicPlayer(
             if (startAtMs > 0L) exo.seekTo(startAtMs)
             PlaybackTrace.prepared()
             exo.playWhenReady = true
+            // Beside the preparation that just started, never in front of it. The tap has to
+            // start something immediately, and a round trip of dead time is the one thing he has
+            // already complained about.
+            probeBesidePreparation(audio, startAtMs)
         }.onFailure { problem = PlaybackProblem.Other }
+    }
+
+    /**
+     * Ask the URL for two bytes while the player is already preparing it, and cancel that
+     * preparation if the URL is refused.
+     *
+     * The same check the resolver would have made, moved off the path to first sound: a 403 is
+     * still caught before he hears anything, the client is still rotated, and the player's
+     * preparation is stopped rather than waited on.
+     */
+    private fun probeBesidePreparation(audio: ResolvedAudio, startAtMs: Long) {
+        val trackId = current?.id ?: return
+        scope.launch {
+            val probe = withContext(Dispatchers.IO) {
+                runCatching { audioResolver.probeStream(audio.url) }.getOrDefault(StreamProbe(-1))
+            }
+            // No verdict: not a YouTube stream host, or the probe's own request failed. The
+            // player's answer stands.
+            if (probe.code < 0 || probe.code == 206 || probe.code == 200) return@launch
+            if (current?.id != trackId) return@launch
+            // The player got there first and is really playing: the probe was stricter than the
+            // thing that matters, so it does not get to interrupt a track that works.
+            if (exo.isPlaying && exo.playbackState == Player.STATE_READY) return@launch
+
+            val body = sanitizeBody(probe.body)
+            PlaybackDiagnostics.record(
+                "probe | refused code=${probe.code} track=$trackId source=${audio.source} " +
+                    "pot=${audio.url.contains("pot=")} cpn=${audio.url.contains("cpn=")} body=$body",
+            )
+            // The preparation in flight is cancelled rather than left to fail on its own: it
+            // would take a timeout to say what the probe already knows.
+            runCatching { exo.stop() }
+            val retried = refreshedTrackId == trackId
+            ErrorLog.record(
+                "playback",
+                "problem=Refused code=${probe.code} track=$trackId attempt=${if (retried) 2 else 1} " +
+                    "source=${audio.source} pot=${audio.url.contains("pot=")} " +
+                    "cpn=${audio.url.contains("cpn=")} body=$body cause=probe",
+            )
+            if (retried) {
+                // The retry is spent and the next client's URL is refused too. That is the one
+                // case he has to be told, because there is nothing left to try.
+                problem = PlaybackProblem.Refused
+                return@launch
+            }
+            refreshedTrackId = trackId
+            resolvedByTrack.remove(trackId)?.let { dead ->
+                audioResolver.noteFailure(dead.videoId, dead.source)
+            }
+            problem = null
+            val track = current ?: return@launch
+            play(track, queue, sourceName, startAtMs = startAtMs)
+        }
     }
 
     override fun toggle() {

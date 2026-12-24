@@ -110,9 +110,6 @@ class YouTubeAudioResolver(
                     ?: throw ResolveException.NoAudioStreams(
                         "${attempt.label} returned ${source.candidates.size} audio streams"
                     )
-                // The URL is proven to serve bytes here, in the resolver, rather than being
-                // handed to the player on the strength of having been minted successfully.
-                probe(chosen.url)
                 return store(
                     videoId, chosen, source.title, source.uploader, source.durationSec, 1.0, emptyList()
                 )
@@ -205,23 +202,28 @@ class YouTubeAudioResolver(
         failedSources.computeIfAbsent(videoId) { java.util.concurrent.ConcurrentHashMap.newKeySet<String>() }
 
     /**
-     * Ask the stream URL for two bytes before the player gets it.
+     * Ask the stream URL for two bytes.
      *
      * A 403 on the first request of a URL that was just minted is the signature of the client
-     * being refused, not of an old URL. Catching it here means the resolver can move to the next
-     * client and hand the player something that works, instead of the player failing and the
-     * listener losing the track to a retry that would have produced the same refusal.
+     * being refused, not of an old URL. The player runs this beside its own preparation and
+     * cancels the preparation on a refusal, so the check costs no time in front of first sound
+     * and the client is still rotated by the resolver.
+     *
+     * -1 is "no verdict": a local or debug URL has nothing to prove, and a probe whose own
+     * request failed says nothing about the stream.
      */
-    private fun probe(url: String) {
-        val res = http.probe(url, mapOf("Range" to "bytes=0-1", "Accept-Encoding" to "identity"))
-        // 206 is what a range request should answer, and what googlevideo answers. A 200 means
-        // the server ignored the range: the URL is alive and will still play, so it is not a
-        // failure, and refusing it would break a working track over a formality.
-        if (res.code == 206 || res.code == 200) return
-        throw ResolveException.Http(
-            res.code,
-            "the stream URL answered ${res.code} to a 2-byte range request",
-        )
+    override fun probeStream(url: String): StreamProbe {
+        if (!url.contains("googlevideo.com")) return StreamProbe(-1)
+        return try {
+            val res = http.probe(url, mapOf("Range" to "bytes=0-1", "Accept-Encoding" to "identity"))
+            // 206 is what a range request should answer, and what googlevideo answers. A 200
+            // means the server ignored the range: the URL is alive and will still play, so the
+            // caller accepts it, because refusing it would break a working track over a
+            // formality.
+            StreamProbe(res.code, res.body)
+        } catch (t: Throwable) {
+            StreamProbe(-1)
+        }
     }
 
     private fun viaNewPipe(videoId: String): Source {

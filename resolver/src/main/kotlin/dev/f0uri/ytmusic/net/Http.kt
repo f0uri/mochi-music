@@ -27,8 +27,9 @@ interface Http {
      * another client can be asked for a fresh one, instead of in the player, where it costs the
      * listener the track.
      *
-     * The returned [HttpResult] has an empty body on purpose. Reading the body is the one thing
-     * this must never do.
+     * The body is read only when the answer is not 2xx, and only the first 512 bytes of it:
+     * that is where YouTube writes the reason for a refusal, and it is a line of text, not a
+     * song. A 2xx body is never read, so a probe can never pull the file it is asking about.
      */
     fun probe(url: String, headers: Map<String, String> = emptyMap()): HttpResult
 }
@@ -65,7 +66,15 @@ class UrlConnectionHttp(
             val code = conn.responseCode
             val headerMap = LinkedHashMap<String, List<String>>()
             conn.headerFields.forEach { (k, v) -> if (k != null) headerMap[k] = v ?: emptyList() }
-            HttpResult(code, conn.responseMessage ?: "", "", headerMap, url)
+            // The refusal's own words, capped. Nothing is read on a success.
+            val body = if (code in 200..299) "" else {
+                runCatching {
+                    val buffer = ByteArray(512)
+                    val read = conn.errorStream?.use { it.read(buffer) } ?: -1
+                    if (read > 0) String(buffer, 0, read, Charsets.UTF_8) else ""
+                }.getOrDefault("")
+            }
+            HttpResult(code, conn.responseMessage ?: "", body, headerMap, url)
         } finally {
             // Nothing of the body is read: the probe is the status line, and reading further
             // would pull a whole song through his data to learn one number.
