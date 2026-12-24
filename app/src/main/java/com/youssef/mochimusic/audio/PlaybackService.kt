@@ -146,6 +146,23 @@ class PlaybackService : MediaSessionService() {
             }
         }
         music.exo.addListener(watcher)
+        // media3 has never called onUpdateNotification on this service: the log across a whole
+        // gate run contains our onCreate, our start commands, the session built and every
+        // playAudio, and not one onUpdateNotification. So the media notification was never posted
+        // and the shade only ever held our placeholder. The session's own trigger is what posts
+        // it, and it is idempotent, so it is called here when playback actually starts.
+        music.exo.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying) return
+                val live = session ?: return
+                runCatching { onUpdateNotification(live, true) }
+                    .onFailure {
+                        PlaybackDiagnostics.record(
+                            "session service | onUpdateNotification threw: ${it.javaClass.simpleName}",
+                        )
+                    }
+            }
+        })
         endWatcher = watcher
     }
 
