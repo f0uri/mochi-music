@@ -290,8 +290,10 @@ internal class ExoMusicPlayer(
                 // The variable parts of a failure, recorded before it is interpreted: position,
                 // whether it was playing or waiting, the buffer, the code, and how long the URL
                 // had been alive. He will hit this three times and hand over three records.
+                // Read once and used by both records: the diagnostics file the gate pulls, and
+                // the line that leaves the phone.
+                val audio = current?.let { resolvedByTrack[it.id] }
                 runCatching {
-                    val audio = current?.let { resolvedByTrack[it.id] }
                     PlaybackDiagnostics.record(
                         buildString {
                             append("at ").append(nowIso())
@@ -312,6 +314,17 @@ internal class ExoMusicPlayer(
                                 audio?.let { it.expiresAtMs - System.currentTimeMillis() } ?: -1,
                             )
                             append(" | itag=").append(audio?.itag ?: -1)
+                            // Which client minted the URL. Without it a 403 cannot be blamed on
+                            // a client, and rotating clients is a guess.
+                            append(" | source=").append(audio?.source ?: "?")
+                            // YouTube's newer URLs carry a poToken and a playback nonce. Their
+                            // presence is what separates "this client is not trusted" from "this
+                            // URL was minted without the token the client needs".
+                            append(" | pot=").append(audio?.url?.contains("pot=") ?: false)
+                            append(" | cpn=").append(audio?.url?.contains("cpn=") ?: false)
+                            // YouTube's own words for the refusal. A 403 is otherwise a guess
+                            // between attestation, a stale signature and a missing token.
+                            append(" | body=").append(refusalBody(error))
                             append(" | mime=").append(audio?.mimeType ?: "?")
                             append(" | bitrateKbps=").append(audio?.bitrateKbps ?: -1)
                             append(" | throttled=").append(audio?.hasThrottleParam ?: false)
@@ -339,8 +352,10 @@ internal class ExoMusicPlayer(
                 // instead of waiting for him to paste diagnostics by hand.
                 // The record leaves the phone now, so the message must not carry the exception's
                 // own text: for a data-source failure that text can contain the signed stream URL,
-                // which is a working link to the track. The problem, the HTTP code, the track and
-                // the cause are what made the cut diagnosable, and none of them is a URL.
+                // which is a working link to the track. The problem, the HTTP code, the track, the
+                // source and the cause are what made the cut diagnosable, and none of them is a
+                // URL. The response body is the one exception, and it goes through refusalBody,
+                // which strips URLs out of it before it is stored.
                 val failing = current?.id
                 // Which attempt this is. A second failure on the same track reads as a retry
                 // rather than as a duplicate of the first, which is what the log showed: two
@@ -349,6 +364,10 @@ internal class ExoMusicPlayer(
                 ErrorLog.record(
                     "playback",
                     "problem=$problem code=$code track=$failing attempt=$attempt " +
+                        "source=${audio?.source ?: "?"} " +
+                        "pot=${audio?.url?.contains("pot=") ?: false} " +
+                        "cpn=${audio?.url?.contains("cpn=") ?: false} " +
+                        "body=${refusalBody(error)} " +
                         "cause=${error::class.java.simpleName}",
                 )
                 if (problem == PlaybackProblem.Expired && failing != null && refreshedTrackId != failing) {
@@ -557,6 +576,32 @@ internal class ExoMusicPlayer(
         is ResolveException.Http -> PlaybackProblem.Refused
         is ResolveException.Network -> PlaybackProblem.Network
         else -> PlaybackProblem.Other
+    }
+
+    /**
+     * YouTube's own words for a refused request, one line, stripped of anything that looks like a
+     * URL. For a 403 on a googlevideo URL the body is a short text naming the reason, and it is
+     * the only place the actual cause is written down; but the response can echo the signed link
+     * back, and that link is a working URL to the track, so URLs never survive this.
+     */
+    private fun refusalBody(error: Throwable?): String {
+        var node: Throwable? = error
+        var depth = 0
+        while (node != null && depth < 8) {
+            val body = (node as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
+                ?.responseBody
+            if (body != null && body.isNotEmpty()) {
+                val text = String(body, Charsets.UTF_8)
+                    .replace(Regex("https?://\\S+"), "<url>")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+                    .take(200)
+                return if (text.isEmpty()) "-" else text
+            }
+            node = node.cause
+            depth++
+        }
+        return "-"
     }
 
     /** The HTTP status anywhere in an error chain, or null when the failure never got an answer. */
