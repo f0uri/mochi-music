@@ -55,6 +55,7 @@ class PlaybackService : MediaSessionService() {
     /** Whether the stand-in foreground notification is up, waiting for media3's own. */
     private var placeholderShown = false
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         // The record comes first, so a failure anywhere below is readable from his phone instead
@@ -70,6 +71,20 @@ class PlaybackService : MediaSessionService() {
         // built, so a throw in either of them left the debt unpaid and the system threw
         // ForegroundServiceDidNotStartInTimeException three seconds later. Its body reads the
         // player null-safely, so it does not care how far the setup got.
+        // The provider is named explicitly. media3's update path is invoked - the log shows it
+        // twice with startInForeground=true - and nothing appears in the shade, so the default
+        // provider is being lost somewhere between the service and the session. In 1.5.1 the
+        // provider is set on the service, not on the session builder. If this still posts
+        // nothing, the next step is a provider of our own.
+        runCatching {
+            setMediaNotificationProvider(
+                androidx.media3.session.DefaultMediaNotificationProvider(this),
+            )
+        }.onFailure {
+            PlaybackDiagnostics.record(
+                "session service | provider refused: ${it.javaClass.simpleName}: ${it.message?.take(120)}",
+            )
+        }
         armForegroundDeadline()
         try {
             buildSession()
@@ -89,14 +104,6 @@ class PlaybackService : MediaSessionService() {
         val music = PlaybackHolder.ensure(this)
         val stop = SessionCommand(STOP_ACTION, Bundle.EMPTY)
         val built = MediaSession.Builder(this, SessionPlayer(music))
-            // The provider is set explicitly. media3's update path is invoked - the log shows it
-            // twice with startInForeground=true - and nothing appears in the shade, so the
-            // default provider is being lost somewhere between the service and the session.
-            // Naming it here is the one attempt at that; if it still posts nothing, the next step
-            // is a provider of our own.
-            .setMediaNotificationProvider(
-                androidx.media3.session.DefaultMediaNotificationProvider(this),
-            )
             .setSessionActivity(openAppIntent())
             .setCallback(object : MediaSession.Callback {
                 override fun onConnect(
