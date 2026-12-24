@@ -176,6 +176,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      # The notes are a file in the repo, so the job has to have the repo. Without this checkout
+      # there was no docs/RELEASE_NOTES.md to read, the fallback fired, and 0.10.1 went out with
+      # the body "Mochi Music 0.10.1, version code 17." and nothing else.
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
