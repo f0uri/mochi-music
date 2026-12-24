@@ -427,6 +427,19 @@ class PlaybackService : MediaSessionService() {
                 )
                 .build()
 
+        // The notification's buttons come from isCommandAvailable, not from the command set:
+        // the log shows commands=30 with next=false and prev=false while a track plays, and that
+        // is why media3 posts a notification with zero actions. Answering the question directly
+        // is what gives the shade its skip buttons.
+        override fun isCommandAvailable(command: Int): Boolean = when (command) {
+            Player.COMMAND_SEEK_TO_NEXT,
+            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_PREVIOUS,
+            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            -> true
+            else -> super.isCommandAvailable(command)
+        }
+
         override fun hasNextMediaItem(): Boolean = music.queue.isNotEmpty()
         override fun hasPreviousMediaItem(): Boolean = music.queue.isNotEmpty()
         override fun seekToNext(): Unit = music.next()
