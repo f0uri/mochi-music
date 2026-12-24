@@ -218,7 +218,11 @@ jobs:
           # The notes are a file, not a paragraph buried in this workflow: the old one still
           # described 0.6.2 two releases later. A release with no file says only what it is.
           if [ -f docs/RELEASE_NOTES.md ]; then
-            NOTES=(--notes-file docs/RELEASE_NOTES.md)
+            # The file keeps every version below the current one, and the release body is this
+            # version's section only - that is what 0.10.0 and 0.9.0 published, and it is what a
+            # reader wants. The first line that is exactly `---` ends the section.
+            awk '/^---$/{exit} {print}' docs/RELEASE_NOTES.md > /tmp/notes.md
+            NOTES=(--notes-file /tmp/notes.md)
           else
             NOTES=(--notes "Mochi Music $VERSION_NAME, version code $VERSION_CODE.")
           fi
