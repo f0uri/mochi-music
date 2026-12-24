@@ -24,13 +24,17 @@ import ui.feice.mochi.basic.Text
  * His spec, in his words, and it is deliberately not symmetric:
  *
  * - Arabic: badge, then the name, then the emoji. Read right to left that is check, name, droplet.
- * - English: badge, then the emoji, then the name. Read left to right that is check, droplet, name.
+ * - English: name, then the emoji, then the badge. Read left to right that is name, droplet, check.
  *
- * The badge leads in both. What differs is where the emoji sits, and that is his call, so the three
- * parts are laid out explicitly for each language rather than left to the row's direction or to
- * bidi: a row that mirrors would put the badge at the far end in one of the two, and bidi moves a
- * neutral emoji by the paragraph's rules, which is how the emoji and the badge ended up on
- * different sides of the name in the first place.
+ * This is his second spec of the day: the first put the badge first in both languages, and after
+ * seeing the shot he moved it to the end in English and left it at the front in Arabic. His
+ * instruction, not a tidied rule: the emoji stays immediately after the name in both, and the
+ * badge is the part that moves.
+ *
+ * The three parts are laid out explicitly for each language rather than left to the row's
+ * direction or to bidi: a row that mirrors would put the badge at the far end in one of the two,
+ * and bidi moves a neutral emoji by the paragraph's rules, which is how the emoji and the badge
+ * ended up on different sides of the name in the first place.
  *
  * The emoji is never removed from what he typed - it is the same characters, drawn as their own
  * run so their place is decided here instead of by the text engine. They are taken as whole
@@ -64,16 +68,16 @@ internal fun NameWithBadge(
                     VerifiedBadge(size = badgeSize, modifier = Modifier.padding(top = 3.dp))
                 }
             } else {
-                // English: check, emoji, name.
-                if (verified) {
-                    VerifiedBadge(size = badgeSize, modifier = Modifier.padding(top = 3.dp))
-                    Spacer(Modifier.width(5.dp))
-                }
-                if (emoji.isNotEmpty()) {
-                    Text(emoji, style = style, color = color, maxLines = 1)
-                    Spacer(Modifier.width(4.dp))
-                }
+                // English: name, emoji, check.
                 NameText(words, style, color, maxLines)
+                if (emoji.isNotEmpty()) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(emoji, style = style, color = color, maxLines = 1)
+                }
+                if (verified) {
+                    Spacer(Modifier.width(5.dp))
+                    VerifiedBadge(size = badgeSize, modifier = Modifier.padding(top = 3.dp))
+                }
             }
         }
     }
