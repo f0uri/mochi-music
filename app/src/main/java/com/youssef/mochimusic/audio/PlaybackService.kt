@@ -303,7 +303,14 @@ class PlaybackService : MediaSessionService() {
             val held = manager.activeNotifications
                 .filter { it.packageName == packageName }
                 .joinToString { "id=${it.id} actions=${it.notification.actions?.size ?: 0}" }
-            android.util.Log.i("MochiShade", "after update: [$held]")
+            val p = session.player
+            android.util.Log.i(
+                "MochiShade",
+                "after update: [$held] commands=${p.availableCommands.size()} " +
+                    "next=${p.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)} " +
+                    "prev=${p.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)} " +
+                    "playing=${p.isPlaying}",
+            )
         }
         if (placeholderShown) {
             runCatching {
