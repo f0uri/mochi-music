@@ -73,7 +73,90 @@ class InnertubeClient(
 
         /** Public InnerTube key used by the web player. Not a secret and not user-specific. */
         private const val WEB_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
+
+        /**
+         * The web client version used for the one request that mints [visitorData]. It only has
+         * to be recent enough to be answered; it is not the client that plays anything.
+         */
+        private const val WEB_VERSION = "2.20261221.00.00"
     }
+
+    /**
+     * A visitor id, fetched once per process and then reused.
+     *
+     * Every client that has a real session carries one, and a player request without it is a
+     * request from nobody: the attestation binding YouTube checks is built on the visitor, so a
+     * missing one makes a refusal deterministic instead of something that heals on a retry.
+     * ViMusic hardcodes one in every player context and NewPipe fetches a fresh one before every
+     * player request; this is the same idea, cached because it does not change within a process.
+     *
+     * Null when YouTube would not give us one, which is not fatal: the request then goes out
+     * exactly as it did before, and the log records that the visitor was missing.
+     */
+    private fun visitorData(): String? {
+        visitorDataCache?.let { return it }
+        synchronized(visitorLock) {
+            visitorDataCache?.let { return it }
+            val fetched = fetchVisitorData()
+            if (fetched != null) visitorDataCache = fetched
+            return fetched
+        }
+    }
+
+    private fun fetchVisitorData(): String? {
+        // The endpoint that exists for this. A WEB context is what it wants; the answer is the
+        // visitor in the response context.
+        try {
+            val client = JSONObject()
+                .put("clientName", "WEB")
+                .put("clientVersion", WEB_VERSION)
+                .put("hl", "en")
+                .put("gl", "US")
+            val body = JSONObject()
+                .put("context", JSONObject().put("client", client))
+                .toString()
+            val res = http.post(
+                "$baseUrl/youtubei/v1/visitor_id?key=$WEB_KEY",
+                body.toByteArray(Charsets.UTF_8),
+                mapOf(
+                    "Content-Type" to "application/json",
+                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                    "Origin" to baseUrl,
+                    "Accept-Language" to "en-US,en;q=0.9"
+                )
+            )
+            if (res.code in 200..299) {
+                val visitor = JSONObject(res.body)
+                    .optJSONObject("responseContext")
+                    ?.optString("visitorData", "")
+                    ?.takeIf { it.isNotBlank() }
+                if (visitor != null) return visitor
+            }
+        } catch (_: Throwable) {
+            // Fall through to the page read below.
+        }
+        // The same value is in the page's own config. Second, because the endpoint above is the
+        // one that exists for it and this is the one that can change shape without notice.
+        return try {
+            val res = http.get(
+                "$baseUrl/",
+                mapOf(
+                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                    "Accept-Language" to "en-US,en;q=0.9"
+                )
+            )
+            if (res.code !in 200..299) return null
+            Regex("\"visitorData\"\\s*:\\s*\"([^\"]+)\"")
+                .find(res.body)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    @Volatile private var visitorDataCache: String? = null
+    private val visitorLock = Any()
 
     // ---------------------------------------------------------------- player
 
@@ -84,6 +167,10 @@ class InnertubeClient(
             .put("hl", "en")
             .put("gl", "US")
         spec.device.forEach { (k, v) -> client.put(k, v) }
+        // The visitor goes in the client object, beside platform and the device fields, which is
+        // where the clients that work put it. Without it the request is from nobody.
+        val visitor = visitorData()
+        if (visitor != null) client.put("visitorData", visitor)
 
         val body = JSONObject()
             .put("context", JSONObject().put("client", client))
@@ -92,17 +179,20 @@ class InnertubeClient(
             .put("racyCheckOk", true)
             .toString()
 
+        val headers = LinkedHashMap<String, String>()
+        headers["Content-Type"] = "application/json"
+        headers["User-Agent"] = spec.userAgent
+        headers["X-YouTube-Client-Name"] = spec.id.toString()
+        headers["X-YouTube-Client-Version"] = spec.version
+        headers["Origin"] = baseUrl
+        headers["Accept-Language"] = "en-US,en;q=0.9"
+        // The same visitor, again as a header: the clients that work send it both ways.
+        if (visitor != null) headers["X-Goog-Visitor-Id"] = visitor
+
         val res = http.post(
             "$baseUrl/youtubei/v1/player",
             body.toByteArray(Charsets.UTF_8),
-            mapOf(
-                "Content-Type" to "application/json",
-                "User-Agent" to spec.userAgent,
-                "X-YouTube-Client-Name" to spec.id.toString(),
-                "X-YouTube-Client-Version" to spec.version,
-                "Origin" to baseUrl,
-                "Accept-Language" to "en-US,en;q=0.9"
-            )
+            headers
         )
 
         if (res.code == 429) throw ResolveException.RateLimited("HTTP 429 from InnerTube player")
