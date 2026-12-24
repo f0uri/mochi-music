@@ -144,9 +144,9 @@
     <string name="profile_edit">تعديل الملف</string>
     <string name="profile_share">مشاركة</string>
     <string name="profile_tab_saved">المحفوظة</string>
-    <string name="profile_tab_published">منشور</string>
+    <string name="profile_tab_published">منشورات</string>
     <string name="profile_tab_liked">إعجابات</string>
-    <string name="profile_tab_reposted">أعدت نشرها</string>
+    <string name="profile_tab_reposted">إعادات</string>
     <string name="profile_empty_published">مازال مانشرتي والو</string>
     <string name="profile_empty_liked">مازال ماعجبك والو</string>
     <string name="profile_empty_reposted">مازال ماعاودتي نشرتي والو</string>
