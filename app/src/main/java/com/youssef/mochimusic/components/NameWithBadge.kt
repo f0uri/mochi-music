@@ -1,6 +1,7 @@
 package com.youssef.mochimusic.components
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -79,7 +80,7 @@ internal fun NameWithBadge(
 }
 
 @Composable
-private fun NameText(words: String, style: TextStyle, color: Color, maxLines: Int) {
+private fun RowScope.NameText(words: String, style: TextStyle, color: Color, maxLines: Int) {
     Text(
         words,
         style = style,
