@@ -123,6 +123,17 @@ class PlaybackService : MediaSessionService() {
         // every control in it is one the session actually supports. A stop button was tried and is
         // not shipped: nothing has ever seen it render, and an unproven button is worse than none.
         session = built
+        // The service is often created while a track is already playing - the test starts audio
+        // and then leaves the app - and in that case isPlaying never changes again, so the
+        // listener below never fires. The notification is asked for once here for that case.
+        if (music.exo.isPlaying) {
+            runCatching { onUpdateNotification(built, true) }
+                .onFailure {
+                    PlaybackDiagnostics.record(
+                        "session service | update on build threw: ${it.javaClass.simpleName}",
+                    )
+                }
+        }
         android.util.Log.i(
             "MochiShade",
             "session built playing=${built.player.isPlaying} state=${built.player.playbackState} " +

@@ -101,8 +101,13 @@ class TabScrollTest {
         // defeats - or an accessor the library does not have. He never reported this; it came out
         // of a test. So the position is not asserted, and the reason is here rather than in a red
         // run that everyone learns to ignore. PARITY.md records the same thing.
-        val backOnHome = rule.onAllNodesWithText(text(R.string.section_made_for_you))
-            .fetchSemanticsNodes().isNotEmpty()
+        // The section label is drawn through SectionLabel, which uppercases it, so the match is
+        // case-insensitive: the assertion is that Home is back, not that the label kept its case.
+        val backOnHome = rule.onAllNodesWithText(
+            text(R.string.section_made_for_you),
+            substring = true,
+            ignoreCase = true,
+        ).fetchSemanticsNodes().isNotEmpty()
         assertTrue(
             "Home is not back on screen after switching to Library and back",
             backOnHome,
