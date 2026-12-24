@@ -578,6 +578,10 @@ internal class ExoMusicPlayer(
         // served, from the resolved stream, instead of the "Lossless" the app used to print over
         // a 128-256 kbps YouTube stream.
         currentAudio = audio
+        android.util.Log.i(
+            "MochiShade",
+            "playAudio codec=${audio.codec} bitrate=${audio.bitrateKbps} source=${audio.source}",
+        )
         // The service is started at the tap, but a resolve can take longer than the four seconds
         // the service waits before stopping itself when nothing is playing. So the moment audio
         // really starts is the moment that has to guarantee a running service: without this, a

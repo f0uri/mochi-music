@@ -60,6 +60,9 @@ class PlaybackService : MediaSessionService() {
         // The record comes first, so a failure anywhere below is readable from his phone instead
         // of having to be reasoned about from a gate log.
         PlaybackDiagnostics.attach(this)
+        // logcat, because the diagnostics file the gate pulls has been arriving empty and these
+        // are the lines that say whether the service, the session and the player ever meet.
+        android.util.Log.i("MochiShade", "service onCreate")
         // The foreground promise is armed before anything that can throw. startForegroundService
         // leaves the service owing the system a startForeground within about five seconds, and
         // nothing cancels that debt: not stopping, and not an onCreate that throws half way. The
@@ -120,6 +123,11 @@ class PlaybackService : MediaSessionService() {
         // every control in it is one the session actually supports. A stop button was tried and is
         // not shipped: nothing has ever seen it render, and an unproven button is worse than none.
         session = built
+        android.util.Log.i(
+            "MochiShade",
+            "session built playing=${built.player.isPlaying} state=${built.player.playbackState} " +
+                "commands=${built.player.availableCommands.size()}",
+        )
 
         val watcher = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -295,7 +303,15 @@ class PlaybackService : MediaSessionService() {
         stopSelf()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+        android.util.Log.i("MochiShade", "onGetSession hasSession=${session != null}")
+        return session
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        android.util.Log.i("MochiShade", "onStartCommand startId=$startId")
+        return super.onStartCommand(intent, flags, startId)
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = PlaybackHolder.music
