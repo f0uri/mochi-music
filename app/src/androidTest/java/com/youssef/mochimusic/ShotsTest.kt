@@ -120,7 +120,13 @@ class ShotsTest {
             DebugFlags.openPlayer = what == "player"
             // The two sheets that were never photographed: the edit-profile sheet he found
             // untouched, and the language sheet.
-            DebugFlags.openEditProfile = what == "edit"
+            // edit-art opens the sheet the same way the plain sheet shot does, at launch. It used
+            // to scroll first and then press the pencil, which cannot work: the pencil lives in
+            // the cover, the cover is inside the scrolling column, and it is at the very top of
+            // it - so any scroll that puts posters behind the sheet has already scrolled the
+            // pencil off the screen. The grid is behind the sheet at rest, which is the picture
+            // that was wanted all along.
+            DebugFlags.openEditProfile = what == "edit" || what == "edit-art"
             DebugFlags.openLanguage = what == "language"
             // The order of badge, emoji and name is what he reported, and the preview account has
             // neither a badge nor an emoji. The name ends with the droplet on purpose: a trailing
@@ -139,7 +145,7 @@ class ShotsTest {
             // shot so far is an empty profile. The likes live in the library's own store, so the
             // shot seeds that store before the activity is created, with real catalog ids the
             // page can then read back.
-            if (what == "profile-grid") {
+            if (what == "profile-grid" || what == "edit-art") {
                 val ids = runBlocking {
                     runCatching { MusicRepository().search("tame impala").tracks.take(6).map { it.id } }
                         .getOrDefault(emptyList())
@@ -173,7 +179,7 @@ class ShotsTest {
                 runCatching { com.youssef.mochimusic.data.ProfileImages(context).clear() }
             }
             if (what == "profile" || what == "profile-grid" || what == "profile-actions" ||
-                what == "profile-brightcover"
+                what == "profile-brightcover" || what == "edit-art"
             ) {
                 runCatching {
                     // Per shot, not one shared file: the bright-cover shot reused the dark cover
@@ -268,10 +274,10 @@ class ShotsTest {
             // pencil), so these wait on nothing and the settle below is the wait. The sheet shot
             // waits on its own first row instead.
             "profile", "profile-grid", "profile-nocover", "profile-brightcover",
-            "profile-badge", "edit-art" -> null
-            // The two sheets wait on their own titles, so a shot of an empty sheet fails instead
-            // of photographing nothing.
-            "edit" -> context.getString(R.string.edit_profile_title)
+            "profile-badge" -> null
+            // The sheets wait on their own titles, so a shot of an empty sheet fails instead of
+            // photographing nothing.
+            "edit", "edit-art" -> context.getString(R.string.edit_profile_title)
             "language" -> context.getString(R.string.language_title)
             "profile-actions" -> context.getString(R.string.profile_edit)
             // The account sheet: wait for the language row, one of the three that was missing on
@@ -339,47 +345,17 @@ class ShotsTest {
             device.swipe(540, 1500, 540, 600, 24)
             Thread.sleep(1_200)
         } else if (what == "edit-art") {
-            // The sheet's glass can only be judged over something. On an empty page its pane is
-            // the page's own pale wash and proves nothing - which is exactly the flat light sheet
-            // he caught. So the grid is scrolled up first and the sheet is opened over the posters
-            // with the pencil, the way it opens for him on a profile he has scrolled.
-            Thread.sleep(1_500)
-            val device = androidx.test.uiautomator.UiDevice.getInstance(
-                InstrumentationRegistry.getInstrumentation(),
-            )
-            // A gentle swipe, not a full page: the pencil lives in the header, and the first
-            // attempt scrolled it off the screen, so the click never happened and the shot failed
-            // with the page underneath - which is the failure it was built to catch, working.
-            device.swipe(540, 1400, 540, 980, 20)
-            Thread.sleep(1_200)
-            val pencils = rule.onAllNodesWithTag("profile_edit_top").fetchSemanticsNodes()
-            assertTrue("edit-art: the pencil is not on screen after the swipe", pencils.isNotEmpty())
-            // The pencil opens a menu, and the sheet is behind the menu's own first row. Tapping
-            // the pencil and waiting for the sheet's title was the whole failure: the tap landed,
-            // the menu opened, and nothing ever asked for the row that opens the sheet.
-            rule.onAllNodesWithTag("profile_edit_top")[0].performClick()
-            val menuDeadline = System.currentTimeMillis() + 8_000L
-            while (System.currentTimeMillis() < menuDeadline) {
-                rule.waitForIdle()
-                if (rule.onAllNodesWithTag("profile_edit_row").fetchSemanticsNodes().isNotEmpty()) break
-                Thread.sleep(150)
-            }
+            // The sheet's glass can only be judged over something. The grid is seeded and filled
+            // behind it, and the sheet is already open over it at launch: no pencil and no swipe,
+            // because the pencil scrolls away with the cover and a tap on a scrolled-away node
+            // does nothing, which is how this shot failed twice.
+            Thread.sleep(7_000)
+            val title = seededTitle
             assertTrue(
-                "edit-art: the pencil's menu did not open after the swipe",
-                rule.onAllNodesWithTag("profile_edit_row").fetchSemanticsNodes().isNotEmpty(),
+                "edit-art: the liked grid did not fill, so the sheet is over nothing",
+                title != null && rule.onAllNodesWithText(title, substring = true)
+                    .fetchSemanticsNodes().isNotEmpty(),
             )
-            rule.onAllNodesWithTag("profile_edit_row")[0].performClick()
-            val deadline = System.currentTimeMillis() + 8_000L
-            while (System.currentTimeMillis() < deadline) {
-                rule.waitForIdle()
-                if (rule.onAllNodesWithText(context.getString(R.string.edit_profile_title))
-                        .fetchSemanticsNodes().isNotEmpty()
-                ) {
-                    break
-                }
-                Thread.sleep(150)
-            }
-            Thread.sleep(800)
             // A shot named for the sheet that shows the page underneath is the same lie as a Home
             // shot that shows the player, so this fails rather than publishing it.
             assertTrue(
