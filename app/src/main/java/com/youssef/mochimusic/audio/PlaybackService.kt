@@ -84,10 +84,19 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** The player and the media session. Split out so a throw in here cannot skip the deadline. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun buildSession() {
         val music = PlaybackHolder.ensure(this)
         val stop = SessionCommand(STOP_ACTION, Bundle.EMPTY)
         val built = MediaSession.Builder(this, SessionPlayer(music))
+            // The provider is set explicitly. media3's update path is invoked - the log shows it
+            // twice with startInForeground=true - and nothing appears in the shade, so the
+            // default provider is being lost somewhere between the service and the session.
+            // Naming it here is the one attempt at that; if it still posts nothing, the next step
+            // is a provider of our own.
+            .setMediaNotificationProvider(
+                androidx.media3.session.DefaultMediaNotificationProvider(this),
+            )
             .setSessionActivity(openAppIntent())
             .setCallback(object : MediaSession.Callback {
                 override fun onConnect(
