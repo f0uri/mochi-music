@@ -347,8 +347,13 @@ class ShotsTest {
             val device = androidx.test.uiautomator.UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation(),
             )
-            device.swipe(540, 1600, 540, 700, 24)
+            // A gentle swipe, not a full page: the pencil lives in the header, and the first
+            // attempt scrolled it off the screen, so the click never happened and the shot failed
+            // with the page underneath - which is the failure it was built to catch, working.
+            device.swipe(540, 1400, 540, 980, 20)
             Thread.sleep(1_200)
+            val pencils = rule.onAllNodesWithTag("profile_edit_top").fetchSemanticsNodes()
+            assertTrue("edit-art: the pencil is not on screen after the swipe", pencils.isNotEmpty())
             rule.onAllNodesWithTag("profile_edit_top")[0].performClick()
             val deadline = System.currentTimeMillis() + 8_000L
             while (System.currentTimeMillis() < deadline) {
