@@ -41,9 +41,14 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   this ships: the service is created mid-track, `onUpdateNotification` is called with
   `startInForeground=true`, the provider is named explicitly on the service, and the shade still
   holds no notification with actions. So media3's update path runs and its default provider posts
-  nothing on this session. Until it is replaced with a provider of our own, the shade carries the
-  app's own card with the track and the artist on it. This is the one item on his list that is
-  broken rather than imperfect, and it is named here rather than left to be discovered.
+  nothing on this session. A second attempt is in this build and did not change it: the session
+  player now overrides `isCommandAvailable` so it advertises seek-to-next and seek-to-previous
+  whatever the queue holds, and the gate's assertion is still `the shade has no skip buttons`.
+  So the buttons are not gated by the commands the session reports; media3's provider is what is
+  left to replace. Work stopped there by his call, and it resumes with a provider of our own.
+  Until then the shade carries the app's own card with the track and the artist on it. This is
+  the one item on his list that is broken rather than imperfect, and it is named here rather than
+  left to be discovered.
 
 - **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
   branch owns - the tab-scroll failure, the tab tap that leaves a page open, the notification
