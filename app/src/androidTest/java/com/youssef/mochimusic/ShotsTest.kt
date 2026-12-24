@@ -87,6 +87,12 @@ class ShotsTest {
             if (what == "album" || what == "artist" || what == "genre") {
                 forbiddenText = listOf("Good morning", "Good afternoon", "Good evening")
             }
+            if (what == "home") {
+                // The player is a full-screen page over the tab. If it is in the frame, this is
+                // not a picture of Home and the shot fails instead of being published under the
+                // wrong name - which is exactly what happened at 10:54 today.
+                forbiddenText = listOf(context.getString(R.string.playing_from))
+            }
             if (what == "album") {
                 expectedText = runBlocking {
                     runCatching { MusicRepository().home().madeForYou.firstOrNull()?.title }.getOrNull()
@@ -338,10 +344,12 @@ class ShotsTest {
             startABrightTrack()
             Thread.sleep(2_500)
         } else if (what == "home") {
-            // The sheet draws Home with something playing, and the wash behind the cards is
-            // that track's cover. So this starts a real track, and picks the one whose cover is
-            // brightest, because a dark cover behind a dark page proves nothing about the glass.
-            startABrightTrack()
+            // Home is the tab, and nothing else. This used to start a bright track so the wash
+            // behind the cards had colour, but playing a track opens the player, and on a runner
+            // where the resolver is bot-gated the picture that came back named "home" was the
+            // player's error screen: a shot whose name lies is worse than a missing shot, because
+            // it is what a release is judged on. The mini player needs playback and cannot be
+            // photographed here at all, which is recorded in PARITY rather than faked.
             Thread.sleep(2_500)
         } else {
             Thread.sleep(800)

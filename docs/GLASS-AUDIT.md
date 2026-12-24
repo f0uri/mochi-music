@@ -14,6 +14,7 @@ exists from a gate run, `source` if the only evidence is the code.
 | --- | --- | --- |
 | Account sheet | our `GlassSheetSurface` | build (`shot-account-ar-light`, `shot-account-guest-en-light`) |
 | Left menu | our `GlassSheetSurface` | build (`shot-menu-en-light`, `shot-menu-en-dark`) |
+| Light-theme sheet pane | The sheet drew at the card's default pane, white 72%, which over a pale page read as a flat white panel while the bar on the same screen read as glass. It is now white 42% in the light theme, the same material with less of it, and the rim and shadow carry the edge. | shot in the next gate |
 | Edit-profile sheet | **was the library's `MochiSheet`** (opaque at full height). Now our `GlassSheetSurface`, with a glass name field, glass picture buttons, a glass Done pill and the sheet's handle on glass. | shot added (`shot-edit-*`), first taken in the next gate |
 | Language sheet | **was the library's `MochiSheet`**. Now our host; its rows were already `GlassListRow`. | shot added (`shot-language-*`), first taken in the next gate |
 | Share sheet | **was the library's `MochiSheet`**. Now our host; its rows were already `GlassListRow`. | build for the rows (`shot-share-en-light`), source for the host |

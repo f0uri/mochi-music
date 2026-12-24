@@ -80,7 +80,18 @@ internal fun GlassSheetSurface(
             .padding(bottom = 8.dp)
             .clip(MochiRoundedRectangle(26.dp)),
     ) {
-        GlassCard(Modifier.fillMaxWidth(), corner = 26.dp) {
+        // The pane he can see through. At the card default (white 72% in the light theme) a sheet
+        // over a pale page read as a flat white panel while the bar at the bottom of the same
+        // screen read as glass: same material, two different looks. This is the same white with
+        // less of it, so the artwork behind the sheet reads through in the light theme as it
+        // already did in the dark one, and the rim and the shadow carry the edge.
+        GlassCard(
+            Modifier.fillMaxWidth(),
+            corner = 26.dp,
+            tint = androidx.compose.ui.graphics.SolidColor(
+                Color.White.copy(alpha = if (scheme.isDark) 0.06f else 0.42f),
+            ),
+        ) {
             Column {
                 // The drag handle, on the same glass: the library's sheet drew one and losing it
                 // would make this read as a different object from every other sheet he has seen.
