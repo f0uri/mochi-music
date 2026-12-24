@@ -42,6 +42,7 @@ shot profile-badge-en -e class com.youssef.mochimusic.ShotsTest -e shot profile-
 shot profile-badge-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile-badge -e lang ar
 shot edit-en -e class com.youssef.mochimusic.ShotsTest -e shot edit -e lang en
 shot edit-art-en -e class com.youssef.mochimusic.ShotsTest -e shot edit-art -e lang en
+shot edit-art-pale-en -e class com.youssef.mochimusic.ShotsTest -e shot edit-art-pale -e lang en
 shot language-en -e class com.youssef.mochimusic.ShotsTest -e shot language -e lang en
 shot home-en -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
 shot album-en -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
@@ -62,6 +63,8 @@ shot player-en -e class com.youssef.mochimusic.ShotsTest -e shot player -e lang 
 shot profile-brightcover-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile-brightcover -e lang ar
 shot album-scrolled-en -e class com.youssef.mochimusic.ShotsTest -e shot album-scrolled -e lang en
 night yes
+shot edit-art-en -e class com.youssef.mochimusic.ShotsTest -e shot edit-art -e lang en
+shot edit-art-pale-en -e class com.youssef.mochimusic.ShotsTest -e shot edit-art-pale -e lang en
 shot entry-en -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
 shot entry-ar -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar
 shot profile-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar

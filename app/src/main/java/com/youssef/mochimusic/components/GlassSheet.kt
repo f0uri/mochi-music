@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +60,35 @@ internal fun GlassSheetSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MochiTheme.colorScheme
+    // The sheet's ink is derived from the tone the pane lands on, never from the theme alone.
+    //
+    // His screenshot: a pale cover under the dark theme gave white text on a pale pane, and nothing
+    // on the sheet could be read - the title, the Done label, the field labels, the two picture
+    // buttons. The theme's onSurface answers "what is this app's surface", not "what colour is this
+    // pane", and once the pane takes the backdrop's tone those are different questions. So the
+    // backdrop's average tone is read once, the pane is composited over it at the same alpha the
+    // card draws, and the ink follows that result. A page does not move behind a modal sheet, so
+    // this does not recompute while it is open.
+    val sheetScheme = run {
+        val tone = Backdrops.top?.averageTone()
+        if (tone == null) {
+            scheme
+        } else {
+            val alpha = if (scheme.isDark) 0.06f else 0.42f
+            val pane = Color(
+                tone.red + (1f - tone.red) * alpha,
+                tone.green + (1f - tone.green) * alpha,
+                tone.blue + (1f - tone.blue) * alpha,
+            )
+            val ink = if (pane.luminance() > 0.55f) Color(0xFF14141A) else Color.White
+            scheme.copy(
+                onSurface = ink,
+                onSurfaceVariant = ink.copy(alpha = 0.66f),
+                onBackground = ink,
+                inverseOnSurface = ink,
+            )
+        }
+    }
     Box(Modifier.fillMaxSize()) {
     // The tap-away target: the whole page behind the sheet.
     Box(
@@ -92,6 +122,14 @@ internal fun GlassSheetSurface(
                 Color.White.copy(alpha = if (scheme.isDark) 0.06f else 0.42f),
             ),
         ) {
+            // Everything inside the pane reads the derived scheme, so a label added to a sheet
+            // later inherits the rule instead of having to remember it.
+            ui.feice.mochi.theme.MochiHostTheme(
+                colors = sheetScheme,
+                textStyles = MochiTheme.textStyles,
+                shapes = MochiTheme.shapes,
+                contentColor = sheetScheme.onSurface,
+            ) {
             Column {
                 // The drag handle, on the same glass: the library's sheet drew one and losing it
                 // would make this read as a different object from every other sheet he has seen.
@@ -101,7 +139,7 @@ internal fun GlassSheetSurface(
                             .width(36.dp)
                             .height(4.dp)
                             .clip(MochiRoundedRectangle(2.dp))
-                            .background(scheme.onSurface.copy(alpha = 0.22f)),
+                            .background(sheetScheme.onSurface.copy(alpha = 0.22f)),
                     )
                 }
                 Row(
@@ -112,7 +150,7 @@ internal fun GlassSheetSurface(
                         Text(
                             title,
                             style = TextStyle(fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
-                            color = scheme.onSurface,
+                            color = sheetScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
@@ -129,7 +167,7 @@ internal fun GlassSheetSurface(
                                 Text(
                                     doneLabel,
                                     style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                                    color = scheme.onSurface,
+                                    color = sheetScheme.onSurface,
                                 )
                             }
                         }
@@ -140,6 +178,7 @@ internal fun GlassSheetSurface(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
                 )
+            }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.youssef.mochimusic.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -122,18 +123,23 @@ private fun ProfilePictureButton(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MochiTheme.colorScheme
-    // Glass, not a flat dark box: everything else in the app is glass over the wash, and a
-    // painted fill here read as a different app.
-    com.youssef.mochimusic.components.GlassCard(modifier.height(40.dp), corner = 20.dp) {
-    Box(
-        Modifier.fillMaxSize().clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    // A row on a sheet, not a glass surface. The research is explicit about this one - rows on
+    // glass take a flat fill and a hairline, never glass on glass - and his screenshot is what
+    // happens when it is ignored: two white bars with an invisible label, because a glass card on
+    // a glass sheet over a pale cover is a pane of its own over a pane. The fill and the hairline
+    // are the ink's own colour, so they follow the pane like the label does.
+    Row(
+        modifier
+            .height(40.dp)
+            .clip(ui.feice.mochi.shape.MochiRoundedRectangle(20.dp))
+            .background(scheme.onSurface.copy(alpha = 0.06f))
+            .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), ui.feice.mochi.shape.MochiRoundedRectangle(20.dp))
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ui.feice.mochi.icons.MochiLucideIcon("image", tint = scheme.onSurface, size = 14.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(label, style = microStyle(), color = scheme.onSurface)
-        }
-    }
+        ui.feice.mochi.icons.MochiLucideIcon("image", tint = scheme.onSurface, size = 14.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = microStyle(), color = scheme.onSurface)
     }
 }

@@ -126,7 +126,7 @@ class ShotsTest {
             // it - so any scroll that puts posters behind the sheet has already scrolled the
             // pencil off the screen. The grid is behind the sheet at rest, which is the picture
             // that was wanted all along.
-            DebugFlags.openEditProfile = what == "edit" || what == "edit-art"
+            DebugFlags.openEditProfile = what == "edit" || what == "edit-art" || what == "edit-art-pale"
             DebugFlags.openLanguage = what == "language"
             // The order of badge, emoji and name is what he reported, and the preview account has
             // neither a badge nor an emoji. The name ends with the droplet on purpose: a trailing
@@ -145,7 +145,7 @@ class ShotsTest {
             // shot so far is an empty profile. The likes live in the library's own store, so the
             // shot seeds that store before the activity is created, with real catalog ids the
             // page can then read back.
-            if (what == "profile-grid" || what == "edit-art") {
+            if (what == "profile-grid" || what == "edit-art" || what == "edit-art-pale") {
                 val ids = runBlocking {
                     runCatching { MusicRepository().search("tame impala").tracks.take(6).map { it.id } }
                         .getOrDefault(emptyList())
@@ -179,7 +179,7 @@ class ShotsTest {
                 runCatching { com.youssef.mochimusic.data.ProfileImages(context).clear() }
             }
             if (what == "profile" || what == "profile-grid" || what == "profile-actions" ||
-                what == "profile-brightcover" || what == "edit-art"
+                what == "profile-brightcover" || what == "edit-art" || what == "edit-art-pale"
             ) {
                 runCatching {
                     // Per shot, not one shared file: the bright-cover shot reused the dark cover
@@ -196,7 +196,7 @@ class ShotsTest {
                         // A pale cover for one shot: the name over a near-white photograph is the
                         // case where a fade that is only decorative loses the name, so it is
                         // photographed rather than assumed.
-                        val colours = if (what == "profile-brightcover") {
+                        val colours = if (what == "profile-brightcover" || what == "edit-art-pale") {
                             intArrayOf(
                                 android.graphics.Color.rgb(246, 242, 232),
                                 android.graphics.Color.rgb(232, 236, 244),
@@ -277,7 +277,7 @@ class ShotsTest {
             "profile-badge" -> null
             // The sheets wait on their own titles, so a shot of an empty sheet fails instead of
             // photographing nothing.
-            "edit", "edit-art" -> context.getString(R.string.edit_profile_title)
+            "edit", "edit-art", "edit-art-pale" -> context.getString(R.string.edit_profile_title)
             "language" -> context.getString(R.string.language_title)
             "profile-actions" -> context.getString(R.string.profile_edit)
             // The account sheet: wait for the language row, one of the three that was missing on
@@ -344,7 +344,7 @@ class ShotsTest {
             // the picture was of the launcher rather than the album. Start well inside the page.
             device.swipe(540, 1500, 540, 600, 24)
             Thread.sleep(1_200)
-        } else if (what == "edit-art") {
+        } else if (what == "edit-art" || what == "edit-art-pale") {
             // The sheet's glass can only be judged over something. The grid is seeded and filled
             // behind it, and the sheet is already open over it at launch: no pencil and no swipe,
             // because the pencil scrolls away with the cover and a tap on a scrolled-away node
@@ -437,7 +437,7 @@ class ShotsTest {
     /** Mean luminance of a cover, from the same tiny decode the wash uses. -1 when there is none. */
     private suspend fun brightnessOf(url: String?): Double {
         if (url == null) return -1.0
-        val art = runCatching { loadWashArt(url) }.getOrNull() ?: return -1.0
+        val art = runCatching { loadWashArt(url) }.getOrNull()?.first ?: return -1.0
         val pixels = art.toPixelMap()
         var total = 0.0
         for (x in 0 until pixels.width) {

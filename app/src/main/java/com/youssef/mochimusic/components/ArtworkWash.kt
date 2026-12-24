@@ -130,7 +130,11 @@ internal fun ArtworkWash(
     val veil = if (scheme.isDark) DarkVeil else LightVeil
     val saturation = if (scheme.isDark) DARK_GLASS_SATURATION else LIGHT_GLASS_SATURATION
     val backdrop = remember(veil, saturation, withVeil) { Backdrop(null, veil, saturation, withVeil) }
-    LaunchedEffect(artUrl) { backdrop.art = loadWashArt(artUrl) }
+    LaunchedEffect(artUrl) {
+        val loaded = loadWashArt(artUrl)
+        backdrop.art = loaded?.first
+        backdrop.pixels = loaded?.second
+    }
     DisposableEffect(backdrop) {
         Backdrops.push(backdrop)
         onDispose { Backdrops.remove(backdrop) }

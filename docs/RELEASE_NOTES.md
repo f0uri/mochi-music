@@ -16,6 +16,12 @@ Error reports no longer carry what you were listening to, and the app now says p
   your email, not your handle, not your profile, and not what you listen to. Entries wait on your
   phone when there is no connection and go out on the next launch. The switch in the account sheet
   turns all of it off, and nothing is sent while it is off.
+- **Sheet text is readable on any cover.** 0.11.0 made the sheet take the colour of the page behind
+  it, and on a pale cover the sheet went pale while its text stayed white: nothing on it could be
+  read. The sheet's ink is now derived from the tone its own pane lands on, so it is dark on a pale
+  sheet and light on a dark one, and it covers the title, the labels, the Done button and every row.
+  The two picture buttons are rows on the sheet rather than glass on glass, which is what turned them
+  into white bars with no label.
 - **The phone line is sent once per version, not once per launch.** The app tells us the Android
   version, the model and the memory once per version, so a day of opening the app cannot fill the
   report budget and push a real failure out of the way.

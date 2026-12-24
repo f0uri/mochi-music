@@ -58,6 +58,56 @@ internal class Backdrop(
 ) {
     var art: ImageBitmap? by mutableStateOf(art)
     var bounds: Rect by mutableStateOf(Rect.Zero)
+
+    /**
+     * The same artwork as an Android bitmap, kept only so its average can be read. The glass needs
+     * one number from it - how light the thing behind it is - to decide whether text on the pane
+     * should be dark or light. His screenshot: a pale cover under the dark theme gave white text on
+     * a pale pane, and nothing on the sheet could be read.
+     */
+    var pixels: android.graphics.Bitmap? by mutableStateOf(null)
+}
+
+/**
+ * The tone the glass is looking through: the average of the artwork, veil included if the page
+ * paints one. Null when there is no artwork, which leaves the caller on the theme's own tone.
+ *
+ * A coarse grid is enough: this decides between two inks, not a colour match, and it is computed
+ * once per sheet because the page does not move behind a modal one.
+ */
+internal fun Backdrop.averageTone(): Color? {
+    val bitmap = pixels ?: return null
+    if (bitmap.width <= 0 || bitmap.height <= 0) return null
+    var r = 0.0
+    var g = 0.0
+    var b = 0.0
+    var n = 0
+    val stepX = max(1, bitmap.width / 8)
+    val stepY = max(1, bitmap.height / 8)
+    var y = 0
+    while (y < bitmap.height) {
+        var x = 0
+        while (x < bitmap.width) {
+            val p = bitmap.getPixel(x, y)
+            r += android.graphics.Color.red(p)
+            g += android.graphics.Color.green(p)
+            b += android.graphics.Color.blue(p)
+            n++
+            x += stepX
+        }
+        y += stepY
+    }
+    if (n == 0) return null
+    var tone = Color((r / n / 255.0).toFloat(), (g / n / 255.0).toFloat(), (b / n / 255.0).toFloat())
+    if (veilOn) {
+        val v = veil.at(0.5f)
+        tone = Color(
+            tone.red + (v.red - tone.red) * v.alpha,
+            tone.green + (v.green - tone.green) * v.alpha,
+            tone.blue + (v.blue - tone.blue) * v.alpha,
+        )
+    }
+    return tone
 }
 
 /**
@@ -162,7 +212,7 @@ internal const val LIGHT_GLASS_SATURATION = 1.5f
  * picture means the glass falls back to its flat colour, which is what it did before, and a
  * missing cover must never take a screen down with it.
  */
-internal suspend fun loadWashArt(url: String?): ImageBitmap? {
+internal suspend fun loadWashArt(url: String?): Pair<ImageBitmap, android.graphics.Bitmap>? {
     if (url.isNullOrBlank()) return null
     return withContext(Dispatchers.IO) {
         runCatching {
@@ -185,7 +235,8 @@ internal suspend fun loadWashArt(url: String?): ImageBitmap? {
             val wide = decoded.width >= decoded.height
             val w = if (wide) WASH_EDGE else max(1, decoded.width * WASH_EDGE / decoded.height)
             val h = if (wide) max(1, decoded.height * WASH_EDGE / decoded.width) else WASH_EDGE
-            Bitmap.createScaledBitmap(decoded, w, h, true).asImageBitmap()
+            val small = Bitmap.createScaledBitmap(decoded, w, h, true)
+            small.asImageBitmap() to small
         }.getOrNull()
     }
 }
