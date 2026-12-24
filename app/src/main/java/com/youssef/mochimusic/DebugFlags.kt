@@ -57,6 +57,17 @@ internal object DebugFlags {
     /** Debug builds only: open the language sheet on launch, for the same reason. */
     var openLanguage: Boolean = false
 
+    /**
+     * Debug builds only: a display name and a verified badge for the profile shot.
+     *
+     * The preview account has neither, so every profile picture so far proved nothing about the
+     * order of the badge, the emoji and the name - which is the thing he reported. The name here
+     * carries a trailing emoji on purpose: that is the case where bidi used to put it at the wrong
+     * end, so the shot has to show it.
+     */
+    var previewDisplayName: String? = null
+    var previewVerified: Boolean = false
+
 
     /** Debug builds only: which tab to open on launch: 0 home, 1 search, 2 library. */
     var initialTab: Int = 0

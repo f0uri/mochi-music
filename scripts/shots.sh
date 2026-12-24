@@ -38,6 +38,8 @@ shot profile-nocover-ar -e class com.youssef.mochimusic.ShotsTest -e shot profil
 shot profile-actions-en -e class com.youssef.mochimusic.ShotsTest -e shot profile-actions -e lang en
 shot profile-actions-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile-actions -e lang ar
 shot profile-brightcover-en -e class com.youssef.mochimusic.ShotsTest -e shot profile-brightcover -e lang en
+shot profile-badge-en -e class com.youssef.mochimusic.ShotsTest -e shot profile-badge -e lang en
+shot profile-badge-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile-badge -e lang ar
 shot edit-en -e class com.youssef.mochimusic.ShotsTest -e shot edit -e lang en
 shot language-en -e class com.youssef.mochimusic.ShotsTest -e shot language -e lang en
 shot home-en -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en

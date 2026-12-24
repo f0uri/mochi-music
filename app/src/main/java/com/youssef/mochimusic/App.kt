@@ -618,7 +618,8 @@ internal fun MusicApp(
             if (profilePageOpen && !expanded && signedInAccount != null) {
                 ProfilePageScreen(
                     profile = ProfileUi(
-                        displayName = accountName?.ifBlank { null } ?: signedInAccount.displayName,
+                        displayName = DebugFlags.previewDisplayName
+                            ?: accountName?.ifBlank { null } ?: signedInAccount.displayName,
                         handle = accountHandle ?: "",
                         coverUrl = coverUrl,
                         photoUrl = photoUrl,
@@ -626,7 +627,8 @@ internal fun MusicApp(
                         liked = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value?.size ?: 0,
                         followers = 0,
                         downloaded = 0,
-                        verified = com.youssef.mochimusic.auth.Verification.isVerified(signedInAccount),
+                        verified = DebugFlags.previewVerified ||
+                            com.youssef.mochimusic.auth.Verification.isVerified(signedInAccount),
                     ),
                     likedTracks = (likedTracks as? com.youssef.mochimusic.data.Loadable.Ready)?.value.orEmpty(),
                     savedTracks = savedTracks,

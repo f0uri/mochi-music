@@ -116,6 +116,12 @@ class ShotsTest {
             // untouched, and the language sheet.
             DebugFlags.openEditProfile = what == "edit"
             DebugFlags.openLanguage = what == "language"
+            // The order of badge, emoji and name is what he reported, and the preview account has
+            // neither a badge nor an emoji. The name ends with the droplet on purpose: a trailing
+            // emoji is the case bidi used to move to the wrong end.
+            DebugFlags.previewDisplayName =
+                if (what == "profile-badge") "Youssef Mansouri \uD83D\uDCA7" else null
+            DebugFlags.previewVerified = what == "profile-badge"
             if (what == "account-guest") DebugFlags.previewAccount = false
             // Page shots run over the leak sentinel: if any of them shows magenta, the page is
             // not opaque and check-shots.py fails the job.
@@ -220,6 +226,8 @@ class ShotsTest {
             DebugFlags.openPlayer = false
             DebugFlags.openEditProfile = false
             DebugFlags.openLanguage = false
+            DebugFlags.previewDisplayName = null
+            DebugFlags.previewVerified = false
             DebugFlags.initialTab = 0
             DebugFlags.initialQuery = ""
             DebugFlags.librarySegment = 0
@@ -253,7 +261,8 @@ class ShotsTest {
             // The profile page no longer carries a Share row (both actions moved under the
             // pencil), so these wait on nothing and the settle below is the wait. The sheet shot
             // waits on its own first row instead.
-            "profile", "profile-grid", "profile-nocover", "profile-brightcover" -> null
+            "profile", "profile-grid", "profile-nocover", "profile-brightcover",
+            "profile-badge" -> null
             // The two sheets wait on their own titles, so a shot of an empty sheet fails instead
             // of photographing nothing.
             "edit" -> context.getString(R.string.edit_profile_title)
