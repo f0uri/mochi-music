@@ -5,11 +5,13 @@ import com.youssef.mochimusic.LocaleStore
 import com.youssef.mochimusic.R
 import com.youssef.mochimusic.rememberTap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetHeader
-import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSection
+import com.youssef.mochimusic.components.GlassListRow
+import com.youssef.mochimusic.components.GlassListSection
+import ui.feice.mochi.icons.MochiLucideIcon
 
 @Composable
 internal fun LanguageSheet(
@@ -25,15 +27,21 @@ internal fun LanguageSheet(
         },
     )
     MochiSheetContent {
-        MochiListSection {
-            MochiListRow(
+        // The app's glass rows, not the library's flat ones: every row in this app is the same
+        // surface, and the check is drawn rather than left to the library's flat list.
+        GlassListSection {
+            GlassListRow(
                 title = stringResource(R.string.language_arabic),
-                checked = current == LocaleStore.ARABIC,
+                trailing = if (current == LocaleStore.ARABIC) {
+                    { MochiLucideIcon("check", size = 16.dp) }
+                } else null,
                 onClick = { tap.tap(); onPick(LocaleStore.ARABIC) },
             )
-            MochiListRow(
+            GlassListRow(
                 title = stringResource(R.string.language_english),
-                checked = current == LocaleStore.ENGLISH,
+                trailing = if (current == LocaleStore.ENGLISH) {
+                    { MochiLucideIcon("check", size = 16.dp) }
+                } else null,
                 onClick = { tap.tap(); onPick(LocaleStore.ENGLISH) },
             )
         }
