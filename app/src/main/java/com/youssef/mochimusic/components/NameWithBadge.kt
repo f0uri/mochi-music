@@ -26,9 +26,11 @@ import ui.feice.mochi.basic.Text
  * - English, left to right: name, emoji, badge.
  * - Arabic, left to right: badge, name, emoji.
  *
- * He has changed this three times and each time wrote the arrangement out himself, so this is
- * transcribed rather than derived: Arabic is the mirror of English, and nothing here tries to find
- * the rule behind the two. The three parts are laid out explicitly for each language rather than
+ * He has changed this three times and each time wrote the arrangement out himself. The two orders
+ * are therefore transcribed, not derived, and they are not transformations of each other: reversing
+ * English (name, emoji, badge) gives name, badge, emoji, which is not the Arabic order. Do not
+ * "simplify" one into the other, and do not infer a rule that produces both - there is none, and
+ * this is the fourth time the arrangement has been asked for. The three parts are laid out explicitly for each language rather than
  * left to the row's direction or to bidi, which is how the emoji and the badge ended up on the
  * wrong sides of the name in the first place.
  */
