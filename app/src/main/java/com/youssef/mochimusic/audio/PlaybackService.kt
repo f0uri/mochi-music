@@ -296,6 +296,15 @@ class PlaybackService : MediaSessionService() {
             "onUpdateNotification startInForeground=$startInForegroundRequired placeholder=$placeholderShown",
         )
         super.onUpdateNotification(session, startInForegroundRequired)
+        // What the system holds right after media3 was asked to post. This is the one fact that
+        // separates "media3 posted nothing" from "media3 posted and the test cannot see it".
+        runCatching {
+            val manager = getSystemService(android.app.NotificationManager::class.java)
+            val held = manager.activeNotifications
+                .filter { it.packageName == packageName }
+                .joinToString { "id=${it.id} actions=${it.notification.actions?.size ?: 0}" }
+            android.util.Log.i("MochiShade", "after update: [$held]")
+        }
         if (placeholderShown) {
             runCatching {
                 getSystemService(android.app.NotificationManager::class.java)
