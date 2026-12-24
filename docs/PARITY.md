@@ -287,3 +287,55 @@ screen the scaffold rebuilds, then it matched a label the section chip draws upp
 that has been wrong twice in a row is measuring something nobody needs. The behaviour he actually
 reported - tapping a tab while a page is open lands on that tab's root - is covered by TabRootTest,
 which is green.
+
+## The sheet does not read artwork through it, and the pane alpha is not the lever
+
+Measured 2026-12-24 on `shot-edit-art-en-light.png` (commit e294e35), the edit sheet opened over
+the liked grid so there was something to see through:
+
+- pane interior over the purple page and the posters: mean RGB (241, 227, 241), red standard
+  deviation 3.8 - flat, no poster edge and no poster colour anywhere inside the pane;
+- the same pane over an empty pale page (`shot-edit-en-light`): (247, 248, 251);
+- behind it: the page wash is (98, 96, 157) and the poster art under the sheet's top edge is
+  (137, 51, 158);
+- a 42% white pane over that wash composites to about (164, 163, 198). It composites to roughly
+  87% white instead.
+
+So there is a near-opaque layer under the pane and the 42% is applied on top of something already
+white. The two sheets differ by 6 in red and 20 in green while the page behind them differs by
+about 140 and 180. Dropping the pane from 72% to 42% moved the interior by one point, for the same
+reason: our glass samples the page wash rather than the content behind it, and only the scaffold's
+bar gets a real content capture. The fix is the content capture (the Haze rebase, its own build),
+not the alpha. The values stay at 42% light / 6% dark until then.
+
+The shot itself: the pencil sits at the very top of the cover and the cover is inside the scrolling
+column, so any scroll that puts posters behind the sheet has already scrolled the pencil away, and
+a tap on a scrolled-away node does nothing. `edit-art` therefore opens the sheet at launch over a
+seeded grid, with no pencil and no swipe, and fails by name if the sheet is not open or the grid
+did not fill.
+
+## A 403 on a fresh URL is the client being refused, not the URL expiring
+
+"Expired" was our word, not YouTube's: the player mapped 403 and 410 to it and nothing read a
+reason from the response, so the log proved a 403 and said nothing about expiry. Four requests in
+24 seconds was the expected shape of one re-resolve plus ExoPlayer retrying, not a loop.
+
+What changed, in the order it was asked for: the failure record now carries the client that minted
+the URL, whether the URL has `pot=` and `cpn=`, and the refusal's response body (one line, URLs
+stripped, capped at 200 characters) - the body is the only place the actual reason is written
+down. A 4xx or a bot gate marks that client failed for that video, and the next resolve skips it;
+when every source has failed the set clears, so a refusal that was really YouTube's afternoon can
+heal. InnerTube player requests now carry a visitor id, fetched once per process, because a
+request from nobody is refused deterministically. And every stream URL is asked for two bytes
+(`Range: bytes=0-1`) before it is trusted.
+
+The probe is deliberately not serial: it runs beside the player's own preparation and cancels that
+preparation if the URL is refused, because a round trip in front of first sound is time he already
+complains about. It reads the status line and, on a refusal only, the first 512 bytes of the body,
+so it can never pull the file it is asking about. It accepts 200 as well as 206 - a server that
+ignored the range has still proven the URL alive - and it will not interrupt a track that is
+already playing, so a probe stricter than the player cannot break something that works.
+
+None of this has been reproduced from here: every request out of these environments is
+datacenter-IP bot-gated. The rotation and the logging stand on their own; the probe proves itself
+on his phone, and the first real 403 log decides whether the visitor was the missing piece.
