@@ -947,9 +947,13 @@ internal fun MusicApp(
             val signedIn = account
             if (signedIn != null) {
                 com.youssef.mochimusic.screens.EditProfileSheet(
-                    displayName = accountName?.ifBlank { null } ?: signedIn.displayName,
+                    // The preview name and mark are debug-only, set by the screenshot test: the
+                    // field has to be photographed with the emoji and the badge in it, or the order
+                    // inside the field is described rather than shown.
+                    displayName = DebugFlags.previewDisplayName
+                        ?: accountName?.ifBlank { null } ?: signedIn.displayName,
                     handle = accountHandle.orEmpty(),
-                    verified = signedIn.verified,
+                    verified = DebugFlags.previewVerified || signedIn.verified,
                     onSave = { name -> scope.launch { library.updateProfile(displayName = name) } },
                     onChangePhoto = { askForPhoto() },
                     onChangeCover = { askForCover() },

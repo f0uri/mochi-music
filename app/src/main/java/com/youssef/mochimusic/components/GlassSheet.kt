@@ -80,7 +80,18 @@ internal fun GlassSheetSurface(
                 tone.green + (1f - tone.green) * alpha,
                 tone.blue + (1f - tone.blue) * alpha,
             )
-            val ink = if (pane.luminance() > 0.55f) Color(0xFF14141A) else Color.White
+            // Three bands, not a threshold. A light pane needs dark ink in either theme and a dark
+            // pane needs light ink, but in the middle the theme's own ink is right and the extremes
+            // are wrong: the field adds a third of white (or black) of its own and the Done pill is
+            // a pane on the pane, so both are lighter than the sheet in the light theme and darker
+            // in the dark one. Flipping the ink on a mid pane put white text on the field and on the
+            // pill - readable-ish on the sheet, unreadable on them, which is exactly what the four
+            // pictures showed before this line changed.
+            val ink = when {
+                pane.luminance() > 0.65f -> Color(0xFF14141A)
+                pane.luminance() < 0.35f -> Color.White
+                else -> scheme.onSurface
+            }
             scheme.copy(
                 onSurface = ink,
                 onSurfaceVariant = ink.copy(alpha = 0.66f),
