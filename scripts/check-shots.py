@@ -6,6 +6,7 @@ labelled as a page to someone who will trust it. So every shot this job promises
 listed here, decoded, and checked for actual content.
 """
 import sys
+import hashlib
 import os
 import zlib
 import struct
@@ -26,6 +27,12 @@ EXPECTED = [
     "shot-library-list-en-light.png", "shot-library-grid-en-light.png", "shot-share-en-light.png",
     "shot-search-en-dark.png", "shot-results-en-dark.png", "shot-results-ar-dark.png",
     "shot-library-list-en-dark.png", "shot-library-grid-en-dark.png", "shot-share-en-dark.png",
+    # Added when these screens got a device shot for the first time. The player and the left menu
+    # had never been photographed at all, and the album was only ever shot at the top of the page.
+    "shot-menu-en-light.png", "shot-menu-en-dark.png",
+    "shot-player-en-light.png", "shot-player-en-dark.png",
+    "shot-album-scrolled-en-light.png", "shot-album-scrolled-en-dark.png",
+    "shot-profile-brightcover-ar-light.png", "shot-profile-brightcover-en-dark.png",
 ]
 
 # A page carries hundreds of colours; a blank frame or a crash dialog over a flat field
@@ -105,11 +112,27 @@ def describe(path):
 
 def main(out_dir):
     failures = []
+    # A screen that never opened is photographed as whatever was on screen before it, so two
+    # shots that are byte-identical mean one of them is not the screen it claims to be. That is
+    # what the launcher video was earlier tonight: a file that existed and proved nothing.
+    digests = {}
     for name in EXPECTED:
         path = os.path.join(out_dir, name)
         if not os.path.exists(path):
             failures.append("%s: missing" % name)
             continue
+        try:
+            with open(path, "rb") as f:
+                digest = hashlib.sha256(f.read()).hexdigest()
+        except Exception as exc:  # noqa: BLE001
+            failures.append("%s: unreadable (%s)" % (name, exc))
+            continue
+        if digest in digests:
+            failures.append(
+                "%s: byte-identical to %s - one of them is not the screen it claims to be"
+                % (name, digests[digest]))
+            continue
+        digests[digest] = name
         if os.path.getsize(path) < 8000:
             failures.append("%s: %d bytes, too small to be a screen" % (name, os.path.getsize(path)))
             continue
@@ -150,6 +173,7 @@ def main(out_dir):
 # Pages are shot over the leak sentinel: the tab screens are a flat magenta field, so any
 # magenta in a page shot means the page let the screen underneath through.
 PAGE_SHOTS = [
+    "shot-album-scrolled-en-light.png", "shot-album-scrolled-en-dark.png",
     "shot-profile-grid-en-light.png", "shot-profile-grid-en-dark.png",
     "shot-album-en-light.png", "shot-album-en-dark.png",
     "shot-artist-en-light.png", "shot-artist-en-dark.png",
