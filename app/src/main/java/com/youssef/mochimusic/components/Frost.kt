@@ -74,6 +74,12 @@ internal class Backdrop(
  *
  * A coarse grid is enough: this decides between two inks, not a colour match, and it is computed
  * once per sheet because the page does not move behind a modal one.
+ *
+ * Only the bottom half of the artwork is averaged, because that is where a sheet sits. The whole
+ * cover's average was tried first and it lied on the one case that mattered: a cover that is dark
+ * at the top and bright at the bottom averaged dark, so the sheet took white ink while the pane
+ * behind it was a mid pink - white on the pale field inside it, unreadable, in the dark-cover
+ * light-theme picture.
  */
 internal fun Backdrop.averageTone(): Color? {
     val bitmap = pixels ?: return null
@@ -84,7 +90,7 @@ internal fun Backdrop.averageTone(): Color? {
     var n = 0
     val stepX = max(1, bitmap.width / 8)
     val stepY = max(1, bitmap.height / 8)
-    var y = 0
+    var y = bitmap.height / 2
     while (y < bitmap.height) {
         var x = 0
         while (x < bitmap.width) {
