@@ -54,6 +54,8 @@ class PlaybackService : MediaSessionService() {
     private var endWatcher: Player.Listener? = null
     /** Whether the stand-in foreground notification is up, waiting for media3's own. */
     private var placeholderShown = false
+    /** The provider named in the log, so a run says which one built the notification. */
+    private var providerName = "media3 default"
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
@@ -80,6 +82,7 @@ class PlaybackService : MediaSessionService() {
             setMediaNotificationProvider(
                 androidx.media3.session.DefaultMediaNotificationProvider(this),
             )
+            providerName = "DefaultMediaNotificationProvider"
         }.onFailure {
             PlaybackDiagnostics.record(
                 "session service | provider refused: ${it.javaClass.simpleName}: ${it.message?.take(120)}",
@@ -139,6 +142,29 @@ class PlaybackService : MediaSessionService() {
         // every control in it is one the session actually supports. A stop button was tried and is
         // not shipped: nothing has ever seen it render, and an unproven button is worse than none.
         session = built
+        // media3 only posts a notification for a session it knows about. MediaNotificationManager's
+        // update path returns on its first line unless `isSessionAdded(session)` is true, and a
+        // session is added either by a controller binding to the service (onGetSession) or by this
+        // call. Nothing binds on the emulator - the log has no onGetSession at all - so the session
+        // was never added, media3's update was refused before it built anything, and the shade only
+        // ever held our own placeholder. That is the whole of the missing-notification bug: not the
+        // provider, not the commands, one call that was never made.
+        runCatching { addSession(built) }
+            .onFailure {
+                PlaybackDiagnostics.record(
+                    "session service | addSession refused: ${it.javaClass.simpleName}: ${it.message?.take(120)}",
+                )
+            }
+        runCatching {
+            val wrapper = built.player
+            android.util.Log.i(
+                "MochiShade",
+                "session added=${isSessionAdded(built)} provider=${providerName} " +
+                    "commands=${wrapper.availableCommands.size()} " +
+                    "nextItem=${wrapper.availableCommands.contains(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)} " +
+                    "prevItem=${wrapper.availableCommands.contains(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)}",
+            )
+        }
         // The service is often created while a track is already playing - the test starts audio
         // and then leaves the app - and in that case isPlaying never changes again, so the
         // listener below never fires. The notification is asked for once here for that case.
