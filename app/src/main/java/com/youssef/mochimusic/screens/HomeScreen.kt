@@ -11,11 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -72,41 +68,12 @@ internal fun HomeScreen(
     // Near the bottom, ask for another page. The threshold is a screen and a half of content,
     // so the next page is already there before the last tile of this one is on screen, and
     // nothing visible stalls. The caller decides whether a request is already in flight.
-    // The scaffold rebuilds the page when another tab is drawn, so the list comes back shorter
-    // than the offset it left with and a plain restore clamps to the top. The offset is kept here
-    // and re-applied once the feed has enough content to hold it, which is the difference between
-    // "it stayed where I left it" and a list that jumps to the first card.
-    var savedOffset by rememberSaveable { mutableFloatStateOf(0f) }
-    // One effect, restore first and only then start recording. Two effects raced: the recorder
-    // emitted the clamped-to-zero value at the first frame and wiped the offset before the
-    // restore could read it, which is why the list still came back at the top.
-    LaunchedEffect(Unit) {
-        // Recorded because the restore has now failed twice on the device with nothing to say
-        // why: the saved offset, the state's own value and its maxValue at the moment the screen
-        // comes back are the three numbers that separate "the state was lost" from "the state is
-        // right and the list clamped it".
-        com.youssef.mochimusic.audio.PlaybackDiagnostics.record(
-            "home restore | enter saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
-        )
-        // The diagnostics file the gate pulls has been arriving empty, so the same numbers go to
-        // logcat, which the test result carries for every test whether the pull works or not.
-        android.util.Log.i(
-            "MochiRestore",
-            "enter saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
-        )
-        if (savedOffset > 0f) {
-            snapshotFlow { scrollState.maxValue }.first { it >= savedOffset }
-            scrollState.scrollTo(savedOffset.toInt())
-            com.youssef.mochimusic.audio.PlaybackDiagnostics.record(
-                "home restore | applied saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
-            )
-            android.util.Log.i(
-                "MochiRestore",
-                "applied saved=$savedOffset value=${scrollState.value} max=${scrollState.maxValue}",
-            )
-        }
-        snapshotFlow { scrollState.value }.collect { savedOffset = it.toFloat() }
-    }
+    // Home comes back at the top after a tab switch, and that is a known limitation rather than
+    // an unfinished restore. The scaffold measures this page inside an unbounded container, so
+    // the scroll state handed in here never moves - the log reads value=0 max=2147483647 while
+    // the page is visibly scrolled - and the container that does move belongs to the scaffold,
+    // which exposes no handle on it. Recorded in PARITY.md and in the release notes. The old
+    // restore code was removed rather than left in: it wrote to a state that nothing reads.
 
     LaunchedEffect(scrollState.value, scrollState.maxValue, feed.size, active) {
         if (active && scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 1_400) {

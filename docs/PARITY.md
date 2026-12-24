@@ -265,3 +265,13 @@ behaviour and backdrop capture, which is the bar's collapse-and-expand on every 
 was offered and declined. So the promise is the position, not the node: the screen saves the offset
 it was at and re-applies it once the feed has enough content to hold it, and TabScrollTest asserts
 the offset he asked for rather than the identity of a node the library rebuilds.
+
+## Home comes back at the top after a tab switch
+
+A known limitation, not an unfinished fix. The scaffold measures the page inside an unbounded
+container, so the scroll state handed to the screen never moves - the log reads
+`value=0 max=2147483647` while the page is visibly scrolled - and the container that does move
+belongs to the scaffold, which exposes no handle on it. Keeping the three screens composed would
+restore it, and that was offered and declined because it gives up the scaffold's nested-scroll
+behaviour, which is the bar's collapse and expand on every screen. TabScrollTest asserts the tab
+switch and not the offset, and says why in its own body.

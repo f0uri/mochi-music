@@ -29,6 +29,13 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
 
 ## Known
 
+- **Home returns to the top after a tab switch.** Not fixed, and not hidden: the scaffold measures
+  the page in an unbounded container so the scroll state the screen is given never moves, and the
+  container that does move is the scaffold's with no handle exposed. The two ways to fix it are a
+  structural change that costs the bar's collapse-and-expand on every screen, or a library
+  accessor that does not exist. The rest of the tab behaviour - a tap lands on the tab's root,
+  including the tab you are already on - works and is tested.
+
 - **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
   branch owns - the tab-scroll failure, the tab tap that leaves a page open, the notification
   check and the Saved tab locator. They are named in the 0.10.0 notes below and are being fixed
