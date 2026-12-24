@@ -309,7 +309,9 @@ class ShotsTest {
             val device = androidx.test.uiautomator.UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation(),
             )
-            device.swipe(540, 1900, 540, 900, 24)
+            // Not from 1900: that is inside the system's gesture area, so the swipe went home and
+            // the picture was of the launcher rather than the album. Start well inside the page.
+            device.swipe(540, 1500, 540, 600, 24)
             Thread.sleep(1_200)
         } else if (what == "player") {
             // The player needs something playing: its wash is the cover and its controls are the
