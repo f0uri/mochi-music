@@ -295,6 +295,8 @@ internal fun GlassTextField(
     placeholder: String,
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
+    /** Drawn after the editable text, for a mark that belongs to the name but is not text. */
+    trailing: (@Composable () -> Unit)? = null,
     height: Dp = 44.dp,
 ) {
     val scheme = MochiTheme.colorScheme
@@ -337,6 +339,10 @@ internal fun GlassTextField(
                         interactionSource = remember { MutableInteractionSource() },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+                if (trailing != null) {
+                    Spacer(Modifier.width(8.dp))
+                    trailing()
                 }
             }
         }

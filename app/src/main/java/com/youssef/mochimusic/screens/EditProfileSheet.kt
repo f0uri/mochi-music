@@ -44,6 +44,8 @@ import ui.feice.mochi.theme.MochiTheme
 internal fun EditProfileSheet(
     displayName: String,
     handle: String,
+    /** The verification mark, drawn where the header puts it: after the name in English, before it in Arabic. */
+    verified: Boolean = false,
     onSave: (String) -> Unit,
     onChangePhoto: () -> Unit = {},
     onChangeCover: () -> Unit = {},
@@ -51,6 +53,9 @@ internal fun EditProfileSheet(
 ) {
     val tap = rememberTap()
     val scheme = MochiTheme.colorScheme
+    // Which edge the badge goes on inside the field: the same rule the header uses.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+        androidx.compose.ui.unit.LayoutDirection.Rtl
     var name by remember { mutableStateOf(displayName) }
 
     // The sheet's own content, drawn on the app's glass host rather than the library's opaque
@@ -72,11 +77,21 @@ internal fun EditProfileSheet(
             color = scheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))
+        // The field holds exactly the name he edits - the emoji included, in the order it is stored,
+        // which is the order both languages show it in: the name, then the emoji. The badge is not
+        // text and cannot be characters in what he types, so it is drawn as a mark at the edge the
+        // header puts it on: after the text in English, before it in Arabic.
         GlassTextField(
             value = name,
             onValueChange = { name = it.take(40) },
             placeholder = stringResource(R.string.edit_profile_name_placeholder),
             modifier = Modifier.fillMaxWidth(),
+            leading = if (verified && rtl) {
+                { com.youssef.mochimusic.components.VerifiedBadge(size = 15.dp) }
+            } else null,
+            trailing = if (verified && !rtl) {
+                { com.youssef.mochimusic.components.VerifiedBadge(size = 15.dp) }
+            } else null,
         )
 
         Spacer(Modifier.height(18.dp))

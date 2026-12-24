@@ -23,12 +23,12 @@ import ui.feice.mochi.basic.Text
  *
  * His spec, in his words, third revision, and it is deliberately not symmetric:
  *
- * - English, left to right: emoji, badge, name.
+ * - English, left to right: name, emoji, badge.
  * - Arabic, left to right: badge, name, emoji.
  *
  * He has changed this three times and each time wrote the arrangement out himself, so this is
- * transcribed rather than derived: the two languages are mirror images, and nothing here tries to
- * find the rule behind them. The three parts are laid out explicitly for each language rather than
+ * transcribed rather than derived: Arabic is the mirror of English, and nothing here tries to find
+ * the rule behind the two. The three parts are laid out explicitly for each language rather than
  * left to the row's direction or to bidi, which is how the emoji and the badge ended up on the
  * wrong sides of the name in the first place.
  */
@@ -59,16 +59,16 @@ internal fun NameWithBadge(
                     Text(emoji, style = style, color = color, maxLines = 1)
                 }
             } else {
-                // English, left to right: emoji, badge, name.
+                // English, left to right: name, emoji, badge.
+                NameText(words, style, color, maxLines)
                 if (emoji.isNotEmpty()) {
-                    Text(emoji, style = style, color = color, maxLines = 1)
                     Spacer(Modifier.width(4.dp))
+                    Text(emoji, style = style, color = color, maxLines = 1)
                 }
                 if (verified) {
-                    VerifiedBadge(size = badgeSize, modifier = Modifier.padding(top = 3.dp))
                     Spacer(Modifier.width(5.dp))
+                    VerifiedBadge(size = badgeSize, modifier = Modifier.padding(top = 3.dp))
                 }
-                NameText(words, style, color, maxLines)
             }
         }
     }

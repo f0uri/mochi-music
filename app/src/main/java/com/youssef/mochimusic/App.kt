@@ -949,6 +949,7 @@ internal fun MusicApp(
                 com.youssef.mochimusic.screens.EditProfileSheet(
                     displayName = accountName?.ifBlank { null } ?: signedIn.displayName,
                     handle = accountHandle.orEmpty(),
+                    verified = signedIn.verified,
                     onSave = { name -> scope.launch { library.updateProfile(displayName = name) } },
                     onChangePhoto = { askForPhoto() },
                     onChangeCover = { askForCover() },

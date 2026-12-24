@@ -43,6 +43,7 @@ shot profile-badge-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile-
 shot edit-en -e class com.youssef.mochimusic.ShotsTest -e shot edit -e lang en
 shot edit-art-en -e class com.youssef.mochimusic.ShotsTest -e shot edit-art -e lang en
 shot edit-art-pale-en -e class com.youssef.mochimusic.ShotsTest -e shot edit-art-pale -e lang en
+shot edit-badge-en -e class com.youssef.mochimusic.ShotsTest -e shot edit-badge -e lang en
 shot language-en -e class com.youssef.mochimusic.ShotsTest -e shot language -e lang en
 shot home-en -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
 shot album-en -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en

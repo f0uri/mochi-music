@@ -46,6 +46,7 @@ EXPECTED = [
     # by the sweep, and the language sheet.
     "shot-edit-en-light.png", "shot-edit-en-dark.png", "shot-edit-art-en-light.png",
     "shot-edit-art-en-dark.png", "shot-edit-art-pale-en-light.png", "shot-edit-art-pale-en-dark.png",
+    "shot-edit-badge-en-light.png",
     # The order of badge, emoji and name, which the preview account cannot show without a fixture.
     "shot-profile-badge-en-light.png", "shot-profile-badge-ar-light.png",
     "shot-language-en-light.png", "shot-language-en-dark.png",
