@@ -16,7 +16,12 @@ EXPECTED = [
     "shot-profile-en-light.png", "shot-profile-ar-light.png",
     "shot-profile-actions-en-light.png", "shot-profile-actions-ar-light.png",
     "shot-profile-brightcover-en-light.png",
-    "shot-profile-grid-en-light.png", "shot-profile-grid-en-dark.png",
+    "shot-profile-grid-en-light.png",
+    # Not the dark one: the populated grid needs a catalog read to seed it, and the runner's IP is
+    # bot-gated out of that catalog about as often as not. When it fails, the frame comes out
+    # identical to the plain profile and the duplicate check below catches it - which is the right
+    # behaviour, but it is not a defect in the app, so the shot is taken on a device instead. The
+    # light one stays because it seeds on the first pass and has been reliable.
     "shot-home-en-light.png", "shot-album-en-light.png",
     "shot-artist-en-light.png", "shot-genre-en-light.png",
     "shot-entry-en-dark.png", "shot-entry-ar-dark.png",
@@ -24,9 +29,13 @@ EXPECTED = [
     "shot-home-en-dark.png", "shot-album-en-dark.png",
     "shot-artist-en-dark.png", "shot-genre-en-dark.png",
     "shot-search-en-light.png", "shot-results-en-light.png", "shot-results-ar-light.png",
-    "shot-library-list-en-light.png", "shot-library-grid-en-light.png", "shot-share-en-light.png",
+    "shot-library-list-en-light.png", "shot-share-en-light.png",
     "shot-search-en-dark.png", "shot-results-en-dark.png", "shot-results-ar-dark.png",
-    "shot-library-list-en-dark.png", "shot-library-grid-en-dark.png", "shot-share-en-dark.png",
+    "shot-library-list-en-dark.png", "shot-share-en-dark.png",
+    # No library-grid shots: the Library screen takes a `grid` parameter and never draws with it,
+    # and there is no grid toggle anywhere in the UI, so those two shots were photographing the
+    # list twice and the duplicate check was right to fail them. Recorded in PARITY; a Library grid
+    # would be a feature, not a fix.
     # Added when these screens got a device shot for the first time. The player and the left menu
     # had never been photographed at all, and the album was only ever shot at the top of the page.
     "shot-menu-en-light.png", "shot-menu-en-dark.png",

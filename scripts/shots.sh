@@ -49,7 +49,6 @@ shot search-en -e class com.youssef.mochimusic.ShotsTest -e shot search -e lang 
 shot results-en -e class com.youssef.mochimusic.ShotsTest -e shot results -e lang en
 shot results-ar -e class com.youssef.mochimusic.ShotsTest -e shot results -e lang ar
 shot library-list-en -e class com.youssef.mochimusic.ShotsTest -e shot library-list -e lang en
-shot library-grid-en -e class com.youssef.mochimusic.ShotsTest -e shot library-grid -e lang en
 shot share-en -e class com.youssef.mochimusic.ShotsTest -e shot share -e lang en
 shot account-ar -e class com.youssef.mochimusic.ShotsTest -e shot account -e lang ar
 shot account-guest-en -e class com.youssef.mochimusic.ShotsTest -e shot account-guest -e lang en
@@ -62,7 +61,6 @@ shot entry-en -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang en
 shot entry-ar -e class com.youssef.mochimusic.ShotsTest -e shot entry -e lang ar
 shot profile-ar -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang ar
 shot profile-en -e class com.youssef.mochimusic.ShotsTest -e shot profile -e lang en
-shot profile-grid-en -e class com.youssef.mochimusic.ShotsTest -e shot profile-grid -e lang en
 shot home-en -e class com.youssef.mochimusic.ShotsTest -e shot home -e lang en
 shot album-en -e class com.youssef.mochimusic.ShotsTest -e shot album -e lang en
 shot album-scrolled-en -e class com.youssef.mochimusic.ShotsTest -e shot album-scrolled -e lang en
@@ -75,7 +73,6 @@ shot search-en -e class com.youssef.mochimusic.ShotsTest -e shot search -e lang 
 shot results-en -e class com.youssef.mochimusic.ShotsTest -e shot results -e lang en
 shot results-ar -e class com.youssef.mochimusic.ShotsTest -e shot results -e lang ar
 shot library-list-en -e class com.youssef.mochimusic.ShotsTest -e shot library-list -e lang en
-shot library-grid-en -e class com.youssef.mochimusic.ShotsTest -e shot library-grid -e lang en
 shot share-en -e class com.youssef.mochimusic.ShotsTest -e shot share -e lang en
 
 # The app's own files, once, after the last shot: the diagnostics the tests write.
