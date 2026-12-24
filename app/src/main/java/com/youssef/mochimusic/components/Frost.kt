@@ -43,7 +43,19 @@ import kotlin.math.roundToInt
  * cheap enough to sit under every card: there is no per-frame blur, one small bitmap per
  * artwork, and the sample is a single texture draw.
  */
-internal class Backdrop(art: ImageBitmap?, val veil: Veil, val saturation: Float) {
+internal class Backdrop(
+    art: ImageBitmap?,
+    val veil: Veil,
+    val saturation: Float,
+    /**
+     * Whether the page this wash belongs to actually paints the veil. The profile page and the
+     * player turn it off, and a card on them was painting it anyway: the glass re-applied a veil
+     * that was not there, which at the bottom of the light theme is 0.90 of near-white - an
+     * opaque surface with a 42% pane on top of it. A card has to reproduce what is behind it, so
+     * a page with no veil gives the glass no veil to put back.
+     */
+    val veilOn: Boolean = true,
+) {
     var art: ImageBitmap? by mutableStateOf(art)
     var bounds: Rect by mutableStateOf(Rect.Zero)
 }

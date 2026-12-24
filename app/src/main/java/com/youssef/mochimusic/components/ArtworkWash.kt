@@ -129,7 +129,7 @@ internal fun ArtworkWash(
     val scheme = MochiTheme.colorScheme
     val veil = if (scheme.isDark) DarkVeil else LightVeil
     val saturation = if (scheme.isDark) DARK_GLASS_SATURATION else LIGHT_GLASS_SATURATION
-    val backdrop = remember(veil, saturation) { Backdrop(null, veil, saturation) }
+    val backdrop = remember(veil, saturation, withVeil) { Backdrop(null, veil, saturation, withVeil) }
     LaunchedEffect(artUrl) { backdrop.art = loadWashArt(artUrl) }
     DisposableEffect(backdrop) {
         Backdrops.push(backdrop)

@@ -669,7 +669,7 @@ internal fun GlassCard(
                 drawBackdrop(backdrop, at.value, size)
                 // The same veil the wash put down, sampled at this card's height, so the colour
                 // under the glass is the colour that is actually behind it.
-                if (backdrop != null && backdrop.bounds.height > 0f) {
+                if (backdrop != null && backdrop.veilOn && backdrop.bounds.height > 0f) {
                     val t = ((at.value.y + size.height / 2f) - backdrop.bounds.top) / backdrop.bounds.height
                     drawRect(backdrop.veil.at(t))
                 }
