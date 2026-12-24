@@ -1,3 +1,55 @@
+# Mochi Music 0.11.0
+
+The sheet takes the page's colour instead of painting a white panel over it, your name and badge are
+in the order you set, and a refused stream is retried on a different client instead of the same one.
+
+## In this version
+
+- **The sheet reads the page instead of covering it.** A sheet used to paint a near-white veil of its
+  own, up to ninety percent white at the bottom of the screen, and on a page that draws no veil of
+  its own - your profile, the player - that veil was a surface the page does not have. Measured
+  inside the sheet over your profile: the pane went from a flat near-white to the page's own colour
+  coming through it, and every label still reads. It is a start, not the whole thing: see Known.
+- **Your name order, in both languages.** English reads your name, then the emoji, then the badge.
+  Arabic reads the badge, then your name, then the emoji. The emoji stays immediately after the name
+  in both, and the badge is the part that moves.
+- **A refused stream retries on a different client.** When YouTube refuses a stream, the retry used
+  to ask the same client for a new address and get the same refusal. Now the client that was refused
+  is skipped, and the next one is asked instead. If every client refuses, the whole order is tried
+  again rather than the track being dead for the session.
+- **A bad stream address is caught before it reaches the player.** Every address is asked for two
+  bytes first, in parallel with the player preparing it, so a refusal cancels the preparation
+  instead of costing you the track. It costs no time in front of the music: the player starts at the
+  same moment as the check.
+- **Our requests now carry the identity YouTube expects.** A player request without one is a request
+  from nobody, and YouTube refuses those in a way that looks like a broken track instead of a
+  refusal.
+- **The failure record says which client and what YouTube answered.** The client, whether the
+  address carried the two tokens YouTube uses, and YouTube's own words for a refusal, which is the
+  only place the real reason is written down.
+- **The app reports which phone it is on.** API level, model and memory now go into the diagnostics,
+  because every performance budget we have is a Pixel and yours is a Tecno.
+- **If you are coming from 0.10.0:** the notification fix from 0.10.1 is in this build too. The
+  media card reaches the shade and stays there through a pause.
+
+## Known
+
+- **The sheet takes the page's colour, not its detail.** The glass samples the cover's colour, so a
+  sheet over your profile now reads as your colour, but nothing behind it reads as a shape: no poster
+  edge comes through the pane. On the pages that paint their own veil - Home, the Library, an album -
+  the sheet still reads pale for the same reason. Sampling what is actually behind the sheet is the
+  next build, and the engine for it is already in the library we use.
+- **The 403 is not proven fixed.** The client rotation, the identity on the request and the early
+  check are all in, and all three are things worth having on their own, but nothing here has been
+  reproduced against YouTube from our side: every request from our machines is refused by the same
+  check. The first real refusal from your phone now writes down which client it was and what YouTube
+  said, and that record decides what we do next.
+- **Glass on glass inside the sheet.** The Done button and the fields inside a sheet are glass on
+  glass now that the sheet itself is glass. It is being checked in the next build rather than changed
+  in this one.
+
+---
+
 # Mochi Music 0.10.1
 
 The 403 is fixed, the notification reaches the shade, and the Arabic labels are labels.

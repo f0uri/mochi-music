@@ -21,8 +21,39 @@ internal object PlaybackDiagnostics {
     @Volatile
     private var logFile: java.io.File? = null
 
+    @Volatile private var deviceLogged = false
+
     fun attach(context: android.content.Context) {
         logFile = java.io.File(context.applicationContext.filesDir, "playback-diagnostics.txt")
+        // Once per process, and in both places: the file the gate pulls, and the log that leaves
+        // the phone by itself. Every performance budget we have is a Pixel and his phone is a
+        // Tecno, so a timing line without the device beside it cannot be read.
+        if (!deviceLogged) {
+            deviceLogged = true
+            val line = deviceLine(context)
+            record("device | $line")
+            com.youssef.mochimusic.data.ErrorLog.record("device", line)
+        }
+    }
+
+    /**
+     * The phone in one line. ActivityManager gives the real totals; Runtime.maxMemory is only the
+     * heap this app was allowed, which on a low-memory device is the number that decides whether a
+     * capture fits. Zeroes are honest here: a device that refuses getMemoryInfo reports 0.
+     */
+    private fun deviceLine(context: android.content.Context): String {
+        val info = android.app.ActivityManager.MemoryInfo()
+        val manager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE)
+            as? android.app.ActivityManager
+        runCatching { manager?.getMemoryInfo(info) }
+        val mb = 1024L * 1024L
+        return "sdk=" + android.os.Build.VERSION.SDK_INT +
+            " model=" + android.os.Build.MODEL.replace(' ', '_') +
+            " device=" + android.os.Build.DEVICE.replace(' ', '_') +
+            " totalMb=" + (info.totalMem / mb) +
+            " availMb=" + (info.availMem / mb) +
+            " heapMaxMb=" + (Runtime.getRuntime().maxMemory() / mb) +
+            " lowRam=" + (manager?.isLowRamDevice ?: false)
     }
 
     @Synchronized
