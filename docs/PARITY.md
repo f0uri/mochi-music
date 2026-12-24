@@ -305,8 +305,29 @@ So there is a near-opaque layer under the pane and the 42% is applied on top of 
 white. The two sheets differ by 6 in red and 20 in green while the page behind them differs by
 about 140 and 180. Dropping the pane from 72% to 42% moved the interior by one point, for the same
 reason: our glass samples the page wash rather than the content behind it, and only the scaffold's
-bar gets a real content capture. The fix is the content capture (the Haze rebase, its own build),
-not the alpha. The values stay at 42% light / 6% dark until then.
+bar gets a real content capture.
+
+The layer was found and it is the veil the glass draws inside itself: `GlassCard.drawBehind` calls
+`drawRect(backdrop.veil.at(t))`, and `LightVeil` reaches 0.90 of (246, 246, 250) at the bottom of
+the screen, exactly where a bottom sheet sits. It exists to stand in for the page's own veil,
+because the card samples the raw artwork instead of the composited pixels - but `ArtworkWash`
+built the backdrop with the veil regardless of `withVeil`, so on the profile page and the player,
+which draw no veil at all, the glass was painting one the page does not have. Fixed at f4e093b:
+the backdrop carries whether its page paints the veil and a card on a veilless page paints none.
+
+Measured again on `shot-edit-art-en-light.png` at cad0ad4: the pane interior over the same purple
+page is (204.7, 134.3, 198.9) with red standard deviation 13.7, down from (241, 227, 241) with 3.8.
+The green channel fell by 93 points, which is the wash arriving; the pane is now a saturated
+pink-violet with the wash's own gradient through it, and its text still reads. It is not the
+(164, 163, 198) a flat 42% over the flat wash would give, because the card samples the artwork
+with the light theme's 1.5x saturation, not the flat wash reading.
+
+What this does not fix: no poster edge reads through the pane, because the glass still samples the
+wash artwork and not what is composited behind it, and on the pages that do paint a veil (Home,
+Library, the album and artist pages) a card still re-applies that same 0.90 white at the bottom.
+A sheet opened over those pages is still pale by construction. That is the structural half, and it
+is what the Haze rebase has to remove: sample the composited content, not the artwork plus a
+guessed veil. The values stay at 42% light / 6% dark until then.
 
 The shot itself: the pencil sits at the very top of the cover and the cover is inside the scrolling
 column, so any scroll that puts posters behind the sheet has already scrolled the pencil away, and
