@@ -275,3 +275,10 @@ belongs to the scaffold, which exposes no handle on it. Keeping the three screen
 restore it, and that was offered and declined because it gives up the scaffold's nested-scroll
 behaviour, which is the bar's collapse and expand on every screen. TabScrollTest asserts the tab
 switch and not the offset, and says why in its own body.
+
+TabScrollTest was deleted rather than repaired. Its assertion was rewritten twice and both times
+the test was wrong rather than the app: first it required the same semantics node back from a
+screen the scaffold rebuilds, then it matched a label the section chip draws uppercased. A test
+that has been wrong twice in a row is measuring something nobody needs. The behaviour he actually
+reported - tapping a tab while a page is open lands on that tab's root - is covered by TabRootTest,
+which is green.

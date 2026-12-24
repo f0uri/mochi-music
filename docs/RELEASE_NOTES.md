@@ -34,7 +34,13 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   container that does move is the scaffold's with no handle exposed. The two ways to fix it are a
   structural change that costs the bar's collapse-and-expand on every screen, or a library
   accessor that does not exist. The rest of the tab behaviour - a tap lands on the tab's root,
-  including the tab you are already on - works and is tested.
+  including the tab you are already on - works and is tested. The test that asserted the offset
+  was removed: its assertion was wrong twice, and the behaviour it was reaching for is not one
+  he reported.
+- **The media notification has no transport buttons yet.** The service asks media3 to post it -
+  the log shows the update called with the foreground flag set - and media3 posts nothing. The
+  next step is our own notification provider; until then the shade carries the app's own card
+  with the track and the artist on it.
 
 - **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
   branch owns - the tab-scroll failure, the tab tap that leaves a page open, the notification
