@@ -37,10 +37,13 @@ The 403 is fixed: a stream URL is now fetched by the client that minted it.
   including the tab you are already on - works and is tested. The test that asserted the offset
   was removed: its assertion was wrong twice, and the behaviour it was reaching for is not one
   he reported.
-- **The media notification has no transport buttons yet.** The service asks media3 to post it -
-  the log shows the update called with the foreground flag set - and media3 posts nothing. The
-  next step is our own notification provider; until then the shade carries the app's own card
-  with the track and the artist on it.
+- **The media notification has no transport buttons yet.** The evidence, in the log of the build
+  this ships: the service is created mid-track, `onUpdateNotification` is called with
+  `startInForeground=true`, the provider is named explicitly on the service, and the shade still
+  holds no notification with actions. So media3's update path runs and its default provider posts
+  nothing on this session. Until it is replaced with a provider of our own, the shade carries the
+  app's own card with the track and the artist on it. This is the one item on his list that is
+  broken rather than imperfect, and it is named here rather than left to be discovered.
 
 - **Red in this build's gate, and not fixed here:** the four instrumented tests that the glass
   branch owns - the tab-scroll failure, the tab tap that leaves a page open, the notification
