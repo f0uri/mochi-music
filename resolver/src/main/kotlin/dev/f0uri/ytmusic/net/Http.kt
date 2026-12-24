@@ -20,6 +20,17 @@ data class HttpResult(
 interface Http {
     fun get(url: String, headers: Map<String, String> = emptyMap()): HttpResult
     fun post(url: String, body: ByteArray, headers: Map<String, String> = emptyMap()): HttpResult
+
+    /**
+     * A GET that stops at the status line. Used to ask a stream URL whether it will serve bytes
+     * without pulling the file: a URL YouTube refuses is then caught in the resolver, where
+     * another client can be asked for a fresh one, instead of in the player, where it costs the
+     * listener the track.
+     *
+     * The returned [HttpResult] has an empty body on purpose. Reading the body is the one thing
+     * this must never do.
+     */
+    fun probe(url: String, headers: Map<String, String> = emptyMap()): HttpResult
 }
 
 /**
@@ -37,6 +48,30 @@ class UrlConnectionHttp(
 
     override fun post(url: String, body: ByteArray, headers: Map<String, String>): HttpResult =
         request("POST", url, body, headers)
+
+    override fun probe(url: String, headers: Map<String, String>): HttpResult {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", userAgent)
+            setRequestProperty("Range", "bytes=0-1")
+            // identity, not gzip: a range of two bytes through a gzip stream is not a range.
+            setRequestProperty("Accept-Encoding", "identity")
+            headers.forEach { (k, v) -> setRequestProperty(k, v) }
+        }
+        return try {
+            val code = conn.responseCode
+            val headerMap = LinkedHashMap<String, List<String>>()
+            conn.headerFields.forEach { (k, v) -> if (k != null) headerMap[k] = v ?: emptyList() }
+            HttpResult(code, conn.responseMessage ?: "", "", headerMap, url)
+        } finally {
+            // Nothing of the body is read: the probe is the status line, and reading further
+            // would pull a whole song through his data to learn one number.
+            conn.disconnect()
+        }
+    }
 
     private fun request(
         method: String,
