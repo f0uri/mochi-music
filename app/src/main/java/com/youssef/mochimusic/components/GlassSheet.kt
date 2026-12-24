@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,62 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
+
+/**
+ * The colour the sheet's pane actually lands on, so a surface drawn inside the sheet can work out
+ * its own ink instead of inheriting the pane's. Null outside a sheet, and null inside one whose
+ * backdrop has no pixels yet: a surface then keeps the theme's own ink.
+ */
+private val LocalSheetPane = staticCompositionLocalOf<Color?> { null }
+
+/** The dark ink every derived foreground in the app uses, rather than pure black. */
+private val SheetInk = Color(0xFF14141A)
+
+/** WCAG contrast between two colours: 1 is invisible, 21 is black on white. */
+private fun contrastOf(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+/**
+ * The ink for a surface, chosen by contrast rather than by a luminance threshold.
+ *
+ * The threshold was the bug, and a new threshold would be the same bug with a better number. Two
+ * inks cannot be sorted by one cut placed by eye; the cut is not a constant at all, it is wherever
+ * the two contrast ratios cross, and that moves with the ink colours. So both candidates are
+ * measured against the surface and the better one wins. For [SheetInk] against white that crossover
+ * falls at a relative luminance of 0.19; it is computed there, never typed.
+ *
+ * The surface has to be the one the ink actually lands on. A saturated pink pane measures 0.30, so
+ * the old 0.35 cut kept white on it at 3.0:1 while the same pane gave dark ink 6.1:1, and the field
+ * and the Done pill over that pane were worse - the pill was white on 1.6:1, which is not text.
+ */
+internal fun inkOn(surface: Color): Color =
+    if (contrastOf(surface, Color.White) > contrastOf(surface, SheetInk)) Color.White else SheetInk
+
+/** [over] painted at [alpha] on top of [base]: the same arithmetic the glass itself does. */
+private fun lift(base: Color, over: Color, alpha: Float): Color = Color(
+    base.red + (over.red - base.red) * alpha,
+    base.green + (over.green - base.green) * alpha,
+    base.blue + (over.blue - base.blue) * alpha,
+)
+
+/** Ink laid over a surface at [alpha]: what a variant label actually measures against it. */
+private fun inkAt(ink: Color, surface: Color, alpha: Float): Color = lift(surface, ink, alpha)
+
+/**
+ * The faintest a variant label may be and still clear WCAG AA for body text on [surface].
+ *
+ * Walked up from half strength rather than down from full: the question is how faint the label can
+ * be and still be read, and a full-strength ink that cannot clear 4.5:1 on its own surface is the
+ * one case where no alpha helps, so it stays at full.
+ */
+private fun variantAlpha(ink: Color, surface: Color): Float {
+    var a = 0.5f
+    while (a < 1f && contrastOf(inkAt(ink, surface, a), surface) < 4.5f) a += 0.05f
+    return a
+}
 
 /**
  * A glass sheet, ours rather than the library's.
@@ -69,36 +127,28 @@ internal fun GlassSheetSurface(
     // backdrop's average tone is read once, the pane is composited over it at the same alpha the
     // card draws, and the ink follows that result. A page does not move behind a modal sheet, so
     // this does not recompute while it is open.
-    val sheetScheme = run {
-        val tone = Backdrops.top?.averageTone()
-        if (tone == null) {
-            scheme
-        } else {
-            val alpha = if (scheme.isDark) 0.06f else 0.42f
-            val pane = Color(
-                tone.red + (1f - tone.red) * alpha,
-                tone.green + (1f - tone.green) * alpha,
-                tone.blue + (1f - tone.blue) * alpha,
-            )
-            // Three bands, not a threshold. A light pane needs dark ink in either theme and a dark
-            // pane needs light ink, but in the middle the theme's own ink is right and the extremes
-            // are wrong: the field adds a third of white (or black) of its own and the Done pill is
-            // a pane on the pane, so both are lighter than the sheet in the light theme and darker
-            // in the dark one. Flipping the ink on a mid pane put white text on the field and on the
-            // pill - readable-ish on the sheet, unreadable on them, which is exactly what the four
-            // pictures showed before this line changed.
-            val ink = when {
-                pane.luminance() > 0.65f -> Color(0xFF14141A)
-                pane.luminance() < 0.35f -> Color.White
-                else -> scheme.onSurface
-            }
-            scheme.copy(
-                onSurface = ink,
-                onSurfaceVariant = ink.copy(alpha = 0.66f),
-                onBackground = ink,
-                inverseOnSurface = ink,
-            )
-        }
+    //
+    // The tone is read from the bottom half of the artwork, where the sheet actually sits: the
+    // whole-cover average was dark on a cover that is dark at the top and bright at the bottom,
+    // which is how white ended up on a pale pink pane in the first place.
+    val pane: Color? = Backdrops.top?.averageTone()?.let { tone ->
+        val alpha = if (scheme.isDark) 0.06f else 0.42f
+        lift(tone, Color.White, alpha)
+    }
+    val sheetScheme = if (pane == null) {
+        scheme
+    } else {
+        val ink = inkOn(pane)
+        // A variant label is the same ink at less than full strength, so its contrast is measured
+        // as the blend it is: at the old two-thirds it came out at 3.5:1 on a saturated pane, under
+        // the AA floor, and the alpha is now the strongest faintness that still clears 4.5:1.
+        val variant = ink.copy(alpha = variantAlpha(ink, pane))
+        scheme.copy(
+            onSurface = ink,
+            onSurfaceVariant = variant,
+            onBackground = ink,
+            inverseOnSurface = ink,
+        )
     }
     Box(Modifier.fillMaxSize()) {
     // The tap-away target: the whole page behind the sheet.
@@ -135,6 +185,7 @@ internal fun GlassSheetSurface(
         ) {
             // Everything inside the pane reads the derived scheme, so a label added to a sheet
             // later inherits the rule instead of having to remember it.
+            CompositionLocalProvider(LocalSheetPane provides pane) {
             ui.feice.mochi.theme.MochiHostTheme(
                 colors = sheetScheme,
                 textStyles = MochiTheme.textStyles,
@@ -170,6 +221,12 @@ internal fun GlassSheetSurface(
                     if (onDone != null) {
                         // A glass pill with the label, not an icon button: the label is what he
                         // reads, and it is the same surface as everything else in the sheet.
+                        // The pill is a pane on the pane: it carries its own tint over the sheet, so
+                        // it is lighter than the sheet in the light theme and takes its own ink
+                        // rather than the sheet's.
+                        val pillInk = pane?.let {
+                            inkOn(lift(it, Color.White, if (scheme.isDark) 0.06f else 0.72f))
+                        } ?: sheetScheme.onSurface
                         GlassCard(Modifier.height(32.dp), corner = 16.dp) {
                             Row(
                                 Modifier.clickable { onDone() }.padding(horizontal = 14.dp),
@@ -178,7 +235,7 @@ internal fun GlassSheetSurface(
                                 Text(
                                     doneLabel,
                                     style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                                    color = sheetScheme.onSurface,
+                                    color = pillInk,
                                 )
                             }
                         }
@@ -189,6 +246,7 @@ internal fun GlassSheetSurface(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
                 )
+            }
             }
             }
         }
@@ -311,6 +369,15 @@ internal fun GlassTextField(
     height: Dp = 44.dp,
 ) {
     val scheme = MochiTheme.colorScheme
+    // The field is a surface on a surface: it paints white (or black) of its own over the pane, so
+    // the ink it takes is measured against the field's own colour, not the sheet's. This is the
+    // place the old rule failed hardest - the field is lighter than the pane it sits on, so it needs
+    // dark ink before the pane does.
+    val sheetPane = LocalSheetPane.current
+    val fieldSurface = sheetPane?.let {
+        lift(it, if (scheme.isDark) Color.Black else Color.White, 0.34f)
+    }
+    val fieldInk = fieldSurface?.let { inkOn(it) } ?: scheme.onSurface
     GlassCard(modifier.height(height), corner = height / 2) {
         Box(
             Modifier
@@ -336,7 +403,9 @@ internal fun GlassTextField(
                         Text(
                             placeholder,
                             style = ComposeTextStyle(fontSize = 15.sp, lineHeight = 19.sp),
-                            color = scheme.onSurface.copy(alpha = 0.72f),
+                            color = fieldInk.copy(
+                                alpha = fieldSurface?.let { variantAlpha(fieldInk, it) } ?: 0.72f,
+                            ),
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
@@ -345,7 +414,7 @@ internal fun GlassTextField(
                         value = value,
                         onValueChange = onValueChange,
                         singleLine = true,
-                        textStyle = ComposeTextStyle(fontSize = 15.sp, color = scheme.onSurface),
+                        textStyle = ComposeTextStyle(fontSize = 15.sp, color = fieldInk),
                         cursorBrush = SolidColor(scheme.primary),
                         interactionSource = remember { MutableInteractionSource() },
                         modifier = Modifier.fillMaxWidth(),
