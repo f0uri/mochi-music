@@ -90,14 +90,52 @@ echo "=== notification count"
 adb shell dumpsys notification --noredact | grep -i -c $PKG || true
 echo "=== service state"
 adb shell dumpsys activity services $PKG | grep -E "isForeground|startForegroundCount|ServiceRecord" || true
-# Asserted, not just reported: the tap path's whole point is that the service reaches the
-# foreground itself instead of leaving the system owed a startForeground. A job that only printed
-# this could go green with the service never promoted, which is the bug it exists to catch.
+# The contract: a tap reaches a terminal state, and it is one of exactly two things - playback
+# running, or a typed refusal on screen. Not "no crash", and not "the service started".
+#
+# The old assertion here was "the service reached the foreground", and it was only ever true
+# because the probe was blind to refused URLs: on this runner YouTube refuses the stream for every
+# client, the probe used to pass the first byte of a URL that was going to fail, and the service
+# went foreground on it. Now the probe catches the refusal, the app rotates once, and if that is
+# refused too it stops and says why - which is the behaviour we want, and which the old assertion
+# called a failure.
+#
+# Silence must still fail this job: nothing playing and no problem on screen is the "تعذر" state
+# he complained about, and a test that only checked for a crash would pass on it.
 FOREGROUND=$(adb shell dumpsys activity services $PKG | grep -c "isForeground=true" || true)
 echo "isForeground=true lines: $FOREGROUND"
-if [ "${FOREGROUND:-0}" -lt 1 ]; then
-  echo "::error::the playback service never reached the foreground after the tap"
-  exit 1
+if [ "${FOREGROUND:-0}" -ge 1 ]; then
+  echo "terminal state: playing"
+else
+  echo "terminal state: not playing, so it has to be a typed refusal"
+  # The refusal has to be typed, not generic. ErrorLog keeps every line on disk before it tries
+  # to send anything, so the file is the record even with no network.
+  adb shell run-as $PKG cat files/error-log.jsonl > "$OUT/error-log.jsonl" 2>/dev/null || true
+  PROBLEM=$(grep -o 'problem=[A-Za-z]*' "$OUT/error-log.jsonl" 2>/dev/null | tail -1 || true)
+  echo "last recorded $PROBLEM"
+  if [ -z "$PROBLEM" ]; then
+    echo "::error::the tap ended in silence: nothing is playing and no refusal was recorded"
+    exit 1
+  fi
+  if [ "$PROBLEM" = "problem=Other" ]; then
+    echo "::error::the refusal is untyped (problem=Other), which is the bare failure message he reported"
+    grep -o 'cause=[^"]*' "$OUT/error-log.jsonl" | tail -2 || true
+    exit 1
+  fi
+  # And the person has to be able to see it: a card on screen, with the refusal's own control.
+  # Polled, because the resolve and its one rotation take longer than the first dump: a card that
+  # appears eight seconds after the tap is the app working, not the app failing.
+  CARD=0
+  for i in 1 2 3 4 5 6 7; do
+    if grep -qi "Try another source\|Retry" "$OUT/ui-after-tap.xml" 2>/dev/null; then CARD=1; break; fi
+    sleep 3
+    dump_ui ui-after-tap.xml
+  done
+  if [ "$CARD" -lt 1 ]; then
+    echo "::error::$PROBLEM was recorded but no failure card is on screen after 21 seconds"
+    exit 1
+  fi
+  echo "terminal state: typed refusal on screen ($PROBLEM)"
 fi
 echo "=== media session state"
 adb shell dumpsys media_session | grep -i -A3 $PKG || true
