@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -542,7 +544,20 @@ internal fun MusicApp(
             }
         }
 
-        Box(Modifier.fillMaxSize()) {
+        // SPIKE: the page is recorded into a layer so a covering surface can sample a picture of it
+        // instead of the live window. A layer-based source cannot serve the sheet - the recording
+        // would contain the sheet - so the sheet gets this snapshot through the fork's
+        // rememberSnapshotBackdrop. Nothing else in the app is converted yet.
+        val pageLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+        val pageSnapshot = remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawWithContent {
+                    pageLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(pageLayer)
+                },
+        ) {
             val pageOpen = expanded || profilePageOpen || openArtist != null ||
                 openGenre != null || openAlbumPage != null
             // The wash sits under everything: the playing track's artwork, blurred and dimmed.
@@ -866,6 +881,18 @@ internal fun MusicApp(
             }
         }
 
+        val anySheetOpen = sheet.isVisible || languageSheet.isVisible || shareSheet.isVisible ||
+            editProfile.isVisible || accountSheetOpen || menuOpen
+        LaunchedEffect(anySheetOpen) {
+            // Taken once, when a sheet opens: the page does not move behind a modal sheet, and a
+            // snapshot per frame would cost more than the glass is worth.
+            if (anySheetOpen) {
+                pageSnapshot.value = runCatching { pageLayer.toImageBitmap() }.getOrNull()
+            }
+        }
+        val sheetBackdrop = ui.feice.mochi.effect.glass.rememberSnapshotBackdrop { pageSnapshot.value }
+        CompositionLocalProvider(ui.feice.mochi.effect.glass.LocalMochiBackdrop provides sheetBackdrop) {
+
         if (sheet.isVisible) {
         com.youssef.mochimusic.components.GlassSheetSurface(onDismiss = { sheet.hide() }) {
             QueueSheet(
@@ -1028,6 +1055,7 @@ internal fun MusicApp(
                 onClose = { accountSheetOpen = false },
             )
             }
+        }
         }
     }
 }

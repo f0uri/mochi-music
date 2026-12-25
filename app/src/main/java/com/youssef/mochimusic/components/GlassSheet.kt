@@ -214,10 +214,12 @@ internal fun GlassSheetSurface(
         // screen read as glass: same material, two different looks. This is the same white with
         // less of it, so the artwork behind the sheet reads through in the light theme as it
         // already did in the dark one, and the rim and the shadow carry the edge.
-        GlassCard(
-            Modifier.fillMaxWidth(),
-            corner = 26.dp,
-            tint = androidx.compose.ui.graphics.SolidColor(tint.copy(alpha = paneAlpha)),
+        // SPIKE: the sheet samples the snapshot the app hands it through LocalMochiBackdrop, so it
+        // is the library's real surface rather than a card painting a wash.
+        ui.feice.mochi.effect.glass.MochiGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            material = MochiTheme.materials.sheetGlass,
+            cornerRadius = 26.dp,
         ) {
             // Everything inside the pane reads the derived scheme, so a label added to a sheet
             // later inherits the rule instead of having to remember it.
