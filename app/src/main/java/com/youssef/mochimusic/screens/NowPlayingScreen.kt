@@ -360,10 +360,14 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // onSurface, not the accent. The accent is his blue and it stays his blue;
+                    // on this card it measures 2.3:1 in the light theme and the card's glass runs
+                    // from 0.416 to 0.675 luminance, so no blue that still reads as his blue
+                    // clears 4.5:1 across it. The action is text, so it takes the text colour.
                     Text(
                         stringResource(problem.retryLabelRes),
                         style = TrackMetaStyle,
-                        color = scheme.primary,
+                        color = scheme.onSurface,
                     )
                 }
             }
