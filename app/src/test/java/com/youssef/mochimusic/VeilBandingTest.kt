@@ -114,86 +114,83 @@ class VeilBandingTest {
     /**
      * The period at which the veil's seams repeat, or null when there are none.
      *
-     * Banding is a comb, not a wave: rows inside a band are flat, and a bright seam interrupts
-     * them at a fixed interval. So the thing to measure is the row-to-row step. A banded veil
-     * spends most rows stepping by nothing and then steps hard on the seam, which means one
-     * phase of one period accounts for nearly all of the variation in those steps. A clean
-     * gradient steps by the same small amount everywhere, and no period accounts for anything.
+     * A seam is one row painted twice, so that row is brighter - or, on the dark veil, darker -
+     * than the rows either side of it. That is the signature, and it is deliberately narrow: an
+     * eight-bit ramp also steps, by one unit every dozen or so rows, and a 32-stop gradient
+     * changes slope where the stops are. Both are monotone, so no row in either is on the wrong
+     * side of both of its neighbours, and neither counts. Only a row that beats both neighbours
+     * by [SEAM_MIN_LUMINANCE] is a seam.
      *
-     * The period is searched rather than assumed, because the seam interval is the screen height
-     * divided by the band count: the same bug is a 7-row repeat on a short phone and a 20-row one
-     * here. A guard pinned to one number would miss it on the next device.
+     * Then the seams have to repeat, which is what makes it banding rather than a coincidence:
+     * at least [MIN_SEAMS] of them, with [GAP_CONSISTENCY] of the gaps between them agreeing on
+     * one interval. The interval is measured rather than assumed, because it is the screen height
+     * divided by the band count - the same bug is a 7-row repeat on a short phone and a 20-row one
+     * here.
      */
-    private fun seamPeriod(bitmap: Bitmap): Int? {
+    private fun seamPeriod(bitmap: Bitmap): Seams? {
         val means = rowLuminance(bitmap)
-        val steps = DoubleArray(means.size - 1) { means[it + 1] - means[it] }
-        val mean = steps.average()
-        var spread = 0.0
-        for (step in steps) spread += (step - mean) * (step - mean)
-        val variance = spread / steps.size
-        if (variance < 1e-6) return null // a perfectly even ramp has no steps to explain
-
-        for (period in MIN_PERIOD..MAX_PERIOD) {
-            val buckets = List(period) { phase -> steps.filterIndexed { i, _ -> i % period == phase } }
-            val bucketMeans = buckets.filter { it.isNotEmpty() }.map { it.average() }
-            if (bucketMeans.isEmpty()) continue
-            var explained = 0.0
-            for (bucket in buckets) {
-                if (bucket.isEmpty()) continue
-                val d = bucket.average() - mean
-                explained += bucket.size * d * d
-            }
-            explained /= steps.size
-            val share = explained / variance
-            val seam = bucketMeans.maxOf { abs(it) }
-            if (share >= PHASE_SHARE_MIN && seam >= SEAM_MIN_LUMINANCE) {
-                // Multiples of a period explain it just as well as the period itself; report the
-                // fundamental, which is the smallest one that fits.
-                return period
+        val spikes = ArrayList<Int>()
+        var strongest = 0.0
+        for (y in 1 until means.size - 1) {
+            val above = means[y] - maxOf(means[y - 1], means[y + 1])
+            val below = minOf(means[y - 1], means[y + 1]) - means[y]
+            val spike = maxOf(above, below)
+            if (spike >= SEAM_MIN_LUMINANCE) {
+                spikes.add(y)
+                strongest = maxOf(strongest, spike)
             }
         }
-        return null
+        if (spikes.size < MIN_SEAMS) return null
+        val gaps = (1 until spikes.size).map { spikes[it] - spikes[it - 1] }
+        val period = gaps.sorted()[gaps.size / 2]
+        val agreeing = gaps.count { abs(it - period) <= 1 }
+        if (agreeing.toDouble() / gaps.size < GAP_CONSISTENCY) return null
+        return Seams(period, spikes.size, strongest)
+    }
+
+    private data class Seams(val period: Int, val count: Int, val amplitude: Double) {
+        override fun toString(): String =
+            "period $period, $count seams, strongest %.2f luminance units".format(amplitude)
     }
 
     @Test
     fun lightVeilHasNoSeams() {
-        val period = seamPeriod(clean(LightVeil))
-        assertNull("light veil repeats every $period rows: that is banding", period)
+        val seams = seamPeriod(clean(LightVeil))
+        assertNull("light veil is banded: $seams", seams)
     }
 
     @Test
     fun darkVeilHasNoSeams() {
-        val period = seamPeriod(clean(DarkVeil))
-        assertNull("dark veil repeats every $period rows: that is banding", period)
+        val seams = seamPeriod(clean(DarkVeil))
+        assertNull("dark veil is banded: $seams", seams)
     }
 
     @Test
     fun theGuardCatchesTheBandedVeil() {
         for ((name, veil) in listOf("light" to LightVeil, "dark" to DarkVeil)) {
-            val period = seamPeriod(banded(veil))
-            assertTrue("$name banded veil read as clean: the guard is blind", period != null)
+            val seams = seamPeriod(banded(veil))
+            assertTrue("$name banded veil read as clean: the guard is blind", seams != null)
             assertTrue(
-                "$name banded veil caught at period $period, expected about ${height / 96}",
-                abs(period!! - height / 96) <= 2,
+                "$name banded veil caught at $seams, expected a period near ${height / 96}",
+                abs(seams!!.period - height / 96) <= 2,
             )
         }
     }
 
     private companion object {
-        /** Below this the seams are finer than a band edge and read as a gradient anyway. */
-        const val MIN_PERIOD = 4
-
-        /** The seam interval is height / bands; 64 rows is 30 bands on this render. */
-        const val MAX_PERIOD = 64
-
         /**
-         * A seam has to move the row by half a luminance step to count. Quantisation noise in an
-         * eight-bit gradient moves a row mean by a tenth of that, and a seam that cannot move a
-         * row by half a step is not a seam anyone can see.
+         * How far a row has to stand out from both neighbours to count as a seam.
+         *
+         * One luminance unit is what an eight-bit ramp does to a row by itself; two is more than
+         * that, and the veil's own seams are far above it - the doubled alpha is a visible line,
+         * which is how the bug was found in the first place.
          */
-        const val SEAM_MIN_LUMINANCE = 0.5
+        const val SEAM_MIN_LUMINANCE = 2.0
 
-        /** How much of the row-step variation one period's phases have to explain. */
-        const val PHASE_SHARE_MIN = 0.5
+        /** One seam is an accident; a veil banded in 96 bands leaves dozens. */
+        const val MIN_SEAMS = 8
+
+        /** How many of the gaps between seams have to agree on one interval. */
+        const val GAP_CONSISTENCY = 0.8
     }
 }
