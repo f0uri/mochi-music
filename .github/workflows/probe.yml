@@ -22,6 +22,14 @@ on:
         description: 'Emulator API level'
         required: false
         default: '35'
+      nav:
+        description: 'Navigation mode: gestural or threebutton'
+        required: false
+        default: 'gestural'
+      fontscale:
+        description: 'System font scale'
+        required: false
+        default: '1.0'
 
 permissions:
   contents: read
@@ -73,6 +81,10 @@ jobs:
             adb install -r -t app/build/outputs/apk/debug/app-debug.apk
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
+            # His phone may be in 3-button navigation, or at a larger font, and the sheet reads
+            # neither: the probe has to be able to reproduce either condition at his size.
+            if [ "${{ inputs.nav }}" = "threebutton" ]; then adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true; fi
+            adb shell settings put system font_scale "${{ inputs.fontscale }}" || true
             mkdir -p probe-out
             adb shell am instrument -w -e class "${{ inputs.tests }}" com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner > probe-out/instrument.txt 2>&1
             adb logcat -d -v threadtime > probe-out/logcat.txt || true

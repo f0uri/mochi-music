@@ -197,9 +197,14 @@ class EditSheetTapTest {
         val heightDp = metrics.heightPixels / metrics.density
         // Reported, not asserted: the point of this probe is the number and the picture, and a
         // hard assertion here would decide the question before the parent has seen it.
+        val navMode = runCatching {
+            android.provider.Settings.Secure.getInt(context.contentResolver, "navigation_mode", -1)
+        }.getOrDefault(-1)
         val line = "sdk=" + android.os.Build.VERSION.SDK_INT +
             " screen=" + metrics.widthPixels + "x" + metrics.heightPixels +
             " density=" + metrics.density + " (" + heightDp + "dp tall)" +
+            " fontScale=" + rule.activity.resources.configuration.fontScale +
+            " navMode=" + navMode +
             " handleRowBottom=" + bounds.bottom.value + "dp" +
             " sheetTitleTop=" +
             (rule.onNodeWithText(label(R.string.edit_profile_title))
