@@ -160,6 +160,39 @@ class EditSheetTapTest {
         )
     }
 
+    /**
+     * The same tap a finger makes, through the window manager.
+     *
+     * A Compose test tap fires the node's own click action, so it cannot tell whether anything is
+     * over the sheet: it would pass on a phone where every human tap is swallowed. `input tap`
+     * goes through the system's touch dispatch, so this is the only test here that answers the
+     * question he is actually asking.
+     */
+    @Test
+    fun theDonePillTakesAFingerTap() {
+        openTheSheet()
+        rule.waitForIdle()
+        val pill = rule.onNodeWithText(label(R.string.action_done)).fetchSemanticsNode()
+        // input tap takes pixels, and boundsInRoot is in pixels: no density conversion here.
+        val centre = pill.boundsInRoot.center
+        val x = centre.x.toInt()
+        val y = centre.y.toInt()
+        println("EDIT-SHEET-FINGER tapping ($x,$y)px")
+        instrumentation.uiAutomation.executeShellCommand("input tap $x $y").close()
+        val closed = runCatching {
+            waitFor("the sheet to close after a finger tap", timeoutMs = 5_000L) {
+                !exists(label(R.string.edit_profile_title))
+            }
+            true
+        }.getOrDefault(false)
+        assertTrue(
+            "a finger tap at ($x,$y)px did not close the sheet: something is over it.\n" +
+                "pill bounds in root: ${pill.boundsInRoot}\n" +
+                "clickable nodes, in draw order:\n" + clickables(),
+            closed,
+        )
+    }
+
     @Test
     fun theLastRowIsInsideTheSheet() {
         openTheSheet()
