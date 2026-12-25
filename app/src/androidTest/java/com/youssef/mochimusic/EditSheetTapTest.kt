@@ -113,6 +113,23 @@ class EditSheetTapTest {
         )
     }
 
+    /** A node's own bounds and every ancestor's, in dp, so a container cannot hide behind a child. */
+    private fun describe(text: String, density: Float): String {
+        val node = runCatching { rule.onNodeWithText(text).fetchSemanticsNode() }.getOrNull()
+            ?: return "no node with text '$text'"
+        val parts = ArrayList<String>()
+        var current: androidx.compose.ui.semantics.SemanticsNode? = node
+        var level = 0
+        while (current != null && level < 12) {
+            val b = current.boundsInRoot
+            parts += "L" + level + "[" + (b.left / density) + "," + (b.top / density) + ".." +
+                (b.right / density) + "," + (b.bottom / density) + "]"
+            current = current.parent
+            level += 1
+        }
+        return parts.joinToString(" ")
+    }
+
     /** Every node that can take a tap, with where it sits. The topmost one wins the touch. */
     private fun clickables(): String {
         val nodes = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
@@ -212,6 +229,11 @@ class EditSheetTapTest {
         // The number goes to logcat as well as to the files: the log is the one thing the probe
         // is guaranteed to get back, and last run the files never left the device.
         println("EDIT-SHEET-BOUNDS " + line)
+        // The bar is drawn over the open sheet, which is visible in the frame: the capsule covers
+        // the sheet's last row. Two numbers say whether it is only the capsule or a full-width
+        // container that swallows taps there, and one more says how far the sheet reaches.
+        println("EDIT-SHEET-BAR " + describe(label(R.string.tab_home), metrics.density))
+        println("EDIT-SHEET-CLICKABLES\n" + clickables())
         for (dir in listOf(external, internal)) {
             if (dir == null) continue
             java.io.File(dir, "edit-sheet-bounds.txt").writeText(line + "\n")
