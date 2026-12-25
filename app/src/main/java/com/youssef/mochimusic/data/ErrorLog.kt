@@ -33,6 +33,17 @@ internal object ErrorLog {
 
     private const val PREFS = "error_reports"
     private const val KEY = "enabled"
+
+    /**
+     * The version whose device line has actually reached the Worker.
+     *
+     * The mark used to be set when the line was written, in the writer, and the send deletes the
+     * whole file on a 2xx. A line written during a launch whose send was already in flight was
+     * deleted with the file while the mark stayed set, so it was never sent for that version -
+     * which is why his phone produced no device line for 0.11.2, 0.11.3 or 0.11.4. The mark
+     * belongs to the delivery, and it is set here, where the 2xx is.
+     */
+    private const val DELIVERED_DEVICE = "device_delivered_version"
     private const val FILE_NAME = "error-log.jsonl"
 
     /** How many entries survive. His number: the last fifty. */
@@ -103,7 +114,20 @@ internal object ErrorLog {
                 .toString()
             synchronized(lock) {
                 val file = File(context.filesDir, FILE_NAME)
-                val kept = (readAll(file) + entry).takeLast(KEEP)
+                var existing = readAll(file)
+                // One device line per version, not one per launch: while it is undelivered it is
+                // written again on every launch, and a file full of them would spend the Worker's
+                // six reports an hour on the same line.
+                if (kind == "device") {
+                    val version = BuildConfig.VERSION_NAME
+                    existing = existing.filterNot { line ->
+                        val json = runCatching { JSONObject(line) }.getOrNull()
+                        json != null &&
+                            json.optString("kind") == "device" &&
+                            json.optString("version") == version
+                    }
+                }
+                val kept = (existing + entry).takeLast(KEEP)
                 file.writeText(kept.joinToString("\n"))
             }
         } catch (ignored: Throwable) {
@@ -121,6 +145,11 @@ internal object ErrorLog {
      */
     private fun stripTrack(message: String): String =
         message.replace(Regex("""\strack=\S+"""), "")
+
+    /** True when the device line for this version has reached the Worker. */
+    fun deviceLineDelivered(context: android.content.Context, version: String): Boolean =
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .getString(DELIVERED_DEVICE, null) == version
 
     /** The entries waiting to go out, oldest first. */
     fun entries(): List<String> {
@@ -169,7 +198,20 @@ internal object ErrorLog {
                 val code = connection.responseCode
                 connection.disconnect()
                 if (code in 200..299) {
+                    // Which device versions this batch actually carried, before the file goes.
+                    val delivered = pending.mapNotNull { line ->
+                        runCatching { JSONObject(line) }.getOrNull()
+                            ?.takeIf { it.optString("kind") == "device" }
+                            ?.optString("version")
+                            ?.takeIf { it.isNotEmpty() }
+                    }.lastOrNull()
                     synchronized(lock) { File(context.filesDir, FILE_NAME).delete() }
+                    if (delivered != null) {
+                        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+                            .edit()
+                            .putString(DELIVERED_DEVICE, delivered)
+                            .apply()
+                    }
                 }
             } catch (ignored: Throwable) {
             }
