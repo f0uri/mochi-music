@@ -216,6 +216,17 @@ internal class ExoMusicPlayer(
     // Injectable so a test can own its own cache folder: media3 allows only one SimpleCache
     // per directory in a process, and two test players would otherwise collide.
     cacheDir: java.io.File = java.io.File(context.applicationContext.cacheDir, "ytmusic-media"),
+    /**
+     * The same resolver the track resolver resolves through, handed in rather than built here.
+     *
+     * It used to be built here while [resolver] built its own, so this one recorded the dead
+     * source on a failure map that the other one never read: the rotation asked the same client
+     * again and his phone showed attempt 1, 2 and 3 all `source=newpipe:VISIONOS`.
+     */
+    private val audioResolver: YouTubeAudioResolver = YouTubeAudioResolver(
+        UrlConnectionHttp(),
+        poTokens = PoTokens(context.applicationContext, UrlConnectionHttp()),
+    ),
 ) : PlayerApi {
 
     private val appContext = context.applicationContext
@@ -239,10 +250,6 @@ internal class ExoMusicPlayer(
         // this one is measured against sets it; WAKELOCK is already in the manifest.
         .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
         .build()
-    private val audioResolver = YouTubeAudioResolver(
-        UrlConnectionHttp(),
-        poTokens = PoTokens(appContext, UrlConnectionHttp()),
-    )
     private val factory = YtMusicPlayerFactory(appContext, audioResolver, cacheDir = cacheDir)
     private var ticker: Job? = null
     /** The resolve in flight, so a newer tap can cancel it rather than race it. */

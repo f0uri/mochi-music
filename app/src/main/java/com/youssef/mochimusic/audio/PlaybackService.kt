@@ -11,6 +11,9 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.youssef.mochimusic.R
+import dev.f0uri.ytmusic.net.UrlConnectionHttp
+import dev.f0uri.ytmusic.playback.PoTokens
+import dev.f0uri.ytmusic.playback.YouTubeAudioResolver
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
@@ -496,10 +499,19 @@ internal object PlaybackHolder {
         // watching can still say what happened.
         PlaybackDiagnostics.attach(context)
         return music ?: synchronized(this) {
-            music ?: ExoMusicPlayer(
-                context.applicationContext,
-                RealTrackResolver(context.applicationContext),
-            ).also { music = it }
+            // One resolver, one failure map. Two of them is what made the rotation invisible:
+            // the player recorded the dead source where the resolver that resolves never looked.
+            music ?: run {
+                val audio = YouTubeAudioResolver(
+                    UrlConnectionHttp(),
+                    poTokens = PoTokens(context.applicationContext, UrlConnectionHttp()),
+                )
+                ExoMusicPlayer(
+                    context.applicationContext,
+                    RealTrackResolver(context.applicationContext, audio = audio),
+                    audioResolver = audio,
+                ).also { music = it }
+            }
         }
     }
 }
