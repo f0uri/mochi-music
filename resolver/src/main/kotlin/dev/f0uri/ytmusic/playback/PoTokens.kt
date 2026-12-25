@@ -35,10 +35,29 @@ import org.json.JSONObject
  * A token is bound to the client that asks for it, which is why the caller names the video and the
  * client separately.
  */
+/**
+ * Where a proof-of-origin token comes from.
+ *
+ * The rule that matters is [everMinted]: until something has minted a token, a stream URL without
+ * one is the best answer there is; from the first mint onwards it is the answer from the clients
+ * that keep getting refused, and the cache must not serve it. A test needs that switch without a
+ * WebView, which is why the minter is an interface and the BotGuard implementation sits behind it.
+ */
+interface PoTokenProvider {
+    /** True once a token has been minted at least once, which is what the cache rule keys on. */
+    val everMinted: Boolean
+
+    /** A token for this video, or null when one cannot be minted right now. */
+    fun token(videoId: String): String?
+
+    /** The visitor id the token was minted for; it travels with the token. */
+    fun visitorData(): String?
+}
+
 class PoTokens(
     context: Context,
     private val http: Http,
-) {
+) : PoTokenProvider {
 
     private val app: Context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -53,15 +72,14 @@ class PoTokens(
     @Volatile private var visitor: String? = null
     @Volatile private var visitorExpiry = 0L
 
-    /** True once a token has been minted at least once, which is what the cache rule keys on. */
-    @Volatile var everMinted: Boolean = false
+    @Volatile override var everMinted: Boolean = false
         private set
 
     /**
      * A token for this video, or null when YouTube's own service cannot be reached or the page
      * cannot run the program. Never throws: the caller reports a tokenless resolution instead.
      */
-    fun token(videoId: String): String? {
+    override fun token(videoId: String): String? {
         cached(videoId)?.let { return it }
         synchronized(gate) {
             cached(videoId)?.let { return it }
@@ -74,7 +92,7 @@ class PoTokens(
     }
 
     /** The visitor id YouTube handed this device, which its apps send back with each request. */
-    fun visitorData(): String? {
+    override fun visitorData(): String? {
         val now = System.currentTimeMillis()
         visitor?.let { if (now < visitorExpiry) return it }
         val answer = requestVisitorData() ?: return null

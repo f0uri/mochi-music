@@ -48,7 +48,7 @@ class YouTubeAudioResolver(
      * rather than built here; with none, the web attempt does not exist and the order is what it
      * was. Every other attempt is untouched by this.
      */
-    private val poTokens: PoTokens? = null,
+    private val poTokens: PoTokenProvider? = null,
 ) : AudioResolver {
 
     init {
