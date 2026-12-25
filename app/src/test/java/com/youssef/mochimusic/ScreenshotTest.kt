@@ -3,6 +3,7 @@ package com.youssef.mochimusic
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.youssef.mochimusic.audio.PlaybackProblem
 import com.youssef.mochimusic.audio.PreviewPlayer
 import com.youssef.mochimusic.auth.PreviewAccount
 import com.youssef.mochimusic.auth.PreviewAuthGateway
@@ -306,6 +307,60 @@ class ScreenshotTest {
             initialTab = 2,
             initialLibraryScroll = 2_000,
             checkUpdates = false,
+        )
+    }
+
+    /**
+     * The two states of the playback problem card, photographed because the difference between
+     * them is the point: a retry where trying again can change the answer, and no control at all
+     * where it cannot. Until now the card drew its retry for all ten problem types, including the
+     * four where the answer is decided, which is the dead control he has called out before.
+     */
+    @Test
+    fun problemRefusedLight() = shoot("34-problem-refused-light") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player().apply { problem = PlaybackProblem.Refused },
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = false, startExpanded = true, checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun problemRefusedDark() = shoot("35-problem-refused-dark") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player().apply { problem = PlaybackProblem.Refused },
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = true, startExpanded = true, checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun problemRegionLight() = shoot("36-problem-region-light") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player().apply { problem = PlaybackProblem.RegionBlocked },
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = false, startExpanded = true, checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun problemRegionDark() = shoot("37-problem-region-dark") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player().apply { problem = PlaybackProblem.RegionBlocked },
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = true, startExpanded = true, checkUpdates = false,
         )
     }
 }
