@@ -1,3 +1,19 @@
+# Mochi Music 0.11.2 (version code 20)
+
+## Playback
+
+- A failed play is now recorded per source. When a track refuses, the app writes which source refused, what it answered and how many were tried, so a failure is diagnosable instead of a shrug.
+- The retry now rotates for real. The source that refused is excluded from the next attempt instead of being asked again, which is what made a retry fail the same way as the first try.
+- The attempt count counts sources tried, not user retries.
+
+## The failure card
+
+- The retry control appears only where a retry can help. A track that is unavailable, region-locked, paid-only or not found now shows the reason and no button, instead of offering a control that reproduces the same answer.
+- A refusal keeps its control and says what it does: Try another source.
+- The action is drawn in the normal text colour rather than the accent, because the accent measures 2.3:1 on that glass. The accent itself is unchanged everywhere else in the app.
+
+---
+
 # Mochi Music 0.11.1
 
 Error reports no longer carry what you were listening to, and the app now says plainly what it sends.
