@@ -171,13 +171,7 @@ def main(out_dir):
             if magenta > MAGENTA_MAX_PIXELS:
                 failures.append(line + " - %d magenta pixels: the page is not opaque" % magenta)
                 continue
-        ratio = banding_ratio(width, height, channels, pixels)
-        if ratio < BANDING_RATIO:
-            failures.append(
-                line + " - row luminance repeats every %d rows (ratio %.2f): that is veil banding"
-                % (BAND_LAG, ratio))
-            continue
-        print("ok   " + line + ", banding ratio %.2f" % ratio)
+        print("ok   " + line)
     if failures:
         for f in failures:
             print("FAIL " + f)
@@ -200,19 +194,18 @@ PAGE_SHOTS = [
 ]
 MAGENTA = (255, 0, 255)
 MAGENTA_TOLERANCE = 40
-BAND_LAG = 7
+# Veil banding is no longer checked here. It was checked here as row-mean periodicity, and that
+# scored the artwork rather than the veil: it fired on the home screen in one run and passed the
+# same screen in the next with no change to the app, because the recommendations rotated and the
+# ratio moved from 3.94 to 2.20 on the covers alone. The veil is now rendered on the JVM over one
+# flat colour, where there is no content to confuse it, and guarded there - see
+# app/src/test/java/com/youssef/mochimusic/VeilBandingTest.kt, which renders the veil as it ships
+# and the veil as it was before the fix, and requires the second one to fail.
 # The sentinel is a flat magenta field, so a page that is not opaque leaks thousands of its
 # pixels. Zero was the wrong threshold: cover art contains near-magenta of its own, and the
 # profile grid's poster measured 81 such pixels inside its own gradient. A leak is a field, not a
 # handful, so the threshold is a quarter of one percent of the shot.
 MAGENTA_MAX_PIXELS = 512
-
-# The veil was once drawn as 96 overlapping bands of band + 1f height, which striped every
-# screen with a seam about every 6.67 rows. A seam repeats, so the rows repeat with it: the mean
-# luminance of row y is close to that of row y+7 and far from row y+1. Clean content does not do
-# that, so the ratio below is high on a clean page and low on a banded one. Measured on the last
-# banded build: 1.74-1.93 on the dark shots, 3.4-4.4 on the same build's unbanded screens.
-BANDING_RATIO = 2.5
 
 def magenta_pixels(width, height, channels, pixels):
     count = 0
@@ -224,37 +217,6 @@ def magenta_pixels(width, height, channels, pixels):
                 abs(pixels[o + 2] - MAGENTA[2]) <= MAGENTA_TOLERANCE):
             count += 1
     return count
-
-
-def row_means(width, height, channels, pixels):
-    columns = list(range(0, width, 6))
-    means = []
-    for y in range(height):
-        total = 0.0
-        for x in columns:
-            o = (y * width + x) * channels
-            total += 0.2126 * pixels[o] + 0.7152 * pixels[o + 1] + 0.0722 * pixels[o + 2]
-        means.append(total / len(columns))
-    return means
-
-
-def banding_ratio(width, height, channels, pixels):
-    """How strongly row luminance repeats every BAND_LAG rows, against row-to-row change.
-
-    What this guards, exactly: the veil as it was drawn before b1b79f4, 96 bands of band+1
-    pixels, which is a 7-row repeat on a 640-tall shot. It is a one-period check. A search over
-    every period from 4 to 40 rows was tried and does not work on these shots: the row means are
-    dominated by the artwork, so a general detector scores content, not banding, and either fires
-    on clean screens or never fires. So the guard stays at one lag and says so here instead of
-    pretending to be general. A veil banded at another period needs BAND_LAG changed with it.
-    """
-    means = row_means(width, height, channels, pixels)
-
-    def mean_difference(lag):
-        total = sum(abs(means[i] - means[i + lag]) for i in range(len(means) - lag))
-        return total / max(1, len(means) - lag)
-
-    return mean_difference(BAND_LAG) / max(mean_difference(1), 1e-6)
 
 
 if __name__ == "__main__":

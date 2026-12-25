@@ -16,6 +16,47 @@ permissions:
   contents: read
 
 jobs:
+  # The veil is a full-screen gradient, and it was once painted as 96 bands whose seams were
+  # painted twice - visible striping on every screen. That used to be checked on the emulator
+  # screenshots, which was the wrong place: the row means of a photograph of album art score the
+  # album art, and the check fired on the home screen in one run and passed the same screen in the
+  # next because the recommendations had rotated. The veil is rendered on the JVM over one flat
+  # colour instead, where the only structure in the frame is the veil, and this job is a gate: the
+  # test renders the veil as it ships, which must be clean, and the veil as it was before the fix,
+  # which must be caught.
+  veil:
+    name: veil banding (JVM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 36
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Render the veil and check it for seams
+        run: |
+          chmod +x gradlew
+          ok=0
+          for attempt in 1 2 3; do
+            if ./gradlew :app:testDebugUnitTest --tests '*VeilBandingTest*' --stacktrace; then ok=1; break; fi
+            echo "veil attempt $attempt failed (the android-all fetch is flaky on CI), retrying"
+            sleep 20
+          done
+          test "$ok" = 1
+
   playback-gate:
     name: playback gate (emulator)
     runs-on: ubuntu-latest
