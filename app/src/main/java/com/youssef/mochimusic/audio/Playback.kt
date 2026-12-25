@@ -393,7 +393,13 @@ internal class ExoMusicPlayer(
                 val code = httpCodeIn(error)
                 val reason = error.cause
                 problem = when {
-                    code == 403 || code == 410 -> PlaybackProblem.Expired
+                    // 410 is gone, and a link that is gone is what "expired" means. 403 is not:
+                    // his record from 12:31 today carried urlAgeMs=14059 and urlExpiresInMs=21584316
+                    // - a fourteen-second-old URL with six hours left - and the app called it
+                    // expired. That label sent two people looking at URL lifetime for a day, and
+                    // the refusal it actually was is already a problem type of its own.
+                    code == 410 -> PlaybackProblem.Expired
+                    code == 403 -> PlaybackProblem.Refused
                     code == 429 -> PlaybackProblem.RateLimited
                     // A server that answered and refused is not a broken connection.
                     code != null && code >= 400 -> PlaybackProblem.Refused
@@ -424,7 +430,14 @@ internal class ExoMusicPlayer(
                         "body=${refusalBody(error)} " +
                         "cause=${error::class.java.simpleName}",
                 )
-                if (problem == PlaybackProblem.Expired && failing != null && refreshedTrackId != failing) {
+                // Both of these are answered by asking again with a fresh resolution: a dead
+                // link because the URL is stale, a refusal because the retry names the client
+                // that minted it and the resolver skips that client. The condition is deliberately
+                // tied to the two problem types rather than to "anything retryable": if the
+                // classification above changes and this does not, the retry stops happening in
+                // silence, which is worse than the mislabel was.
+                val refreshable = problem == PlaybackProblem.Expired || problem == PlaybackProblem.Refused
+                if (refreshable && failing != null && refreshedTrackId != failing) {
                     refreshedTrackId = failing
                     scope.launch {
                         val track = current ?: return@launch

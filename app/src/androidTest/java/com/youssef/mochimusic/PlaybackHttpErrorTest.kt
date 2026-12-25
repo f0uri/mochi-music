@@ -58,9 +58,16 @@ class PlaybackHttpErrorTest {
         return null
     }
 
-    private fun playerAgainst(url: String, cache: String): ExoMusicPlayer {
+    private fun playerAgainst(
+        url: String,
+        cache: String,
+        resolutions: java.util.concurrent.atomic.AtomicInteger? = null,
+    ): ExoMusicPlayer {
         val resolver = object : TrackResolver {
-            override suspend fun resolve(track: Track): ResolvedAudio = audio(track, url)
+            override suspend fun resolve(track: Track): ResolvedAudio {
+                resolutions?.incrementAndGet()
+                return audio(track, url)
+            }
         }
         lateinit var player: ExoMusicPlayer
         instrumentation.runOnMainSync {
@@ -86,19 +93,33 @@ class PlaybackHttpErrorTest {
     }
 
     @Test
-    fun aDeadStreamUrlAsksForAFreshOne() {
+    fun a403OnAFreshUrlIsARefusalAndStillAsksForAFreshOne() {
         val server = StatusServer(403)
-        val player = playerAgainst("http://127.0.0.1:" + server.port + "/audio.m4a", "http-cache-403")
-        val track = Track("http-403", "Expired", "Gate", "Gate", 6_000L, 1)
+        val resolutions = java.util.concurrent.atomic.AtomicInteger()
+        val player = playerAgainst(
+            "http://127.0.0.1:" + server.port + "/audio.m4a",
+            "http-cache-403",
+            resolutions,
+        )
+        val track = Track("http-403", "Refused", "Gate", "Gate", 6_000L, 1)
         instrumentation.runOnMainSync { player.play(track, listOf(track), "HttpError") }
 
-        // 403 means the link went stale, which the player answers by resolving once more. The
-        // fake resolver hands back the same dead URL, so the end state is the same verdict.
+        // A 403 is a refusal, not an expiry: his own record had a fourteen-second-old URL with
+        // six hours left on it. The verdict and the retry are two different lines, and this test
+        // holds both: the card must say refused, and the player must still resolve again so the
+        // retry can name a different client.
         val problem = waitForProblem(player)
         assertEquals(
-            "a 403 on the audio URL was shown as a connection failure",
-            PlaybackProblem.Expired,
+            "a 403 on the audio URL was shown as an expiry",
+            PlaybackProblem.Refused,
             problem,
+        )
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (System.currentTimeMillis() < deadline && resolutions.get() < 2) Thread.sleep(50)
+        assertEquals(
+            "a 403 did not trigger a fresh resolution, so the retry never asked anyone else",
+            2,
+            resolutions.get(),
         )
         server.close()
     }
