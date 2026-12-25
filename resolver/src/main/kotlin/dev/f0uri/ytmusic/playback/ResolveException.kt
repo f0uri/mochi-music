@@ -3,11 +3,38 @@ package dev.f0uri.ytmusic.playback
 import dev.f0uri.ytmusic.model.MatchCandidate
 
 /**
+ * One client's answer, kept instead of swallowed.
+ *
+ * The resolver asks several clients in turn and used to keep only the first failure, so a refusal
+ * that never produced a URL reached the phone as one card with nothing written down: no client
+ * named, no status, no body, and the app's own line said source=? because no audio had been
+ * resolved. This is what makes that record possible - the failure carries the answers.
+ */
+data class ClientAttempt(
+    /** The same label that ends up on [ResolvedAudio.source], so a record names a real client. */
+    val label: String,
+    /** A short kind, never a sentence: "http 403", "botgate", "no-audio". */
+    val status: String,
+    /** The client's own words, if it had any. Sanitized where it is written, not here. */
+    val detail: String = "",
+)
+
+/**
  * Every failure the resolver can hand the UI, mapped from what YouTube actually returned.
  * The app shows a different message for each of these, so they are not collapsed into one
  * generic error.
  */
 sealed class ResolveException(message: String, cause: Throwable? = null) : Exception(message, cause) {
+
+    /**
+     * Every client that was asked, in the order it was asked, before this failure was raised.
+     *
+     * Empty for a failure that never reached the client loop. Set once, by the resolver, on the
+     * failure it finally throws: the type of the exception stays the same so the app's mapping
+     * from type to message is untouched, and the record rides along with it.
+     */
+    var attempts: List<ClientAttempt> = emptyList()
+        internal set
 
     /** "Sign in to confirm you're not a bot" - IP reputation, not a broken video. */
     class BotGate(val detail: String) : ResolveException(
@@ -56,4 +83,10 @@ sealed class ResolveException(message: String, cause: Throwable? = null) : Excep
     class Unknown(val detail: String, cause: Throwable? = null) : ResolveException(
         "Unexpected resolver failure: $detail", cause
     )
+}
+
+/** Attach the answers this failure was built from. Internal: only the resolver sets them. */
+internal fun ResolveException.withAttempts(tried: List<ClientAttempt>): ResolveException {
+    attempts = tried
+    return this
 }

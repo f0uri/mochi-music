@@ -329,15 +329,34 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
         PlaybackProblem.NoMatch -> stringResource(R.string.playback_nomatch)
         PlaybackProblem.Other -> stringResource(R.string.playback_other)
     }
+    // The retry is only offered where it can change the answer. For a track that is region-locked,
+    // paid-only, gone or unmatched, the same question gets the same reply, and a control that
+    // cannot work is the dead-control pattern he has called out before. Those four keep the
+    // sentence and lose the button: the card says what is true and stops.
     com.youssef.mochimusic.components.GlassCard(Modifier.fillMaxWidth(), corner = 14.dp) {
         Row(
             Modifier
-                .clickable(interactionSource = source, indication = null) { tap.tap(); onRetry() }
+                .then(
+                    if (problem.retryable) {
+                        Modifier.clickable(interactionSource = source, indication = null) {
+                            tap.tap()
+                            onRetry()
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text, style = TrackMetaStyle, color = scheme.onSurface, modifier = Modifier.weight(1f))
-            Text(stringResource(R.string.retry), style = TrackMetaStyle, color = scheme.primary)
+            if (problem.retryable) {
+                Text(
+                    stringResource(problem.retryLabelRes),
+                    style = TrackMetaStyle,
+                    color = scheme.primary,
+                )
+            }
         }
     }
 }

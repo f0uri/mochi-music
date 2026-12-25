@@ -88,9 +88,12 @@ class YouTubeAudioResolver(
     }
 
     override fun resolveVideo(videoId: String, policy: StreamPolicy): ResolvedAudio {
-        cache.get(videoId)?.let { return it }
-
         val failed = failuresFor(videoId)
+        // A client has refused this video, so the cached URL - which came from a client we no
+        // longer trust - does not get to answer first. Serving it was the other half of why the
+        // rotation looked dead: the failure was recorded and the cache spoke over it.
+        if (failed.isEmpty()) cache.get(videoId)?.let { return it }
+
         var order = attempts().filter { it.label !in failed }
         if (order.isEmpty()) {
             // Every source has refused this video at least once. Asking the whole order again is
@@ -102,6 +105,9 @@ class YouTubeAudioResolver(
         }
 
         var firstFailure: ResolveException? = null
+        // What every client answered, in order. The first failure alone was not enough: it named
+        // one client, and a rotation that asked three of them looked like a single refusal.
+        val tried = ArrayList<ClientAttempt>()
 
         for (attempt in order) {
             try {
@@ -115,6 +121,7 @@ class YouTubeAudioResolver(
                 )
             } catch (t: Throwable) {
                 val mapped = mapError(t)
+                tried += ClientAttempt(attempt.label, statusOf(mapped), mapped.message.orEmpty())
                 // A refusal belongs to the client that got it, not to the video. Remembering it
                 // is what makes the next attempt ask a different client instead of replaying the
                 // same order and minting the same refusal again - which is exactly what the log
@@ -132,7 +139,10 @@ class YouTubeAudioResolver(
             }
         }
 
-        throw firstFailure ?: ResolveException.Network("No source produced a stream for $videoId")
+        // The failure carries every answer that led to it, so the app can write one line per
+        // client instead of a card with nothing behind it.
+        throw (firstFailure ?: ResolveException.Network("No source produced a stream for $videoId"))
+            .withAttempts(tried)
     }
 
     override fun refresh(videoId: String, policy: StreamPolicy): ResolvedAudio {
@@ -330,6 +340,24 @@ class YouTubeAudioResolver(
         listOf(track.artistName, track.title).filter { it.isNotBlank() }.joinToString(" ")
 
     private fun trackKey(track: Track): String = "deezer:${track.id}"
+
+    /**
+     * A short kind for the record, not a sentence. The app shows its own words; this only has to
+     * be enough to tell one client's refusal from another's in a log line.
+     */
+    private fun statusOf(e: ResolveException): String = when (e) {
+        is ResolveException.Http -> "http ${e.code}"
+        is ResolveException.BotGate -> "botgate"
+        is ResolveException.RateLimited -> "rate-limited"
+        is ResolveException.RegionBlocked -> "region"
+        is ResolveException.PaidOnly -> "paid-only"
+        is ResolveException.Unavailable -> "unavailable"
+        is ResolveException.AgeRestricted -> "age-restricted"
+        is ResolveException.NoAudioStreams -> "no-audio"
+        is ResolveException.Network -> "network"
+        is ResolveException.LowConfidence -> "no-match"
+        else -> e::class.java.simpleName
+    }
 
     private fun mapError(t: Throwable): ResolveException {
         if (t is ResolveException) return t

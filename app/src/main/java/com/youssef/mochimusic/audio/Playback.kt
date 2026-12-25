@@ -11,6 +11,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import com.youssef.mochimusic.R
 import com.youssef.mochimusic.Track
 import dev.f0uri.ytmusic.catalog.DeezerCatalog
 import dev.f0uri.ytmusic.exo.YtMusicPlayerFactory
@@ -124,7 +125,28 @@ internal enum class PlaybackProblem {
     RegionBlocked,
     PaidOnly,
     NoMatch,
-    Other,
+    Other;
+
+    /**
+     * Whether trying again can produce a different answer.
+     *
+     * The card used to draw its retry for all ten of these, including the four where the answer is
+     * decided and a retry only reproduces it: a dead control, which he has called out before. A
+     * refusal is retryable because the retry asks a different client for the URL - that is the
+     * rotation, and it is the one case where the same track can play on the second ask.
+     */
+    val retryable: Boolean
+        get() = when (this) {
+            Network, RateLimited, BotGate, Expired, Refused, Other -> true
+            Unavailable, RegionBlocked, PaidOnly, NoMatch -> false
+        }
+
+    /**
+     * What the control says. A refusal is not "try the same thing again": it is a different client
+     * that gets asked, and the label has to be honest about that.
+     */
+    val retryLabelRes: Int
+        get() = if (this == Refused) R.string.try_another_source else R.string.retry
 }
 
 /**
@@ -232,6 +254,37 @@ internal class ExoMusicPlayer(
         private set
     /** Resolved URLs kept per track while they are still valid, so a replay does not re-resolve. */
     private val resolvedByTrack = mutableMapOf<String, ResolvedAudio>()
+
+    /**
+     * How many times this track has been tried, across resolution and playback.
+     *
+     * The record used to compare the track id with the last retried one, so it could only ever say
+     * 1 or 2: his phone showed four entries on one track reading 1, 2, 2, 2 while three clients
+     * were asked. A count says how many things were tried, which is the number that tells you
+     * whether the rotation is moving.
+     */
+    private val attemptsByTrack = mutableMapOf<String, Int>()
+
+    /**
+     * Tell the resolver which client minted the URL that just failed.
+     *
+     * This used to read the dead resolution out of [resolvedByTrack], and the parallel probe
+     * removes that entry - so when the probe got there first, no failure was recorded, the cache
+     * kept the URL, and the retry asked the same client again. His phone showed exactly that:
+     * four entries on one track, every one of them source=newpipe:VISIONOS. The audio that failed
+     * is in hand at both call sites, so it is named directly instead of looked up.
+     */
+    private fun noteDeadSource(trackId: String, dead: ResolvedAudio?) {
+        if (dead == null) return
+        audioResolver.noteFailure(dead.videoId, dead.source)
+        resolvedByTrack.remove(trackId)
+    }
+
+    private fun nextAttempt(trackId: String): Int {
+        val n = (attemptsByTrack[trackId] ?: 0) + 1
+        attemptsByTrack[trackId] = n
+        return n
+    }
 
     override var queue by mutableStateOf<List<Track>>(emptyList())
         private set
@@ -361,7 +414,7 @@ internal class ExoMusicPlayer(
                 // Which attempt this is. A second failure on the same track reads as a retry
                 // rather than as a duplicate of the first, which is what the log showed: two
                 // identical lines five seconds apart with no way to tell them apart.
-                val attempt = if (failing != null && refreshedTrackId == failing) 2 else 1
+                val attempt = failing?.let { nextAttempt(it) } ?: 0
                 ErrorLog.record(
                     "playback",
                     "problem=$problem code=$code track=$failing attempt=$attempt " +
@@ -387,9 +440,7 @@ internal class ExoMusicPlayer(
                         // The source that minted the dead URL is named, so the retry asks a
                         // different client instead of replaying the same order: a client-level
                         // rejection would otherwise produce the same refusal every time.
-                        resolvedByTrack.remove(track.id)?.let { dead ->
-                            audioResolver.noteFailure(dead.videoId, dead.source)
-                        }
+                        noteDeadSource(track.id, audio)
                         problem = null
                         play(track, queue, sourceName, startAtMs = resumeAt)
                     }
@@ -485,6 +536,11 @@ internal class ExoMusicPlayer(
                 // track that was playing fine.
                 if (current?.id != track.id) return@launch
                 if (audio == null) {
+                    // Until now this path wrote nothing at all. A rotation could ask every client,
+                    // be refused by all of them, and the phone kept no record: the card said the
+                    // track could not be played and the log said nothing, which is how an evening
+                    // gets spent guessing. One line per client, in the order they were asked.
+                    recordResolution(track, failure)
                     failedTracks.add(track.id)
                     val next = nextUntried(track)
                     if (next != null) {
@@ -570,6 +626,40 @@ internal class ExoMusicPlayer(
     }
 
     /** One place that decides which failure the screen shows. */
+    /**
+     * What every client answered, one line each, for a resolve that never produced a URL.
+     *
+     * The label is the same string that would have ended up as the source, so a record from this
+     * path reads like one from playback. The detail is the client's own message, sanitized the way
+     * a refusal body is: a resolver message can carry a URL, and a URL to the track is the one
+     * thing that must not leave the phone.
+     */
+    private fun recordResolution(track: Track, failure: Throwable?) {
+        val resolve = generateSequence(failure) { it.cause }
+            .filterIsInstance<ResolveException>()
+            .firstOrNull { it.attempts.isNotEmpty() }
+        val tried = resolve?.attempts.orEmpty()
+        if (tried.isEmpty()) {
+            ErrorLog.record(
+                "resolve",
+                "problem=${problemFor(failure)} track=${track.id} attempt=1 source=? " +
+                    "body=${refusalBody(failure)} " +
+                    "cause=${failure?.let { it::class.java.simpleName } ?: "-"}",
+            )
+            return
+        }
+        // The counter continues from the number of clients that were actually asked.
+        attemptsByTrack[track.id] = tried.size
+        tried.forEachIndexed { index, attempt ->
+            ErrorLog.record(
+                "resolve",
+                "problem=${problemFor(failure)} track=${track.id} attempt=${index + 1} " +
+                    "source=${attempt.label} status=${attempt.status} " +
+                    "body=${sanitizeBody(attempt.detail)}",
+            )
+        }
+    }
+
     private fun problemFor(error: Throwable?): PlaybackProblem = when (error) {
         is ResolveException.BotGate -> PlaybackProblem.BotGate
         is ResolveException.RateLimited -> PlaybackProblem.RateLimited
@@ -706,7 +796,7 @@ internal class ExoMusicPlayer(
             val retried = refreshedTrackId == trackId
             ErrorLog.record(
                 "playback",
-                "problem=Refused code=${probe.code} track=$trackId attempt=${if (retried) 2 else 1} " +
+                "problem=Refused code=${probe.code} track=$trackId attempt=${nextAttempt(trackId)} " +
                     "source=${audio.source} pot=${audio.url.contains("pot=")} " +
                     "cpn=${audio.url.contains("cpn=")} body=$body cause=probe",
             )
@@ -717,9 +807,7 @@ internal class ExoMusicPlayer(
                 return@launch
             }
             refreshedTrackId = trackId
-            resolvedByTrack.remove(trackId)?.let { dead ->
-                audioResolver.noteFailure(dead.videoId, dead.source)
-            }
+            noteDeadSource(trackId, audio)
             problem = null
             val track = current ?: return@launch
             play(track, queue, sourceName, startAtMs = startAtMs)
