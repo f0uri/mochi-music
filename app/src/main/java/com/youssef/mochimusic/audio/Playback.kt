@@ -824,9 +824,10 @@ internal class ExoMusicPlayer(
             // would take a timeout to say what the probe already knows.
             runCatching { exo.stop() }
             val retried = refreshedTrackId == trackId
+            val attempt = nextAttempt(trackId)
             ErrorLog.record(
                 "playback",
-                "problem=Refused code=${probe.code} track=$trackId attempt=${nextAttempt(trackId)} " +
+                "problem=Refused code=${probe.code} track=$trackId attempt=$attempt " +
                     "source=${audio.source} pot=${audio.url.contains("pot=")} " +
                     "cpn=${audio.url.contains("cpn=")} body=$body cause=probe",
             )
@@ -839,6 +840,14 @@ internal class ExoMusicPlayer(
             refreshedTrackId = trackId
             noteDeadSource(trackId, audio)
             problem = null
+            // The recovery side of the record. Without it "the retry worked" and "the retry never
+            // ran" both leave one line behind, which is exactly what his phone showed: two
+            // refusals twelve minutes apart, both at attempt 1, and no way to tell them apart.
+            PlaybackDiagnostics.record("retry | rotating from=${audio.source} attempt=$attempt")
+            ErrorLog.record(
+                "playback",
+                "retry | rotating from=${audio.source} attempt=$attempt track=$trackId",
+            )
             val track = current ?: return@launch
             play(track, queue, sourceName, startAtMs = startAtMs)
         }

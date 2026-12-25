@@ -49,6 +49,15 @@ class YouTubeAudioResolver(
      * was. Every other attempt is untouched by this.
      */
     private val poTokens: PoTokenProvider? = null,
+    /**
+     * Where a failure that would otherwise vanish goes.
+     *
+     * The store recorded failures and nothing else, so "the retry worked" and "the retry never
+     * ran" looked identical from his phone: both produced one line. A mint that failed and fell
+     * back was worse - it produced no line at all. These notes are the recovery side of the
+     * record, written through the app's own diagnostics so they land beside the failures.
+     */
+    private val note: ((String) -> Unit)? = null,
 ) : AudioResolver {
 
     init {
@@ -122,6 +131,12 @@ class YouTubeAudioResolver(
                     ?: throw ResolveException.NoAudioStreams(
                         "${attempt.label} returned ${source.candidates.size} audio streams"
                     )
+                if (tried.isNotEmpty()) {
+                    note?.invoke(
+                        "resolved | " + attempt.label + " after=" + tried.size +
+                            " refusals from=" + tried.joinToString(",") { it.label },
+                    )
+                }
                 return store(
                     videoId, chosen, source.title, source.uploader, source.durationSec, 1.0, emptyList()
                 )
@@ -238,7 +253,12 @@ class YouTubeAudioResolver(
     private fun viaToken(id: String): Source {
         val tokens = poTokens ?: throw ResolveException.Network("no token minter")
         val token = tokens.token(id)
-            ?: throw ResolveException.BotGate("no proof-of-origin token could be minted")
+        if (token == null) {
+            // Recorded here, where it happens. Caught by resolveVideo and added to `tried`, then
+            // thrown away when a later client succeeds - which is why a failed mint left no trace.
+            note?.invoke("mint | failed reason=no token for " + id)
+            throw ResolveException.BotGate("no proof-of-origin token could be minted")
+        }
         val result = innertube.player(id, InnertubeClient.WEB, token, tokens.visitorData())
         return Source(
             result.audio.map { candidate ->

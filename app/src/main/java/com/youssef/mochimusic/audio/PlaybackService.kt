@@ -11,6 +11,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.youssef.mochimusic.R
+import com.youssef.mochimusic.data.ErrorLog
 import dev.f0uri.ytmusic.net.UrlConnectionHttp
 import dev.f0uri.ytmusic.playback.PoTokens
 import dev.f0uri.ytmusic.playback.YouTubeAudioResolver
@@ -505,6 +506,12 @@ internal object PlaybackHolder {
                 val audio = YouTubeAudioResolver(
                     UrlConnectionHttp(),
                     poTokens = PoTokens(context.applicationContext, UrlConnectionHttp()),
+                    // The resolver's recovery side - a mint that failed, a resolve that succeeded
+                    // after refusals - goes where the failures go, or it is invisible from a phone.
+                    note = { line ->
+                        PlaybackDiagnostics.record(line)
+                        ErrorLog.record("playback", line)
+                    },
                 )
                 ExoMusicPlayer(
                     context.applicationContext,
