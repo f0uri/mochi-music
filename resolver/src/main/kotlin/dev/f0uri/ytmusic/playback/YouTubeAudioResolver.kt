@@ -280,6 +280,17 @@ class YouTubeAudioResolver(
         if (!url.contains("googlevideo.com")) return StreamProbe(-1)
         return try {
             val res = http.probe(url, mapOf("Range" to lastByteRange(url), "Accept-Encoding" to "identity"))
+            if (res.code >= 400) {
+                // Both ranges on a refusal, because the two readings of a 403 are very different:
+                // a first byte that answers 206 while the tail answers 403 is a refused token,
+                // which is the whole reason this probe exists; 403 on both is a URL that was
+                // never going to play, and the old probe was passing it. One extra byte, only
+                // when there is a refusal to explain.
+                val first = runCatching {
+                    http.probe(url, mapOf("Range" to "bytes=0-1", "Accept-Encoding" to "identity")).code
+                }.getOrDefault(-1)
+                return StreamProbe(res.code, "tail=${res.code} first=$first")
+            }
             // 206 is what a range request should answer, and what googlevideo answers. A 200
             // means the server ignored the range: the URL is alive and will still play, so the
             // caller accepts it, because refusing it would break a working track over a
