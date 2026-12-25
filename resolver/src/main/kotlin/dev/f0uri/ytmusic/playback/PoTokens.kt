@@ -52,6 +52,12 @@ interface PoTokenProvider {
 
     /** The visitor id the token was minted for; it travels with the token. */
     fun visitorData(): String?
+
+    /**
+     * Throw this video's token away. A 403 on a URL the token produced is the token being
+     * refused, and asking again with it would get the same answer.
+     */
+    fun invalidate(videoId: String)
 }
 
 class PoTokens(
@@ -92,6 +98,10 @@ class PoTokens(
     }
 
     /** The visitor id YouTube handed this device, which its apps send back with each request. */
+    override fun invalidate(videoId: String) {
+        minted.remove(videoId)
+    }
+
     override fun visitorData(): String? {
         val now = System.currentTimeMillis()
         visitor?.let { if (now < visitorExpiry) return it }

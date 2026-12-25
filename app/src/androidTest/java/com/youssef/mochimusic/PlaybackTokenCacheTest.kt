@@ -66,12 +66,28 @@ class PlaybackTokenCacheTest {
 
     private class FakeMinter(override val everMinted: Boolean) : PoTokenProvider {
         val asked = ArrayList<String>()
+        val invalidated = ArrayList<String>()
         override fun token(videoId: String): String? {
             asked += videoId
             return "TEST-TOKEN"
         }
 
         override fun visitorData(): String? = "TEST-VISITOR"
+        override fun invalidate(videoId: String) {
+            invalidated += videoId
+        }
+    }
+
+    /** Answers with a chosen status and keeps the headers it was asked with. */
+    private class AnsweringHttp(private val code: Int) : Http {
+        val ranges = ArrayList<String>()
+        override fun get(url: String, headers: Map<String, String>) = answer(headers)
+        override fun post(url: String, body: ByteArray, headers: Map<String, String>) = answer(headers)
+        override fun probe(url: String, headers: Map<String, String>) = answer(headers)
+        private fun answer(headers: Map<String, String>): HttpResult {
+            headers["Range"]?.let { ranges += it }
+            return HttpResult(code, "", "", emptyMap(), "")
+        }
     }
 
     // ------------------------------------------------------------ the rule itself
@@ -138,6 +154,49 @@ class PlaybackTokenCacheTest {
             null
         }
         assertNotEquals("the cached tokenless URL was served with a minter present", entry, served)
+    }
+
+    // ------------------------------------------------------------ the probe's range
+
+    @Test
+    fun theProbeAsksForTheLastByteNotTheFirst() {
+        // A rejected token still serves the first megabyte, so the first byte answers 206 for a
+        // token that is being refused. The tail is what tells the truth.
+        val http = AnsweringHttp(206)
+        val resolver = YouTubeAudioResolver(http = http, cache = ResolutionCache(), poTokens = null)
+
+        val probe = resolver.probeStream(
+            "https://rr1.googlevideo.com/videoplayback?expire=1&clen=1000&itag=251",
+        )
+
+        assertEquals(206, probe.code)
+        assertEquals(
+            "the probe asked for the wrong bytes: a rejected token still serves the first megabyte",
+            "bytes=999-",
+            http.ranges.firstOrNull(),
+        )
+    }
+
+    @Test
+    fun theProbeFallsBackToASuffixRangeWhenTheLengthIsNotInTheUrl() {
+        val http = AnsweringHttp(206)
+        val resolver = YouTubeAudioResolver(http = http, cache = ResolutionCache(), poTokens = null)
+
+        resolver.probeStream("https://rr1.googlevideo.com/videoplayback?expire=1&itag=251")
+
+        assertEquals("bytes=-1", http.ranges.firstOrNull())
+    }
+
+    @Test
+    fun aRefusedTailByteComesBackAsARefusal() {
+        val http = AnsweringHttp(403)
+        val resolver = YouTubeAudioResolver(http = http, cache = ResolutionCache(), poTokens = null)
+
+        val probe = resolver.probeStream(
+            "https://rr1.googlevideo.com/videoplayback?expire=1&clen=1000&itag=251",
+        )
+
+        assertEquals("a refused tail byte must reach the player as a refusal", 403, probe.code)
     }
 
     @Test

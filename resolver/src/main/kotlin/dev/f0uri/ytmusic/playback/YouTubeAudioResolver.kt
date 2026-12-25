@@ -136,6 +136,15 @@ class YouTubeAudioResolver(
                     (mapped is ResolveException.Http && mapped.code in 400..499)
                 ) {
                     failed.add(attempt.label)
+                    // A 403 on a URL this token produced is the token being refused, not the
+                    // client being unlucky. Keeping it would have the retry ask with the same
+                    // rejected token and get the same answer, which is what NeriPlayer calls out
+                    // as the thing to invalidate.
+                    if (attempt.label == "innertube:${InnertubeClient.WEB.name}" &&
+                        mapped is ResolveException.Http && mapped.code == 403
+                    ) {
+                        poTokens?.invalidate(videoId)
+                    }
                 }
                 if (firstFailure is ResolveException.BotGate && mapped is ResolveException.BotGate) {
                     firstFailure = mapped // keep the newest bot-gate detail
@@ -199,7 +208,16 @@ class YouTubeAudioResolver(
 
     private fun attempts(): List<Attempt> {
         val order = ArrayList<Attempt>(4)
-        // NewPipe Extractor owns signature and `n` descrambling, so it goes first.
+        // The token attempt goes first when a token can be minted. FreeTube's fix for the same
+        // 403 is exactly this rule - do not use a player response that was fetched without a
+        // token - and NeriPlayer's is its mirror: the URL a tokenless fetch produces is the one
+        // googlevideo refuses. Leading with a tokenless VISIONOS fetch and minting only as a
+        // fourth resort is how this build produced `source=newpipe:VISIONOS pot=false` on a URL
+        // eight seconds old.
+        if (poTokens != null) {
+            order += Attempt("innertube:${InnertubeClient.WEB.name}") { id -> viaToken(id) }
+        }
+        // NewPipe Extractor owns signature and `n` descrambling, so it comes next.
         order += Attempt("newpipe:VISIONOS") { id -> viaNewPipe(id) }
         // Then raw InnerTube, which needs neither, in the order that was measured to work.
         order += Attempt("innertube:${InnertubeClient.ANDROID_VR.name}") { id ->
@@ -210,24 +228,25 @@ class YouTubeAudioResolver(
             val result = innertube.player(id, InnertubeClient.VISIONOS)
             Source(result.audio, "", "", 0L)
         }
-        // The web client, which is the one that takes a proof-of-origin token. It only exists
-        // when a token can be minted here: without one YouTube refuses this client outright, and
-        // an attempt that can only be refused is noise in the report.
-        if (poTokens != null) {
-            order += Attempt("innertube:${InnertubeClient.WEB.name}") { id ->
-                val token = poTokens.token(id)
-                    ?: throw ResolveException.BotGate("no proof-of-origin token could be minted")
-                val result = innertube.player(id, InnertubeClient.WEB, token, poTokens.visitorData())
-                Source(
-                    result.audio.map { candidate ->
-                        if (candidate.url.contains(POT_PARAM)) candidate
-                        else candidate.copy(url = candidate.url + POT_PARAM + token)
-                    },
-                    "", "", 0L
-                )
-            }
-        }
         return order
+    }
+
+    /**
+     * The web client with a proof-of-origin token bound to this video. It is the only attempt that
+     * can produce a URL YouTube will serve past its first megabyte, which is why it goes first.
+     */
+    private fun viaToken(id: String): Source {
+        val tokens = poTokens ?: throw ResolveException.Network("no token minter")
+        val token = tokens.token(id)
+            ?: throw ResolveException.BotGate("no proof-of-origin token could be minted")
+        val result = innertube.player(id, InnertubeClient.WEB, token, tokens.visitorData())
+        return Source(
+            result.audio.map { candidate ->
+                if (candidate.url.contains(POT_PARAM)) candidate
+                else candidate.copy(url = candidate.url + POT_PARAM + token)
+            },
+            "", "", 0L
+        )
     }
 
     /** True once a token can be minted: from then on a tokenless URL is not a cache hit. */
@@ -240,7 +259,14 @@ class YouTubeAudioResolver(
         failedSources.computeIfAbsent(videoId) { java.util.concurrent.ConcurrentHashMap.newKeySet<String>() }
 
     /**
-     * Ask the stream URL for two bytes.
+     * Ask the stream URL for its **last** byte.
+     *
+     * The first byte is the wrong question. When googlevideo rejects a proof-of-origin token it
+     * still serves roughly the first megabyte and refuses everything past it, so a `bytes=0-1`
+     * probe answers 206 for a token that is being rejected - which is what this probe used to ask,
+     * and why the app called URLs alive right up to the moment the player asked for a later range
+     * and got a 403. The tail byte answers 403 for a rejected token and 206 for an accepted one
+     * (measured 5 of 5 against real reads in NeriPlayer's write-up, PR #855).
      *
      * A 403 on the first request of a URL that was just minted is the signature of the client
      * being refused, not of an old URL. The player runs this beside its own preparation and
@@ -253,7 +279,7 @@ class YouTubeAudioResolver(
     override fun probeStream(url: String): StreamProbe {
         if (!url.contains("googlevideo.com")) return StreamProbe(-1)
         return try {
-            val res = http.probe(url, mapOf("Range" to "bytes=0-1", "Accept-Encoding" to "identity"))
+            val res = http.probe(url, mapOf("Range" to lastByteRange(url), "Accept-Encoding" to "identity"))
             // 206 is what a range request should answer, and what googlevideo answers. A 200
             // means the server ignored the range: the URL is alive and will still play, so the
             // caller accepts it, because refusing it would break a working track over a
@@ -262,6 +288,15 @@ class YouTubeAudioResolver(
         } catch (t: Throwable) {
             StreamProbe(-1)
         }
+    }
+
+    /**
+     * The range that asks for the last byte. googlevideo URLs carry `clen`, the content length, so
+     * the last byte has an address; without it, a suffix range asks the same question.
+     */
+    private fun lastByteRange(url: String): String {
+        val length = CLEN.find(url)?.groupValues?.get(1)?.toLongOrNull()
+        return if (length != null && length > 0) "bytes=${length - 1}-" else "bytes=-1"
     }
 
     private fun viaNewPipe(videoId: String): Source {
@@ -429,6 +464,7 @@ class YouTubeAudioResolver(
         private const val POT_PARAM = "&pot="
         private val ITAG_KBPS = mapOf(139 to 48, 140 to 128, 249 to 50, 250 to 70, 251 to 160)
         private val EXPIRY = Regex("[?&]expire=(\\d+)")
+        private val CLEN = Regex("[?&]clen=(\\d+)")
         private val VIDEO_ID = Regex("(?:v=|youtu\\.be/|/shorts/|/embed/)([A-Za-z0-9_-]{11})")
         @Volatile private var initialized = false
     }
