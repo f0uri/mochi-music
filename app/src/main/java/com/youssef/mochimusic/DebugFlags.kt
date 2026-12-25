@@ -54,6 +54,13 @@ internal object DebugFlags {
      */
     var openEditProfile: Boolean = false
 
+    /**
+     * Debug builds only: render with a different accent, so a change to it can be compared in
+     * pictures instead of argued about in hex. Pair is (light, dark) as ARGB ints. Null in every
+     * release run, and the shipped accent is what the theme falls back to.
+     */
+    var accentOverride: Pair<Int, Int>? = null
+
     /** Debug builds only: open the language sheet on launch, for the same reason. */
     var openLanguage: Boolean = false
 

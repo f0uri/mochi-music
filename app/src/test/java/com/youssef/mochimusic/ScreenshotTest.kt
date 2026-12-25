@@ -363,4 +363,68 @@ class ScreenshotTest {
             dark = true, startExpanded = true, checkUpdates = false,
         )
     }
+
+    /**
+     * The same two screens with the alternative accent, so the choice can be made by looking
+     * rather than by reading hex. Nothing else changes between these and 34/35 and 01/02: same
+     * screen, same content, same theme, only the blue moves. Light #0056B2, dark #5CABFF, both at
+     * the shipped hue of 211 degrees.
+     */
+    @Test
+    fun problemRefusedLightAlt() = withAccent("38-problem-refused-light-alt") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player().apply { problem = PlaybackProblem.Refused },
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = false, startExpanded = true, checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun problemRefusedDarkAlt() = withAccent("39-problem-refused-dark-alt") {
+        MusicApp(
+            skipEntry = true,
+            player = Fixtures.player().apply { problem = PlaybackProblem.Refused },
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks),
+            dark = true, startExpanded = true, checkUpdates = false,
+        )
+    }
+
+    @Test
+    fun homeLightAlt() = withAccent("40-home-light-alt") {
+        MusicApp(
+            skipEntry = true, player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = false, checkUpdates = false)
+    }
+
+    @Test
+    fun homeDarkAlt() = withAccent("41-home-dark-alt") {
+        MusicApp(
+            skipEntry = true, player = Fixtures.player(),
+            initialHome = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.home),
+            initialSearch = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.search),
+            initialLiked = com.youssef.mochimusic.data.Loadable.Ready(Fixtures.tracks), dark = true, checkUpdates = false)
+    }
+
+    /** Renders with the alternative accent, then puts the shipped one back. */
+    private fun withAccent(name: String, content: @Composable () -> Unit) {
+        DebugFlags.accentOverride = AltLight to AltDark
+        try {
+            shoot(name, content)
+        } finally {
+            DebugFlags.accentOverride = null
+        }
+    }
+
+    private companion object {
+        /** The alternative accent: the shipped hue, darkened for light and lightened for dark. */
+        const val AltLight = 0xFF0056B2.toInt()
+        const val AltDark = 0xFF5CABFF.toInt()
+    }
 }

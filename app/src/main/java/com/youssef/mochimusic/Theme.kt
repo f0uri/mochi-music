@@ -150,7 +150,9 @@ internal val TimeStyle = TextStyle(
  * generated them, because the sheet's page is the artwork wash rather than a flat colour.
  */
 private fun sheetColorScheme(isDark: Boolean): MochiColorScheme {
-    val accent = if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    val accent = DebugFlags.accentOverride
+        ?.let { Color(if (isDark) it.second else it.first) }
+        ?: if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
     val label = if (isDark) Color(0xFFFFFFFF) else Color(0xFF0A0A0C)
     val label2 = if (isDark) Color(0xFFEBEBF5).copy(alpha = 0.62f) else Color(0xFF3C3C43).copy(alpha = 0.62f)
     val hair = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
