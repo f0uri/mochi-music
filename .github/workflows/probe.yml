@@ -71,7 +71,7 @@ jobs:
             # with "No compose hierarchies found in the app" and the device log shows
             # GrantPermissionsActivity starting one second after MainActivity. Grant it first.
             adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"; RC=$?; mkdir -p probe-out; adb logcat -d -v threadtime > probe-out/logcat.txt || true; adb exec-out screencap -p > probe-out/after-tests.png || true; adb shell dumpsys activity activities > probe-out/activities.txt 2>&1 || true; adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true; ls -la probe-out || true; cat probe-out/edit-sheet-bounds.txt || true; echo "probe exit $RC"; exit $RC
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"; RC=$?; mkdir -p probe-out; adb logcat -d -v threadtime > probe-out/logcat.txt || true; adb exec-out screencap -p > probe-out/after-tests.png || true; adb shell dumpsys activity activities > probe-out/activities.txt 2>&1 || true; adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true; adb exec-out run-as com.youssef.mochimusic cat files/edit-sheet-bounds.txt > probe-out/edit-sheet-bounds.txt 2>/dev/null || true; adb exec-out run-as com.youssef.mochimusic cat files/edit-sheet-35.png > probe-out/edit-sheet-35.png 2>/dev/null || true; ls -la probe-out || true; cat probe-out/edit-sheet-bounds.txt || true; echo "probe exit $RC"; exit $RC
 
       - uses: actions/upload-artifact@v4
         if: always()

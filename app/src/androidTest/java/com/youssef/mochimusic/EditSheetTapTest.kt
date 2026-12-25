@@ -173,10 +173,20 @@ class EditSheetTapTest {
         rule.waitForIdle()
         Thread.sleep(800)
         val shot = instrumentation.uiAutomation.takeScreenshot()
-        val dir = context.getExternalFilesDir(null)
-        val file = java.io.File(dir, "edit-sheet-" + android.os.Build.VERSION.SDK_INT + ".png")
-        file.outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-        assertTrue("no screenshot written", file.length() > 0)
+        // Two places on purpose: the external files dir is the obvious one and adb could not stat
+        // it on API 35, and the internal dir is reachable with run-as, which is how the probe pulls
+        // the frame now.
+        val external = context.getExternalFilesDir(null)
+        val internal = context.filesDir
+        val name = "edit-sheet-" + android.os.Build.VERSION.SDK_INT + ".png"
+        var written = 0L
+        for (dir in listOf(external, internal)) {
+            if (dir == null) continue
+            val file = java.io.File(dir, name)
+            file.outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            written = maxOf(written, file.length())
+        }
+        assertTrue("no screenshot written", written > 0)
         val handle = rule.onAllNodesWithText("@", substring = true)
         val count = handle.fetchSemanticsNodes().size
         assertTrue("no handle row on the sheet", count > 0)
@@ -185,15 +195,20 @@ class EditSheetTapTest {
         val heightDp = metrics.heightPixels / metrics.density
         // Reported, not asserted: the point of this probe is the number and the picture, and a
         // hard assertion here would decide the question before the parent has seen it.
-        java.io.File(dir, "edit-sheet-bounds.txt").writeText(
-            "sdk=" + android.os.Build.VERSION.SDK_INT +
-                " screen=" + metrics.widthPixels + "x" + metrics.heightPixels +
-                " density=" + metrics.density + " (" + heightDp + "dp tall)" +
-                " handleRowBottom=" + bounds.bottom.value + "dp" +
-                " sheetTitleTop=" +
-                (rule.onNodeWithText(label(R.string.edit_profile_title))
-                    .fetchSemanticsNode().boundsInRoot.top / metrics.density) + "dp\n",
-        )
+        val line = "sdk=" + android.os.Build.VERSION.SDK_INT +
+            " screen=" + metrics.widthPixels + "x" + metrics.heightPixels +
+            " density=" + metrics.density + " (" + heightDp + "dp tall)" +
+            " handleRowBottom=" + bounds.bottom.value + "dp" +
+            " sheetTitleTop=" +
+            (rule.onNodeWithText(label(R.string.edit_profile_title))
+                .fetchSemanticsNode().boundsInRoot.top / metrics.density) + "dp"
+        // The number goes to logcat as well as to the files: the log is the one thing the probe
+        // is guaranteed to get back, and last run the files never left the device.
+        println("EDIT-SHEET-BOUNDS " + line)
+        for (dir in listOf(external, internal)) {
+            if (dir == null) continue
+            java.io.File(dir, "edit-sheet-bounds.txt").writeText(line + "\n")
+        }
     }
 
     private fun resumedActivity(): android.app.Activity? {
