@@ -127,7 +127,7 @@ class VeilBandingTest {
      * divided by the band count - the same bug is a 7-row repeat on a short phone and a 20-row one
      * here.
      */
-    private fun seamPeriod(bitmap: Bitmap): Seams? {
+    private fun inspect(bitmap: Bitmap): Inspection {
         val means = rowLuminance(bitmap)
         val spikes = ArrayList<Int>()
         var strongest = 0.0
@@ -140,12 +140,13 @@ class VeilBandingTest {
                 strongest = maxOf(strongest, spike)
             }
         }
-        if (spikes.size < MIN_SEAMS) return null
+        if (spikes.size < MIN_SEAMS) return Inspection(spikes.size, strongest, null)
         val gaps = (1 until spikes.size).map { spikes[it] - spikes[it - 1] }
         val period = gaps.sorted()[gaps.size / 2]
         val agreeing = gaps.count { abs(it - period) <= 1 }
-        if (agreeing.toDouble() / gaps.size < GAP_CONSISTENCY) return null
-        return Seams(period, spikes.size, strongest)
+        val seams = if (agreeing.toDouble() / gaps.size < GAP_CONSISTENCY) null
+        else Seams(period, spikes.size, strongest)
+        return Inspection(spikes.size, strongest, seams)
     }
 
     private data class Seams(val period: Int, val count: Int, val amplitude: Double) {
@@ -153,26 +154,48 @@ class VeilBandingTest {
             "period $period, $count seams, strongest %.2f luminance units".format(amplitude)
     }
 
+    /**
+     * What the guard saw, whether or not it called it banding. Written to
+     * build/outputs/veil-report.txt so the job log carries the numbers: a green tick with no
+     * measurement behind it is the same thing this guard replaced.
+     */
+    private data class Inspection(val spikes: Int, val strongest: Double, val seams: Seams?) {
+        override fun toString(): String =
+            "$spikes rows stand out from both neighbours, strongest %.2f units, %s".format(
+                strongest,
+                seams?.let { "banded at $it" } ?: "no repeating interval",
+            )
+    }
+
+    private fun record(line: String) {
+        val file = java.io.File("build/outputs/veil-report.txt")
+        file.parentFile?.mkdirs()
+        file.appendText(line + "\n")
+    }
+
     @Test
     fun lightVeilHasNoSeams() {
-        val seams = seamPeriod(clean(LightVeil))
-        assertNull("light veil is banded: $seams", seams)
+        val seen = inspect(clean(LightVeil))
+        record("light veil as it ships: $seen")
+        assertNull("light veil is banded: ${seen.seams}", seen.seams)
     }
 
     @Test
     fun darkVeilHasNoSeams() {
-        val seams = seamPeriod(clean(DarkVeil))
-        assertNull("dark veil is banded: $seams", seams)
+        val seen = inspect(clean(DarkVeil))
+        record("dark veil as it ships: $seen")
+        assertNull("dark veil is banded: ${seen.seams}", seen.seams)
     }
 
     @Test
     fun theGuardCatchesTheBandedVeil() {
         for ((name, veil) in listOf("light" to LightVeil, "dark" to DarkVeil)) {
-            val seams = seamPeriod(banded(veil))
-            assertTrue("$name banded veil read as clean: the guard is blind", seams != null)
+            val seen = inspect(banded(veil))
+            record("$name veil as it was before the fix: $seen")
+            assertTrue("$name banded veil read as clean: the guard is blind", seen.seams != null)
             assertTrue(
-                "$name banded veil caught at $seams, expected a period near ${height / 96}",
-                abs(seams!!.period - height / 96) <= 2,
+                "$name banded veil caught at ${seen.seams}, expected a period near ${height / 96}",
+                abs(seen.seams!!.period - height / 96) <= 2,
             )
         }
     }
