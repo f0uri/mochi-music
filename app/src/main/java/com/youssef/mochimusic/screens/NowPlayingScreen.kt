@@ -334,28 +334,38 @@ private fun PlaybackProblemCard(problem: PlaybackProblem, onRetry: () -> Unit) {
     // cannot work is the dead-control pattern he has called out before. Those four keep the
     // sentence and lose the button: the card says what is true and stops.
     com.youssef.mochimusic.components.GlassCard(Modifier.fillMaxWidth(), corner = 14.dp) {
-        Row(
-            Modifier
-                .then(
-                    if (problem.retryable) {
-                        Modifier.clickable(interactionSource = source, indication = null) {
+        // One column, two rows: the sentence gets the whole width, and the action sits under it
+        // rather than beside it. Inline, the sentence wrapped around the link and orphaned its last
+        // word, so a sentence read as a broken label.
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                text,
+                style = TrackMetaStyle,
+                color = scheme.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+            )
+            if (problem.retryable) {
+                com.youssef.mochimusic.components.Divider(
+                    Modifier.padding(horizontal = 12.dp),
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(interactionSource = source, indication = null) {
                             tap.tap()
                             onRetry()
                         }
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text, style = TrackMetaStyle, color = scheme.onSurface, modifier = Modifier.weight(1f))
-            if (problem.retryable) {
-                Text(
-                    stringResource(problem.retryLabelRes),
-                    style = TrackMetaStyle,
-                    color = scheme.primary,
-                )
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(problem.retryLabelRes),
+                        style = TrackMetaStyle,
+                        color = scheme.primary,
+                    )
+                }
             }
         }
     }
