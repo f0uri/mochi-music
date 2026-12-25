@@ -66,19 +66,12 @@ jobs:
           script: |
             chmod +x gradlew
             ./gradlew :app:installDebug || true
-            RC=0
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}" || RC=$?
-            # Whatever the tests said, take the device's own account of the run: the last time
-            # the activity never came up, the gradle log could not say whether it crashed.
-            mkdir -p probe-out
-            adb logcat -d -v threadtime > probe-out/logcat.txt || true
-            adb exec-out screencap -p > probe-out/after-tests.png || true
-            adb shell dumpsys activity activities > probe-out/activities.txt 2>&1 || true
-            adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true
-            ls -la probe-out || true
-            cat probe-out/edit-sheet-bounds.txt || true
-            echo "probe exit $RC"
-            exit $RC
+            # The app asks for POST_NOTIFICATIONS at launch. On API 35 the system dialog came up
+            # over MainActivity and the Compose rule found no hierarchy at all: four tests failed
+            # with "No compose hierarchies found in the app" and the device log shows
+            # GrantPermissionsActivity starting one second after MainActivity. Grant it first.
+            adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"; RC=$?; mkdir -p probe-out; adb logcat -d -v threadtime > probe-out/logcat.txt || true; adb exec-out screencap -p > probe-out/after-tests.png || true; adb shell dumpsys activity activities > probe-out/activities.txt 2>&1 || true; adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true; ls -la probe-out || true; cat probe-out/edit-sheet-bounds.txt || true; echo "probe exit $RC"; exit $RC
 
       - uses: actions/upload-artifact@v4
         if: always()
