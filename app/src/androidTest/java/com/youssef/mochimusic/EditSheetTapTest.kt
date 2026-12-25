@@ -190,8 +190,9 @@ class EditSheetTapTest {
                 " screen=" + metrics.widthPixels + "x" + metrics.heightPixels +
                 " density=" + metrics.density + " (" + heightDp + "dp tall)" +
                 " handleRowBottom=" + bounds.bottom.value + "dp" +
-                " sheetTitleTop=" + rule.onNodeWithText(label(R.string.edit_profile_title))
-                    .fetchSemanticsNode().boundsInRoot.top.value + "dp\n",
+                " sheetTitleTop=" +
+                (rule.onNodeWithText(label(R.string.edit_profile_title))
+                    .fetchSemanticsNode().boundsInRoot.top / metrics.density) + "dp\n",
         )
     }
 
