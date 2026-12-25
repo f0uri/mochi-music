@@ -162,6 +162,39 @@ class EditSheetTapTest {
         )
     }
 
+    /**
+     * The frame the parent needs beside his: the sheet at his screen size, so the question "does
+     * its bottom edge land inside the screen" is answered by pixels rather than by reasoning about
+     * insets. Written to the app's external files dir, which the probe workflow pulls.
+     */
+    @Test
+    fun theSheetAtHisSize() {
+        openTheSheet()
+        rule.waitForIdle()
+        Thread.sleep(800)
+        val shot = instrumentation.uiAutomation.takeScreenshot()
+        val dir = context.getExternalFilesDir(null)
+        val file = java.io.File(dir, "edit-sheet-" + android.os.Build.VERSION.SDK_INT + ".png")
+        file.outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue("no screenshot written", file.length() > 0)
+        val handle = rule.onAllNodesWithText("@", substring = true)
+        val count = handle.fetchSemanticsNodes().size
+        assertTrue("no handle row on the sheet", count > 0)
+        val bounds = handle[count - 1].getUnclippedBoundsInRoot()
+        val metrics = rule.activity.resources.displayMetrics
+        val heightDp = metrics.heightPixels / metrics.density
+        // Reported, not asserted: the point of this probe is the number and the picture, and a
+        // hard assertion here would decide the question before the parent has seen it.
+        java.io.File(dir, "edit-sheet-bounds.txt").writeText(
+            "sdk=" + android.os.Build.VERSION.SDK_INT +
+                " screen=" + metrics.widthPixels + "x" + metrics.heightPixels +
+                " density=" + metrics.density + " (" + heightDp + "dp tall)" +
+                " handleRowBottom=" + bounds.bottom.value + "dp" +
+                " sheetTitleTop=" + rule.onNodeWithText(label(R.string.edit_profile_title))
+                    .fetchSemanticsNode().boundsInRoot.top.value + "dp\n",
+        )
+    }
+
     private fun resumedActivity(): android.app.Activity? {
         var found: android.app.Activity? = null
         val latch = CountDownLatch(1)

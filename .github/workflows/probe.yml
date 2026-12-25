@@ -1,0 +1,85 @@
+name: probe
+
+# A dispatch-only probe for the edit-profile sheet on Android 15.
+#
+# The gate's emulator is API 34. His phone is sdk 35, and the frame he sent shows the sheet's
+# bottom running past the screen edge with no bottom corner - which API 34 does not do. So the
+# question "does the sheet's bottom land inside the screen on 15, and does its last row stay
+# tappable" needs an Android 15 image, and this workflow is only that: it installs the debug APK,
+# runs the one probe class at his screen size, and pulls the screenshot and the measured bounds
+# back as an artifact.
+#
+# It changes nothing and publishes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Instrumented class to run'
+        required: false
+        default: 'com.youssef.mochimusic.EditSheetTapTest'
+      api:
+        description: 'Emulator API level'
+        required: false
+        default: '35'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: probe (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 36
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the probe on API ${{ inputs.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: |
+            chmod +x gradlew
+            ./gradlew :app:installDebug
+            ./gradlew :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"
+            RC=$?
+            mkdir -p probe-out
+            adb shell run-as com.youssef.mochimusic ls files || true
+            adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true
+            ls -la probe-out || true
+            cat probe-out/edit-sheet-bounds.txt || true
+            echo "probe exit $RC"
+            exit $RC
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-frames
+          path: probe-out/
+          if-no-files-found: warn
