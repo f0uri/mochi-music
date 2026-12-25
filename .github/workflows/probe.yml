@@ -65,10 +65,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             chmod +x gradlew
-            ./gradlew :app:installDebug
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"
-            RC=$?
+            ./gradlew :app:installDebug || true
+            RC=0
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}" || RC=$?
+            # Whatever the tests said, take the device's own account of the run: the last time
+            # the activity never came up, the gradle log could not say whether it crashed.
             mkdir -p probe-out
+            adb logcat -d -v threadtime > probe-out/logcat.txt || true
+            adb exec-out screencap -p > probe-out/after-tests.png || true
+            adb shell dumpsys activity activities > probe-out/activities.txt 2>&1 || true
             adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true
             ls -la probe-out || true
             cat probe-out/edit-sheet-bounds.txt || true
