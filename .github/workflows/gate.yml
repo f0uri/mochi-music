@@ -57,6 +57,11 @@ jobs:
           done
           test "$ok" = 1
 
+      - name: What the guard measured
+        if: always()
+        run: |
+          cat app/build/outputs/veil-report.txt || cat build/outputs/veil-report.txt || echo "no veil report written"
+
   playback-gate:
     name: playback gate (emulator)
     runs-on: ubuntu-latest
