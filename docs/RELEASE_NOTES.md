@@ -1,3 +1,16 @@
+# Mochi Music 0.11.3 (version code 21)
+
+## Playback
+
+- A 403 is now named for what it is: a refusal, not an expiry. The label said the stream had expired when the URL was seconds old with six hours left on it, which sent anyone reading it looking in the wrong place.
+- The refresh follows the refusal. The retry used to be gated on the expiry label, so moving the label alone would have removed the only thing that asked for a fresh URL. Both move together, and a test holds them together: a 403 on a fresh URL still asks for a fresh one.
+- A new path tries the web client with a proof-of-origin token minted on the phone. Every refusal recorded so far carried `pot=false`: the clients that were asked never sent a token, and rotating between them could never produce one. This build mints one and asks the client that accepts it.
+- The cache no longer serves a URL that carries no token once a token can be minted, so the new path is not hidden behind the old answer for the life of the URL.
+
+## Not known yet
+
+- The token path has not run on a real network yet. It may work, it may be refused, it may not mint at all. The next playback log entry names which.
+
 # Mochi Music 0.11.2 (version code 20)
 
 ## Playback
