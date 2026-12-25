@@ -127,17 +127,19 @@ class EditSheetTapTest {
     fun thePictureButtonOpensThePicker() {
         openTheSheet()
         rule.onNodeWithText(label(R.string.edit_profile_change_cover)).performClick()
-        // The picker is a separate activity. If the tap never reaches the button, the app stays
-        // the resumed activity and this fails with the reason in the message.
+        // The picker is another app's activity - com.google.android.providers.media.module - and
+        // ActivityLifecycleMonitorRegistry only knows about activities in this process, so asking
+        // it made this test fail while the picker was on screen. The device knows what is in front.
+        val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
         val deadline = System.currentTimeMillis() + 10_000L
         while (System.currentTimeMillis() < deadline) {
-            val resumed = resumedActivity()
-            if (resumed != null && resumed !is MainActivity) return
+            val front = runCatching { device.currentPackageName }.getOrNull()
+            if (front != null && front != "com.youssef.mochimusic") return
             Thread.sleep(200)
         }
         throw AssertionError(
             "tapping '${label(R.string.edit_profile_change_cover)}' did not open the picker: " +
-                "the app is still the resumed activity",
+                "the app is still in front",
         )
     }
 
