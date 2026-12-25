@@ -66,8 +66,7 @@ jobs:
           script: |
             chmod +x gradlew
             ./gradlew :app:installDebug
-            ./gradlew :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"
             RC=$?
             mkdir -p probe-out
             adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true
