@@ -58,13 +58,41 @@ internal object PlaybackDiagnostics {
             as? android.app.ActivityManager
         runCatching { manager?.getMemoryInfo(info) }
         val mb = 1024L * 1024L
+        // The window the app is actually drawn into, not the panel: the difference is the system
+        // bars, and it is the number a sheet's anchor is measured against. He has no computer and
+        // cannot run `wm size`, so these five fields are how his device's geometry reaches us: an
+        // emulator at "his size" disagrees with his phone about where the edit sheet sits, and no
+        // amount of probing here can settle that.
+        val metrics = context.resources.displayMetrics
+        var wPx = metrics.widthPixels
+        var hPx = metrics.heightPixels
+        var navInset = -1
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            runCatching {
+                val wm = context.getSystemService(android.view.WindowManager::class.java)
+                val windowMetrics = wm?.currentWindowMetrics
+                windowMetrics?.bounds?.let { bounds ->
+                    wPx = bounds.width()
+                    hPx = bounds.height()
+                }
+                windowMetrics?.windowInsets?.let { insets ->
+                    navInset = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+                }
+            }
+        }
+        val density = if (metrics.density > 0f) metrics.density else 1f
         return "sdk=" + android.os.Build.VERSION.SDK_INT +
             " model=" + android.os.Build.MODEL.replace(' ', '_') +
             " device=" + android.os.Build.DEVICE.replace(' ', '_') +
             " totalMb=" + (info.totalMem / mb) +
             " availMb=" + (info.availMem / mb) +
             " heapMaxMb=" + (Runtime.getRuntime().maxMemory() / mb) +
-            " lowRam=" + (manager?.isLowRamDevice ?: false)
+            " lowRam=" + (manager?.isLowRamDevice ?: false) +
+            " screenPx=" + wPx + "x" + hPx +
+            " density=" + density +
+            " dp=" + (wPx / density).toInt() + "x" + (hPx / density).toInt() +
+            " navInsetBottomPx=" + navInset +
+            " fontScale=" + context.resources.configuration.fontScale
     }
 
     @Synchronized
