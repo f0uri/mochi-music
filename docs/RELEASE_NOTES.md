@@ -5,6 +5,7 @@
 - A source that has already refused a track is no longer asked again. The retry moves to a different source, so a retry asks a different question instead of repeating the one that just failed.
 - The app now asks for a stream with a proof-of-origin token before it asks for one without. That is the request YouTube serves past the first megabyte, which is where a tokenless URL stops.
 - A refused URL is caught before it reaches the player, instead of a minute into the track.
+- If a source refuses, the app tries a different one once. If that fails too, it tells you why instead of pretending it is still loading.
 - The record says which source answered each attempt, so a retry that moves is visible as a changed `source=` rather than a number.
 
 ## Not known yet
