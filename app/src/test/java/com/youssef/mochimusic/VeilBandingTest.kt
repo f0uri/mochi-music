@@ -4,7 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
@@ -71,13 +72,12 @@ class VeilBandingTest {
 
     private fun render(paint: DrawScope.() -> Unit): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
         // One flat colour under the veil, so the only structure in the frame is the veil itself.
-        canvas.drawColor(0xFF808080.toInt())
+        Canvas(bitmap).drawColor(0xFF808080.toInt())
         CanvasDrawScope().draw(
             density = Density(1f),
             layoutDirection = LayoutDirection.Ltr,
-            canvas = canvas.asComposeCanvas(),
+            canvas = ComposeCanvas(bitmap.asImageBitmap()),
             size = Size(width.toFloat(), height.toFloat()),
             block = paint,
         )
