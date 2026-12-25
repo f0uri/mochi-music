@@ -4,7 +4,7 @@ on:
   # Every push, not only a hand dispatch: a head whose emulator tests never ran must not look
   # green. A reviewer caught two heads in a row with no gate on them at all.
   push:
-    branches: [resolver]
+    branches: [resolver, glass-rebase]
   workflow_dispatch:
     inputs:
       only_tests:

@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [main, resolver]
+    branches: [main, resolver, glass-rebase]
   workflow_dispatch:
 
 permissions:
