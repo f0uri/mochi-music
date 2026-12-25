@@ -65,13 +65,25 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             chmod +x gradlew
-            ./gradlew :app:installDebug || true
-            # The app asks for POST_NOTIFICATIONS at launch. On API 35 the system dialog came up
-            # over MainActivity and the Compose rule found no hierarchy at all: four tests failed
-            # with "No compose hierarchies found in the app" and the device log shows
-            # GrantPermissionsActivity starting one second after MainActivity. Grant it first.
+            # Built and installed by hand rather than through connectedDebugAndroidTest, because
+            # that task uninstalls the app when it finishes: the frame and the bounds file were
+            # written and then wiped before adb could pull them, and run-as said "unknown package".
+            # Leaving the app installed is the whole point of this script.
+            ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest || exit 1
+            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm grant com.youssef.mochimusic android.permission.POST_NOTIFICATIONS || true
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="${{ inputs.tests }}"; RC=$?; mkdir -p probe-out; adb logcat -d -v threadtime > probe-out/logcat.txt || true; adb exec-out screencap -p > probe-out/after-tests.png || true; adb shell dumpsys activity activities > probe-out/activities.txt 2>&1 || true; adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true; adb exec-out run-as com.youssef.mochimusic cat files/edit-sheet-bounds.txt > probe-out/edit-sheet-bounds.txt 2>/dev/null || true; adb exec-out run-as com.youssef.mochimusic cat files/edit-sheet-35.png > probe-out/edit-sheet-35.png 2>/dev/null || true; ls -la probe-out || true; cat probe-out/edit-sheet-bounds.txt || true; echo "probe exit $RC"; exit $RC
+            mkdir -p probe-out
+            adb shell am instrument -w -e class "${{ inputs.tests }}" com.youssef.mochimusic.test/androidx.test.runner.AndroidJUnitRunner > probe-out/instrument.txt 2>&1
+            adb logcat -d -v threadtime > probe-out/logcat.txt || true
+            adb exec-out screencap -p > probe-out/after-tests.png || true
+            adb shell dumpsys activity activities > probe-out/activities.txt 2>&1 || true
+            adb pull /sdcard/Android/data/com.youssef.mochimusic/files/ probe-out/ || true
+            ls -la probe-out || true
+            cat probe-out/edit-sheet-bounds.txt || true
+            tail -30 probe-out/instrument.txt || true
+            if grep -q "FAILURES\|INSTRUMENTATION_FAILED\|INSTRUMENTATION_STATUS_CODE: -2" probe-out/instrument.txt; then echo "probe exit 1"; exit 1; fi
+            echo "probe exit 0"; exit 0
 
       - uses: actions/upload-artifact@v4
         if: always()
