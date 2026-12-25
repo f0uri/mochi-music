@@ -1,0 +1,210 @@
+package com.youssef.mochimusic
+
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * His words: "الازرار في تعديل الحساب مكايستجبوش" - the buttons in the edit-profile sheet do not
+ * respond to taps.
+ *
+ * This reproduces his screen rather than the emulator's: 720x1600 at density 320 is 360x800dp,
+ * which is what the TECNO KM6 reports, and it is shorter and narrower than the emulator's default
+ * profile. The sheet is opened in Arabic, with the badge and the emoji in the name, because that is
+ * the content in his screenshot.
+ *
+ * Three questions, asked separately so the answer cannot be ambiguous:
+ * 1. does a tap reach the sheet's top row at all (the Done pill),
+ * 2. does a tap on one of the two picture buttons reach the picker,
+ * 3. is the sheet's last row reachable by scrolling, or is the content laid out past its bounds.
+ */
+@RunWith(AndroidJUnit4::class)
+class EditSheetTapTest {
+
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val context get() = instrumentation.targetContext
+
+    /** His phone's screen, set before the activity launches. */
+    @get:Rule(order = 0)
+    val phone: org.junit.rules.ExternalResource = object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            shell("wm size 720x1600")
+            shell("wm density 320")
+            DebugFlags.previewAccount = true
+            DebugFlags.openEditProfile = true
+            // The content in his frame: a name with the droplet, and the mark.
+            DebugFlags.previewDisplayName = "Youssef Mansouri \uD83D\uDCA7"
+            DebugFlags.previewVerified = true
+            LocaleStore.write(context, LocaleStore.ARABIC)
+        }
+
+        override fun after() {
+            DebugFlags.previewAccount = false
+            DebugFlags.openEditProfile = false
+            DebugFlags.previewDisplayName = null
+            DebugFlags.previewVerified = false
+            LocaleStore.write(context, LocaleStore.ENGLISH)
+            shell("wm size reset")
+            shell("wm density reset")
+        }
+    }
+
+    @get:Rule(order = 1)
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun shell(command: String) {
+        val out = java.io.FileOutputStream("/dev/null")
+        instrumentation.uiAutomation.executeShellCommand(command).use { fd ->
+            java.io.FileInputStream(fd.fileDescriptor).copyTo(out)
+        }
+    }
+
+    private fun label(id: Int) = rule.activity.getString(id)
+
+    private fun exists(text: String): Boolean =
+        rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(what: String, timeoutMs: Long = 12_000L, block: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            if (block()) return
+            Thread.sleep(150)
+        }
+        throw AssertionError("timed out waiting for $what")
+    }
+
+    private fun openTheSheet() {
+        waitFor("the edit sheet to open") { exists(label(R.string.edit_profile_title)) }
+    }
+
+    @Test
+    fun theDonePillClosesTheSheet() {
+        openTheSheet()
+        val pill = rule.onNodeWithText(label(R.string.action_done)).fetchSemanticsNode()
+        rule.onNodeWithText(label(R.string.action_done)).performClick()
+        val closed = runCatching {
+            waitFor("the sheet to close after Done", timeoutMs = 4_000L) {
+                !exists(label(R.string.edit_profile_title))
+            }
+            true
+        }.getOrDefault(false)
+        assertTrue(
+            "the Done tap did not close the sheet.\n" +
+                "pill bounds in root: ${pill.boundsInRoot}\n" +
+                "clickable nodes, in draw order:\n" + clickables(),
+            closed,
+        )
+    }
+
+    /** Every node that can take a tap, with where it sits. The topmost one wins the touch. */
+    private fun clickables(): String {
+        val nodes = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        return nodes.joinToString("\n") { node ->
+            val text = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+                ?.joinToString(" ") { it.text }
+            "  ${node.boundsInRoot}  ${text ?: "(no text)"}"
+        }
+    }
+
+    @Test
+    fun thePictureButtonOpensThePicker() {
+        openTheSheet()
+        rule.onNodeWithText(label(R.string.edit_profile_change_cover)).performClick()
+        // The picker is a separate activity. If the tap never reaches the button, the app stays
+        // the resumed activity and this fails with the reason in the message.
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (System.currentTimeMillis() < deadline) {
+            val resumed = resumedActivity()
+            if (resumed != null && resumed !is MainActivity) return
+            Thread.sleep(200)
+        }
+        throw AssertionError(
+            "tapping '${label(R.string.edit_profile_change_cover)}' did not open the picker: " +
+                "the app is still the resumed activity",
+        )
+    }
+
+    @Test
+    fun theLastRowIsInsideTheSheet() {
+        openTheSheet()
+        // The handle row is the sheet's last line. It is found by the "@" every handle carries,
+        // and taken as the last match rather than the only one: the name field may hold one too.
+        val matches = rule.onAllNodesWithText("@", substring = true)
+        val count = matches.fetchSemanticsNodes().size
+        assertTrue("no handle row on the sheet", count > 0)
+        val handle = matches[count - 1]
+        // Scrolls the sheet's own column to the handle row; if the content is laid out beyond the
+        // sheet's bounds this throws instead of pretending the row is reachable.
+        handle.performScrollTo()
+        val bounds = handle.getUnclippedBoundsInRoot()
+        val screen = rule.activity.resources.displayMetrics
+        val heightDp = screen.heightPixels / screen.density
+        assertTrue(
+            "the handle row sits at ${bounds.bottom.value}dp, past the $heightDp dp screen",
+            bounds.bottom.value <= heightDp,
+        )
+    }
+
+    /**
+     * The frame the parent needs beside his: the sheet at his screen size, so the question "does
+     * its bottom edge land inside the screen" is answered by pixels rather than by reasoning about
+     * insets. Written to the app's external files dir, which the probe workflow pulls.
+     */
+    @Test
+    fun theSheetAtHisSize() {
+        openTheSheet()
+        rule.waitForIdle()
+        Thread.sleep(800)
+        val shot = instrumentation.uiAutomation.takeScreenshot()
+        val dir = context.getExternalFilesDir(null)
+        val file = java.io.File(dir, "edit-sheet-" + android.os.Build.VERSION.SDK_INT + ".png")
+        file.outputStream().use { shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue("no screenshot written", file.length() > 0)
+        val handle = rule.onAllNodesWithText("@", substring = true)
+        val count = handle.fetchSemanticsNodes().size
+        assertTrue("no handle row on the sheet", count > 0)
+        val bounds = handle[count - 1].getUnclippedBoundsInRoot()
+        val metrics = rule.activity.resources.displayMetrics
+        val heightDp = metrics.heightPixels / metrics.density
+        // Reported, not asserted: the point of this probe is the number and the picture, and a
+        // hard assertion here would decide the question before the parent has seen it.
+        java.io.File(dir, "edit-sheet-bounds.txt").writeText(
+            "sdk=" + android.os.Build.VERSION.SDK_INT +
+                " screen=" + metrics.widthPixels + "x" + metrics.heightPixels +
+                " density=" + metrics.density + " (" + heightDp + "dp tall)" +
+                " handleRowBottom=" + bounds.bottom.value + "dp" +
+                " sheetTitleTop=" + rule.onNodeWithText(label(R.string.edit_profile_title))
+                    .fetchSemanticsNode().boundsInRoot.top.value + "dp\n",
+        )
+    }
+
+    private fun resumedActivity(): android.app.Activity? {
+        var found: android.app.Activity? = null
+        val latch = CountDownLatch(1)
+        instrumentation.runOnMainSync {
+            val activities = ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED)
+            found = activities.firstOrNull()
+            latch.countDown()
+        }
+        latch.await(5, TimeUnit.SECONDS)
+        return found
+    }
+}
