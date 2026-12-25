@@ -199,6 +199,12 @@ internal object ErrorLog {
                 connection.disconnect()
                 if (code in 200..299) {
                     // Which device versions this batch actually carried, before the file goes.
+                    //
+                    // The assumption, written down for whoever reads this next: a 2xx means the
+                    // Worker accepted the batch as sent, so every entry in it is treated as
+                    // delivered. A Worker that answered 2xx while dropping an entry would mark a
+                    // device line delivered that never arrived. That is unlikely enough not to
+                    // build for, but it is the assumption this mark rests on.
                     val delivered = pending.mapNotNull { line ->
                         runCatching { JSONObject(line) }.getOrNull()
                             ?.takeIf { it.optString("kind") == "device" }

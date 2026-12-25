@@ -23,6 +23,15 @@ internal object PlaybackDiagnostics {
 
     @Volatile private var deviceLogged = false
 
+    /**
+     * Test only: a new process starts with this false, and the test that pins the delivery bug has
+     * to be able to say "this is the next launch" inside one process.
+     */
+    @androidx.annotation.VisibleForTesting
+    internal fun forgetDeviceLineForTest() {
+        deviceLogged = false
+    }
+
     fun attach(context: android.content.Context) {
         logFile = java.io.File(context.applicationContext.filesDir, "playback-diagnostics.txt")
         // Once per process, and in both places: the file the gate pulls, and the log that leaves
