@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>mochi</title>
+</head>
+<body>
+<script>
+/*
+ * Runs YouTube's BotGuard program in this page and mints proof-of-origin tokens from it.
+ *
+ * The page itself is empty on purpose: the app does the two network calls (challenge and
+ * integrity token) and hands the strings in, so this WebView never touches the network.
+ * Only the token minting, which Google insists happens inside a real browser, lives here.
+ */
+(function () {
+  var signal = null;
+
+  function bytesFromBase64(b64) {
+    var text = atob(b64);
+    var out = new Uint8Array(text.length);
+    for (var i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+    return out;
+  }
+
+  function base64UrlFromBytes(bytes) {
+    var text = '';
+    for (var i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i]);
+    return btoa(text).replace(/\+/g, '-').replace(/\//g, '_');
+  }
+
+  /*
+   * Loads the interpreter, runs the challenge program, and resolves with the snapshot the
+   * integrity token is made from. The minter the program hands back is kept for later calls.
+   */
+  window.mochiRun = function (program, globalName, interpreter) {
+    return new Promise(function (resolve, reject) {
+      try {
+        (new Function(interpreter))();
+      } catch (error) {
+        return reject(new Error('interpreter: ' + error));
+      }
+      var vm = window[globalName];
+      if (!vm || typeof vm.a !== 'function') return reject(new Error('EGOU: no program'));
+      var output = [];
+      var snapshot = null;
+      try {
+        vm.a(program, function (asyncSnapshot) { snapshot = asyncSnapshot; }, true, undefined,
+          function () {}, [[], []]);
+      } catch (error) {
+        return reject(new Error('vm: ' + error));
+      }
+      var waited = 0;
+      var timer = setInterval(function () {
+        if (snapshot) {
+          clearInterval(timer);
+          signal = output;
+          try {
+            snapshot(function (response) { resolve(String(response)); },
+              [undefined, undefined, output, undefined]);
+          } catch (error) {
+            reject(new Error('snapshot: ' + error));
+          }
+        } else if (waited > 10000) {
+          clearInterval(timer);
+          reject(new Error('snapshot: no answer'));
+        }
+        waited += 10;
+      }, 10);
+    });
+  };
+
+  /* Signs one short string (a video id) with the integrity token the app obtained. */
+  window.mochiMint = function (integrityTokenBase64, identifier) {
+    return Promise.resolve()
+      .then(function () {
+        if (!signal || !signal[0]) throw new Error('PMD:Undefined');
+        return signal[0](bytesFromBase64(integrityTokenBase64));
+      })
+      .then(function (minter) {
+        if (typeof minter !== 'function') throw new Error('APF:Failed');
+        return Promise.resolve(minter(new TextEncoder().encode(identifier)));
+      })
+      .then(function (token) {
+        if (!token) throw new Error('YNJ:Undefined');
+        return base64UrlFromBytes(token);
+      });
+  };
+})();
+</script>
+</body>
+</html>

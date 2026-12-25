@@ -22,13 +22,21 @@ class ResolutionCache(
     }
 
     @Synchronized
-    fun get(videoId: String): ResolvedAudio? {
+    fun get(videoId: String, requireToken: Boolean = false): ResolvedAudio? {
         val hit = resolved[videoId] ?: return null
         if (hit.isExpired()) {
             resolved.remove(videoId)
             return null
         }
+        // Once a token can be minted, a URL that never carried one is not the same answer: it is
+        // the answer from the clients that keep getting refused. Serving it would hide the token
+        // path behind a cache hit for the whole life of the URL.
+        if (requireToken && !hit.url.contains(POT_PARAM)) return null
         return hit
+    }
+
+    private companion object {
+        const val POT_PARAM = "pot="
     }
 
     @Synchronized

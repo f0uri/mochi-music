@@ -42,7 +42,13 @@ class YouTubeAudioResolver(
     private val http: Http,
     private val cache: ResolutionCache = ResolutionCache(),
     private val innertube: InnertubeClient = InnertubeClient(http),
-    languageCode: String = "en"
+    languageCode: String = "en",
+    /**
+     * The proof-of-origin minter, when the app has one. It needs a Context, so it is handed in
+     * rather than built here; with none, the web attempt does not exist and the order is what it
+     * was. Every other attempt is untouched by this.
+     */
+    private val poTokens: PoTokens? = null,
 ) : AudioResolver {
 
     init {
@@ -59,7 +65,7 @@ class YouTubeAudioResolver(
     override fun resolveTrack(track: Track, policy: StreamPolicy): ResolvedAudio {
         val key = trackKey(track)
         cache.mappedVideo(key)?.let { videoId ->
-            cache.get(videoId)?.let { return it.copy(matchScore = 1.0) }
+            cache.get(videoId, requireToken = tokenExpected())?.let { return it.copy(matchScore = 1.0) }
             try {
                 return resolveVideo(videoId, policy).copy(matchScore = 1.0)
             } catch (_: ResolveException) {
@@ -92,7 +98,7 @@ class YouTubeAudioResolver(
         // A client has refused this video, so the cached URL - which came from a client we no
         // longer trust - does not get to answer first. Serving it was the other half of why the
         // rotation looked dead: the failure was recorded and the cache spoke over it.
-        if (failed.isEmpty()) cache.get(videoId)?.let { return it }
+        if (failed.isEmpty()) cache.get(videoId, requireToken = tokenExpected())?.let { return it }
 
         var order = attempts().filter { it.label !in failed }
         if (order.isEmpty()) {
@@ -191,19 +197,41 @@ class YouTubeAudioResolver(
      */
     private class Attempt(val label: String, val fetch: (String) -> Source)
 
-    private fun attempts(): List<Attempt> = listOf(
+    private fun attempts(): List<Attempt> {
+        val order = ArrayList<Attempt>(4)
         // NewPipe Extractor owns signature and `n` descrambling, so it goes first.
-        Attempt("newpipe:VISIONOS") { id -> viaNewPipe(id) },
+        order += Attempt("newpipe:VISIONOS") { id -> viaNewPipe(id) }
         // Then raw InnerTube, which needs neither, in the order that was measured to work.
-        Attempt("innertube:${InnertubeClient.ANDROID_VR.name}") { id ->
+        order += Attempt("innertube:${InnertubeClient.ANDROID_VR.name}") { id ->
             val result = innertube.player(id, InnertubeClient.ANDROID_VR)
             Source(result.audio, "", "", 0L)
-        },
-        Attempt("innertube:${InnertubeClient.VISIONOS.name}") { id ->
+        }
+        order += Attempt("innertube:${InnertubeClient.VISIONOS.name}") { id ->
             val result = innertube.player(id, InnertubeClient.VISIONOS)
             Source(result.audio, "", "", 0L)
-        },
-    )
+        }
+        // The web client, which is the one that takes a proof-of-origin token. It only exists
+        // when a token can be minted here: without one YouTube refuses this client outright, and
+        // an attempt that can only be refused is noise in the report.
+        if (poTokens != null) {
+            order += Attempt("innertube:${InnertubeClient.WEB.name}") { id ->
+                val token = poTokens.token(id)
+                    ?: throw ResolveException.BotGate("no proof-of-origin token could be minted")
+                val result = innertube.player(id, InnertubeClient.WEB, token, poTokens.visitorData())
+                Source(
+                    result.audio.map { candidate ->
+                        if (candidate.url.contains(POT_PARAM)) candidate
+                        else candidate.copy(url = candidate.url + POT_PARAM + token)
+                    },
+                    "", "", 0L
+                )
+            }
+        }
+        return order
+    }
+
+    /** True once a token can be minted: from then on a tokenless URL is not a cache hit. */
+    private fun tokenExpected(): Boolean = poTokens?.everMinted == true
 
     /** The sources that have refused a URL for one video, so the next attempt skips them. */
     private val failedSources = java.util.concurrent.ConcurrentHashMap<String, MutableSet<String>>()
@@ -397,6 +425,8 @@ class YouTubeAudioResolver(
 
     companion object {
         private const val DEFAULT_TTL_MS = 3 * 60 * 60 * 1000L
+        /** The query parameter a stream URL carries when it was minted with a token. */
+        private const val POT_PARAM = "&pot="
         private val ITAG_KBPS = mapOf(139 to 48, 140 to 128, 249 to 50, 250 to 70, 251 to 160)
         private val EXPIRY = Regex("[?&]expire=(\\d+)")
         private val VIDEO_ID = Regex("(?:v=|youtu\\.be/|/shorts/|/embed/)([A-Za-z0-9_-]{11})")

@@ -496,7 +496,10 @@ internal object PlaybackHolder {
         // watching can still say what happened.
         PlaybackDiagnostics.attach(context)
         return music ?: synchronized(this) {
-            music ?: ExoMusicPlayer(context.applicationContext, RealTrackResolver()).also { music = it }
+            music ?: ExoMusicPlayer(
+                context.applicationContext,
+                RealTrackResolver(context.applicationContext),
+            ).also { music = it }
         }
     }
 }

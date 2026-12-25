@@ -17,6 +17,7 @@ import dev.f0uri.ytmusic.catalog.DeezerCatalog
 import dev.f0uri.ytmusic.exo.YtMusicPlayerFactory
 import dev.f0uri.ytmusic.model.ResolvedAudio
 import dev.f0uri.ytmusic.net.UrlConnectionHttp
+import dev.f0uri.ytmusic.playback.PoTokens
 import dev.f0uri.ytmusic.playback.ResolveException
 import dev.f0uri.ytmusic.playback.StreamProbe
 import dev.f0uri.ytmusic.playback.YouTubeAudioResolver
@@ -160,8 +161,14 @@ internal interface TrackResolver {
 }
 
 internal class RealTrackResolver(
+    context: Context? = null,
     private val catalog: DeezerCatalog = DeezerCatalog(UrlConnectionHttp()),
-    private val audio: YouTubeAudioResolver = YouTubeAudioResolver(UrlConnectionHttp()),
+    private val audio: YouTubeAudioResolver = YouTubeAudioResolver(
+        UrlConnectionHttp(),
+        // The token minter needs a Context, so it is built here and handed in. With none the
+        // resolver keeps the order it had.
+        poTokens = context?.let { PoTokens(it.applicationContext, UrlConnectionHttp()) },
+    ),
 ) : TrackResolver {
     override suspend fun resolve(track: Track): ResolvedAudio? = withContext(Dispatchers.IO) {
         val real = catalog.track(track.id)
@@ -232,7 +239,10 @@ internal class ExoMusicPlayer(
         // this one is measured against sets it; WAKELOCK is already in the manifest.
         .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
         .build()
-    private val audioResolver = YouTubeAudioResolver(UrlConnectionHttp())
+    private val audioResolver = YouTubeAudioResolver(
+        UrlConnectionHttp(),
+        poTokens = PoTokens(appContext, UrlConnectionHttp()),
+    )
     private val factory = YtMusicPlayerFactory(appContext, audioResolver, cacheDir = cacheDir)
     private var ticker: Job? = null
     /** The resolve in flight, so a newer tap can cancel it rather than race it. */

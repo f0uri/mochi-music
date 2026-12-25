@@ -71,6 +71,19 @@ class InnertubeClient(
             )
         )
 
+        /**
+         * The web client. It is the one client whose player requests take a proof-of-origin token,
+         * so it is the attempt that uses [PoTokens]. Without a token it is the client YouTube
+         * refuses hardest, which is why it is tried last and only with a token in hand.
+         */
+        val WEB = ClientSpec(
+            name = "WEB",
+            id = 1,
+            version = WEB_VERSION,
+            userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
+        )
+
         /** Public InnerTube key used by the web player. Not a secret and not user-specific. */
         private const val WEB_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
 
@@ -160,7 +173,16 @@ class InnertubeClient(
 
     // ---------------------------------------------------------------- player
 
-    fun player(videoId: String, spec: ClientSpec): PlayerResult {
+    /**
+     * [poToken] is the proof-of-origin token for this video and [visitorOverride] the visitor it
+     * was minted for; the two have to travel together or YouTube answers as if neither was sent.
+     */
+    fun player(
+        videoId: String,
+        spec: ClientSpec,
+        poToken: String? = null,
+        visitorOverride: String? = null
+    ): PlayerResult {
         val client = JSONObject()
             .put("clientName", spec.name)
             .put("clientVersion", spec.version)
@@ -169,7 +191,7 @@ class InnertubeClient(
         spec.device.forEach { (k, v) -> client.put(k, v) }
         // The visitor goes in the client object, beside platform and the device fields, which is
         // where the clients that work put it. Without it the request is from nobody.
-        val visitor = visitorData()
+        val visitor = visitorOverride ?: visitorData()
         if (visitor != null) client.put("visitorData", visitor)
 
         val body = JSONObject()
@@ -177,7 +199,13 @@ class InnertubeClient(
             .put("videoId", videoId)
             .put("contentCheckOk", true)
             .put("racyCheckOk", true)
-            .toString()
+        if (!poToken.isNullOrEmpty()) {
+            body.put(
+                "serviceIntegrityDimensions",
+                JSONObject().put("poToken", poToken)
+            )
+        }
+        val payload = body.toString()
 
         val headers = LinkedHashMap<String, String>()
         headers["Content-Type"] = "application/json"
@@ -191,7 +219,7 @@ class InnertubeClient(
 
         val res = http.post(
             "$baseUrl/youtubei/v1/player",
-            body.toByteArray(Charsets.UTF_8),
+            payload.toByteArray(Charsets.UTF_8),
             headers
         )
 
