@@ -234,6 +234,24 @@ class EditSheetTapTest {
         // container that swallows taps there, and one more says how far the sheet reaches.
         println("EDIT-SHEET-BAR " + describe(label(R.string.tab_home), metrics.density))
         println("EDIT-SHEET-CLICKABLES\n" + clickables())
+        // Is the bar in its own window? A popup window intercepts touches across its whole
+        // rectangle, which would make every human tap on the sheet dead while a Compose test tap
+        // still lands. Asked on the device, with the sheet open, not from reading code.
+        val dump = runCatching {
+            val pfd = instrumentation.uiAutomation.executeShellCommand("dumpsys window windows")
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().readText()
+        }.getOrDefault("")
+        for (line in dump.lineSequence()) {
+            if (line.contains("Window{") || line.contains("popup", true) ||
+                line.contains("mochimusic") || line.contains("mAttrs")
+            ) {
+                println("EDIT-SHEET-WINDOW " + line.trim().take(400))
+            }
+        }
+        for (dir in listOf(external, internal)) {
+            if (dir == null) continue
+            runCatching { java.io.File(dir, "windows.txt").writeText(dump) }
+        }
         for (dir in listOf(external, internal)) {
             if (dir == null) continue
             java.io.File(dir, "edit-sheet-bounds.txt").writeText(line + "\n")
